@@ -146,3 +146,6 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+SIGNUP_ENABLED = env.bool("SIGNUP_ENABLED", default=False)
+CSRF_COOKIE_HTTPONLY = False
