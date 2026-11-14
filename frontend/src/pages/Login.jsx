@@ -57,11 +57,11 @@ export default function Login({ onSubmit, signupEnabled = false }) {
         <main className="flex min-h-dvh items-center justify-center px-4 py-12">
             <Stack gap="xl" className="w-full max-w-sm">
                 <Stack gap="xs">
-                    <span className="flex items-baseline gap-1 w-max mx-auto">
-                        <Text large xl variant="h4">DIWH</Text>
+                    <span className="items-baseline gap-1 w-max mx-auto">
+                        <Text large xl variant="h4" className="w-max mx-auto">DIWH</Text>
                         <Text small muted>Do It With Help</Text>      
                     </span>
-                    <H1 className="w-max mx-auto">Log in</H1>
+                    <H1>Log in</H1>
                 </Stack>
 
                 <Card>
