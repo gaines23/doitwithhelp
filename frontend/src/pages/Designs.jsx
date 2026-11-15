@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthProvider'
-import { Button, Callout } from '../ui/ui';
+import { Button, Callout, Text } from '../ui/ui';
 
 export default function Designs() {
     const { user, logout } = useAuth();

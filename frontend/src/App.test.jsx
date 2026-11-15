@@ -22,7 +22,8 @@ function jsonResponse(status, body) {
 }
 
 // Mirrors backend/accounts/views.py: me, login and logout under /api/auth/.
-function fakeBackend({ loggedIn }) {
+// logoutStatus forces a logout failure: 403 (session already expired) or 500 (server error).
+function fakeBackend({ loggedIn, logoutStatus }) {
   let session = loggedIn
   const calls = []
 
@@ -41,6 +42,17 @@ function fakeBackend({ loggedIn }) {
       return jsonResponse(200, { user: USER })
     }
     if (url === '/api/auth/logout/') {
+      if (logoutStatus === 403) {
+        session = false
+        return jsonResponse(403, { detail: 'Authentication credentials were not provided.' })
+      }
+      if (logoutStatus === 500) {
+        // Django's 500 page is HTML, not JSON; the session is still valid.
+        return new Response('<h1>Server Error (500)</h1>', {
+          status: 500,
+          headers: { 'Content-Type': 'text/html' },
+        })
+      }
       session = false
       return jsonResponse(204)
     }
@@ -146,5 +158,26 @@ describe('routing and auth guards', () => {
 
     expect(await loginHeading()).toBeInTheDocument()
     expect(currentPath()).toBe('/login')
+  })
+
+  it('treats a 403 on logout as already logged out and returns to /login', async () => {
+    fakeBackend({ loggedIn: true, logoutStatus: 403 })
+    renderAt('/')
+
+    fireEvent.click(await screen.findByRole('button', { name: /log ?out/i }))
+
+    expect(await loginHeading()).toBeInTheDocument()
+    expect(currentPath()).toBe('/login')
+  })
+
+  it('stays logged in and shows an error when logout fails with a server error', async () => {
+    fakeBackend({ loggedIn: true, logoutStatus: 500 })
+    renderAt('/')
+
+    fireEvent.click(await screen.findByRole('button', { name: /log ?out/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't log out/i)
+    expect(screen.getByText(USER.email)).toBeInTheDocument()
+    expect(currentPath()).toBe('/')
   })
 })
