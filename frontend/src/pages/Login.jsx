@@ -58,7 +58,7 @@ export default function Login({ onSubmit, signupEnabled = false }) {
             <Stack gap="xl" className="w-full max-w-sm">
                 <Stack gap="xs">
                     <span className="items-baseline gap-1 w-max mx-auto">
-                        <Text large xl variant="h4" className="w-max mx-auto">DIWH</Text>
+                        <Text large variant="h4" className="w-max mx-auto">DIWH</Text>
                         <Text small muted>Do It With Help</Text>      
                     </span>
                     <H1>Log in</H1>

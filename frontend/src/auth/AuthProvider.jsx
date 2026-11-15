@@ -38,9 +38,10 @@ export const AuthProvider = ({ children }) => {
     const logout = async () => {
         try {
             await api.logout();
-        } finally {
-            setUser(null);
+        } catch (err) {
+            if (err.status !== 403) throw err;   // 403: session already expired, so we're logged out anyway
         }
+        setUser(null);
     };
 
     const value = {
