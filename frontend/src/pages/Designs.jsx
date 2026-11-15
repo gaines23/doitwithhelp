@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthProvider'
-import { Button } from '../ui/ui';
+import { Button, Callout } from '../ui/ui';
 
 export default function Designs() {
     const { user, logout } = useAuth();
@@ -17,6 +17,12 @@ export default function Designs() {
     
     return (
         <main className="max-w-2xl mx-auto p-6">
+            {logoutError && (
+                <Callout tone="danger" role="alert">
+                    <Text small className="text-danger">{logoutError}</Text>
+                </Callout>
+            )}
+
             <h1>{ user.email }</h1>
 
             <Button
