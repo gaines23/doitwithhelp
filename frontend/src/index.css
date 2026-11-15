@@ -1,6 +1,35 @@
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-  background: #f6f6f4;
-  color: #1c1c1c;
+/* Layer order before anything else: Tailwind's reset sits below MUI,
+   and Tailwind utilities sit above it. */
+@layer properties, theme, base, mui, components, utilities;
+
+@import "tailwindcss";
+
+/* Tailwind tokens read from MUI's CSS variables. The values live in
+   src/ui/theme.js; do not add literal colours here. The default Tailwind
+   palette is cleared so only DIWH colours exist. */
+@theme inline {
+  --color-*: initial;
+
+  --color-page: var(--mui-palette-background-default);
+  --color-surface: var(--mui-palette-background-paper);
+  --color-canvas: var(--mui-palette-diwh-canvas);
+  --color-line: var(--mui-palette-divider);
+  --color-line-strong: var(--mui-palette-diwh-borderStrong);
+  --color-ink: var(--mui-palette-text-primary);
+  --color-muted: var(--mui-palette-text-secondary);
+  --color-accent: var(--mui-palette-primary-main);
+  --color-accent-hover: var(--mui-palette-primary-dark);
+  --color-accent-soft: var(--mui-palette-diwh-accentSoft);
+  --color-on-accent: var(--mui-palette-primary-contrastText);
+  --color-danger: var(--mui-palette-error-main);
+  --color-danger-soft: var(--mui-palette-diwh-dangerSoft);
+
+  --radius-sm: var(--mui-shape-borderRadiusSm);
+  --radius-md: var(--mui-shape-borderRadius);
+  --radius-lg: var(--mui-shape-borderRadiusLg);
+  --radius-xl: var(--mui-shape-borderRadiusXl);
+
+  /* Flat by default, like the MUI theme. shadow-popout matches menus and dialogs. */
+  --shadow-*: initial;
+  --shadow-popout: var(--mui-shadows-8);
 }

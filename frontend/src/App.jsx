@@ -1,5 +1,31 @@
-import Health from './pages/Health.jsx'
+import { lazy, Suspense } from 'react'
+import { Navigate, Route, Routes } from 'react-router';
+import { Spinner } from './ui/ui.jsx';
+import { useAuth } from './auth/AuthProvider.jsx';
+import { GuestOnly } from './auth/GuestOnly.jsx';
+import { RequireAuth } from './auth/RequireAuth.jsx';
+
+const Login = lazy(() => import('./pages/Login.jsx'));
+const Health = lazy(() => import('./pages/Health.jsx'));
+const Designs = lazy(() => import('./pages/Designs.jsx'));
 
 export default function App() {
-  return <Health />
+  const { login, signupEnabled } = useAuth();
+
+  return (
+    <Suspense fallback={<Spinner />}>
+      <Routes>
+        <Route element={<GuestOnly />}>
+          <Route path="/login" element={<Login onSubmit={login} signupEnabled={signupEnabled} />} />
+        </Route>
+        <Route element={<RequireAuth />}>
+          <Route path="/" element={<Designs />} />
+        </Route>
+        <Route path="/health" element={<Health />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
+  )
+  
 }
+

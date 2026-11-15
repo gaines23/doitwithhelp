@@ -18,7 +18,7 @@ Melissa is a senior full-stack engineer and is building this herself to get back
 ## Stack
 
 - **Backend:** Python 3.13, Django 6.1, Django REST Framework 3.18, PostgreSQL 18.
-- **Frontend:** React 19 with plain JSX (`.jsx`, no TypeScript), Vite, react-three-fiber 9 and drei for 3D. The UI library for interface chrome (MUI v5 or something lighter) is decided at Milestone 1. Do not add one before then.
+- **Frontend:** React 19 with plain JSX (`.jsx`, no TypeScript), Vite, react-three-fiber 9 and drei for 3D; react-router; MUI v9 (current major, on Emotion) for components, with one theme built from the prototype's palette; Tailwind CSS v4 via @tailwindcss/vite. MUI styles are wrapped in a CSS layer (StyledEngineProvider enableCssLayer) with the order `@layer properties, theme, base, mui, components, utilities;` so Tailwind utilities override MUI.
 - **Local dev:** Docker Compose runs Postgres, Django and Vite. Python 3.13 and Node 26 exist only inside the containers, not on the Mac.
 - **Hosting:** Railway now, AWS later. One service: the root `Dockerfile` builds the React app and Django serves it with WhiteNoise, so the app and the API share one origin. Railway settings live in its dashboard, not in a config file.
 - **Photos:** Railway Buckets (S3-compatible) now, S3 later.
@@ -39,6 +39,7 @@ Melissa is a senior full-stack engineer and is building this herself to get back
 - Updates use `PUT` with `partial=True`.
 - Soft delete with a `deleted_at` timestamp. Never hard-delete user data.
 - All API routes live under `/api/`.
+- Styling split: MUI for interactive components (inputs, buttons, dialogs, menus, snackbars), with app-wide component looks in createTheme overrides. Tailwind via className for layout, spacing, sizing and one-off tweaks, and `slotProps.<slot>.className` for a component's interior slots. sx only when a value must come from the theme at runtime and no Tailwind token covers it. Design tokens live once, in the MUI theme with cssVariables: true, mapped into Tailwind's @theme; never define a colour, radius or spacing value in both.
 - All lengths are stored as integers in units of 1/32 inch. Convert at the display edge only.
 - Coordinates: `x` runs left to right across the zone, `y` is height from the floor, `z` is depth from the back wall.
 - Frontend packages are added inside the container: `docker compose exec frontend npm install <package>`.

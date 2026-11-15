@@ -116,6 +116,9 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    "DEFAULT_THROTTLE_RATES": {
+        "auth": "10/minute",
+    },
 }
 
 STATIC_URL = "static/"
@@ -146,3 +149,6 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+SIGNUP_ENABLED = env.bool("SIGNUP_ENABLED", default=False)
+CSRF_COOKIE_HTTPONLY = False

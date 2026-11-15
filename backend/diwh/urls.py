@@ -15,13 +15,14 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path, re_path
+from django.urls import path, re_path, include
 
 from diwh.views import HealthView, spa_index
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health/", HealthView.as_view()),
+    path("api/auth/", include("accounts.urls")),
     # Catch-all for the SPA. Keep it last; every API route goes under /api/.
     re_path(r"^(?!api/|admin/|static/).*$", spa_index),
 ]

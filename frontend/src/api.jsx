@@ -1,0 +1,41 @@
+import { getCookie } from './ui/theme.jsx';
+
+// One function does the work every call shares: headers, fetch, parsing, and errors.
+// method: "GET" | "POST" | ...   path: full path with trailing slash, e.g. "/api/auth/me/"
+// body: plain object to send as JSON (optional)   signal: AbortSignal (optional)
+async function request(method, path, body, signal) {
+    const headers = {};
+    if (body !== undefined) {
+        headers["Content-Type"] = "application/json";
+    }
+    if (method !== "GET") {
+        // Read on every call: the cookie may not exist yet, and Django rotates it on login.
+        headers["X-CSRFToken"] = getCookie("csrftoken");
+    }
+
+    const res = await fetch(path, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
+    });
+
+    const contentType = res.headers.get("content-type") || "";
+    const data = contentType.includes("application/json")
+        ? await res.json()
+        : await res.text();
+
+    if (!res.ok) {
+        const error = new Error(res.statusText);
+        error.status = res.status;
+        error.body = typeof data === "string" ? {} : data;
+        throw error;
+    }
+
+    return data;
+}
+
+export const getMe = (signal) => request("GET", "/api/auth/me/", undefined, signal);
+export const login = async (creds) => (await request("POST", "/api/auth/login/", creds)).user;
+export const logout = () => request("POST", "/api/auth/logout/");
+export const signup = async (creds) => (await request("POST", "/api/auth/signup/", creds)).user;
