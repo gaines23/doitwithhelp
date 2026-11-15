@@ -1,6 +1,6 @@
 /* Layer order before anything else: Tailwind's reset sits below MUI,
    and Tailwind utilities sit above it. */
-@layer theme, base, mui, components, utilities;
+@layer properties, theme, base, mui, components, utilities;
 
 @import "tailwindcss";
 
