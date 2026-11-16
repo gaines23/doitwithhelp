@@ -1,0 +1,8 @@
+from django.urls import path
+from .views import *
+
+urlpatterns = [
+    path("", DesignListView.as_view(), name="designs"),
+    path("<int:id>/", DesignDetailsView.as_view(), name="design_id"),
+    path("<int:id>/<int:version>/", DesignDetailsView.as_view(), name="design_id_version"),
+]

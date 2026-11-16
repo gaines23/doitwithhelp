@@ -53,12 +53,12 @@ Build each milestone yourself first. Use Claude Code to review, explain, or unbl
 
 **Goal:** designs are stored per user and save continuously.
 
-- `Design` model as described in `CLAUDE.md`, with `deleted_at` for soft delete.
+- `Design` model as described in `CLAUDE.md`, with `deleted_on` for soft delete.
 - `DesignSer`, and `APIView` classes for list, create, read, update (`PUT` with `partial=True`) and delete.
 - A user can only see their own designs. Test this.
 - My designs page: list, open, rename, duplicate, delete.
 - Autosave in the editor: save about one second after the last change, one request at a time, with a visible "Saving" and "Saved" state, plus a "Save now" button.
-- Send an `updated_at` with each save and reject a save that is older than what is stored, so two tabs cannot silently overwrite each other.
+- Send the design's `version` with each save and reject a save whose `version` does not match what is stored (409), so two tabs cannot silently overwrite each other. Each successful save increments `version` and returns it.
 
 **Done when:** you can edit a design, reload, and see the same design, and a second user cannot open it by guessing its id.
 

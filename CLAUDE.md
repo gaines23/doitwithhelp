@@ -37,7 +37,8 @@ Melissa is a senior full-stack engineer and is building this herself to get back
 - Serializer classes use the `Ser` suffix (`DesignSer`).
 - Views are `APIView` subclasses with `SessionAuthentication`.
 - Updates use `PUT` with `partial=True`.
-- Soft delete with a `deleted_at` timestamp. Never hard-delete user data.
+- Timestamp fields end in `_on`, not `_at`: `created_on`, `updated_on`, `deleted_on`.
+- Soft delete with a `deleted_on` timestamp. Never hard-delete user data.
 - All API routes live under `/api/`.
 - Styling split: MUI for interactive components (inputs, buttons, dialogs, menus, snackbars), with app-wide component looks in createTheme overrides. Tailwind via className for layout, spacing, sizing and one-off tweaks, and `slotProps.<slot>.className` for a component's interior slots. sx only when a value must come from the theme at runtime and no Tailwind token covers it. Design tokens live once, in the MUI theme with cssVariables: true, mapped into Tailwind's @theme; never define a colour, radius or spacing value in both.
 - All lengths are stored as integers in units of 1/32 inch. Convert at the display edge only.
