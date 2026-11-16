@@ -13,10 +13,10 @@ class Design(models.Model):
     doors = models.JSONField(default=dict, blank=True)
     finish = models.JSONField(default=dict, blank=True)
     tool_profile = models.JSONField(default=dict, blank=True)
-    parts = models.JSONField(default=dict, blank=True)
+    parts = models.JSONField(default=list, blank=True)
     schema_version = models.IntegerField(default=1)
     version = models.IntegerField(default=1)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_on = models.DateTimeField(auto_now_add=True)
     updated_on = models.DateTimeField(auto_now=True)
     deleted_on = models.DateTimeField(blank=True, null=True)
 

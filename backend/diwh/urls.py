@@ -23,6 +23,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health/", HealthView.as_view()),
     path("api/auth/", include("accounts.urls")),
+    path("api/designs/", include("designs.urls")),
     # Catch-all for the SPA. Keep it last; every API route goes under /api/.
     re_path(r"^(?!api/|admin/|static/).*$", spa_index),
 ]
