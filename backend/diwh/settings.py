@@ -24,6 +24,8 @@ if _env_file.exists():
 
 SECRET_KEY = env("DJANGO_SECRET_KEY")
 DEBUG = env("DEBUG")
+# Masks connection strings (DATABASE_URL) on error pages, not just names like KEY or PASS.
+DEFAULT_EXCEPTION_REPORTER_FILTER = "diwh.error_reporting.DiwhExceptionReporterFilter"
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 DATABASES = {"default": env.db("DATABASE_URL")}
