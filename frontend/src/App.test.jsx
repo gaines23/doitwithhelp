@@ -56,6 +56,11 @@ function fakeBackend({ loggedIn, logoutStatus }) {
       session = false
       return jsonResponse(204)
     }
+    // Mirrors backend/designs/views.py DesignListView.get. Layout loads this on every logged-in page.
+    if (url === '/api/designs/') {
+      if (!session) return jsonResponse(403, { detail: 'Authentication credentials were not provided.' })
+      return jsonResponse(200, { designs: [] })
+    }
     return jsonResponse(404, { detail: 'Not found.' })
   }))
 
