@@ -1,7 +1,3 @@
-import { useState } from 'react';
-import { useAuth } from '../auth/AuthProvider'
-import { Button, Callout, Text } from '../ui/ui';
-
 export default function Designs() {
 
     return (

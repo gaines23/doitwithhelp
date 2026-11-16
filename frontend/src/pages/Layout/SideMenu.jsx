@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Button, Callout, H2, H3, H4, SectionLabel, Stack, Text } from '../../ui/ui'
+import { Button, Callout, SectionLabel, Stack, Text } from '../../ui/ui'
 import { useAuth } from '../../auth/AuthProvider'
 import { NavLink } from 'react-router'
 
-export default function SideMenu({ designs, setDesigns, loading, error }) {
+export default function SideMenu({ designs, loading, error }) {
     const { user, logout } = useAuth();
     const [logoutError, setLogoutError] = useState("");
 
@@ -17,7 +17,7 @@ export default function SideMenu({ designs, setDesigns, loading, error }) {
     }
 
     return (
-        <nav className="flex min-h-dvh items-center justify-center px-4 py-4 bg-[#f5f5f5]">
+        <nav className="flex min-h-dvh items-center justify-center px-4 py-4 bg-page">
             <Stack gap="xl" className="w-full max-w-sm h-full">
                 <Stack gap="lg" className="h-1/6 grid">
                     <span className="flex items-baseline gap-1 w-max mx-auto">
