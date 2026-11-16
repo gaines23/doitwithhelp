@@ -1,5 +1,5 @@
 import { Spinner } from "../ui/ui";
-import { useAuth } from "./AuthProvider"
+import { useAuth } from "./useAuth"
 import { useLocation, Outlet, Navigate } from 'react-router'
 
 export const GuestOnly = () => {

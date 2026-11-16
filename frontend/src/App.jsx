@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router';
 import { Spinner } from './ui/ui.jsx';
-import { useAuth } from './auth/AuthProvider.jsx';
+import { useAuth } from './auth/useAuth.js';
 import { GuestOnly } from './auth/GuestOnly.jsx';
 import { RequireAuth } from './auth/RequireAuth.jsx';
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Callout, SectionLabel, Stack, Text } from '../../ui/ui'
-import { useAuth } from '../../auth/AuthProvider'
+import { useAuth } from '../../auth/useAuth'
 import { NavLink } from 'react-router'
 
 export default function SideMenu({ designs, loading, error }) {
