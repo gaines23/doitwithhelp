@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import * as api from '../../api.jsx'
 
 export default function Layout() {
-    const [designs, setDesigns] = useState([]);
+    const [designs, setDesigns] = useState([] || null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 

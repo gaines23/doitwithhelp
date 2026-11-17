@@ -57,7 +57,7 @@ export default function SideMenu({ designs, loading, error }) {
                     </ul>
                 </Stack>
 
-                <Stack className="h-1/6">
+                <Stack className="h-1/6 mt-auto grid">
                     <SectionLabel className="text-muted lowercase mr-auto">{ user.email }</SectionLabel>
 
                     {logoutError && (
