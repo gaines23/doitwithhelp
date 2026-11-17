@@ -35,8 +35,8 @@ export default function Editor() {
     }
 
     if (error) return <p>{error}</p>;
-    if (!design) return <Spinner />;
-    
+    if (!design || isLoading) return <Spinner />;
+
     return (
         <main className="max-w-2xl mx-auto p-6">
             <h1>Editor</h1>

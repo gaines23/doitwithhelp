@@ -1,20 +1,51 @@
-import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router';
+import { Component, lazy, Suspense } from 'react'
+import { Route, Routes, useLocation } from 'react-router';
 import { Spinner } from './ui/ui.jsx';
 import { useAuth } from './auth/useAuth.js';
 import { GuestOnly } from './auth/GuestOnly.jsx';
 import { RequireAuth } from './auth/RequireAuth.jsx';
+// Not lazy: if loading a page's code fails, loading this one lazily could fail too.
+import ErrorPage from './pages/Error.jsx';
+
+// Shows ErrorPage when anything below it throws while rendering, including a
+// lazy page whose code fails to load. React only supports this as a class.
+// resetKey clears the error when it changes, so navigating away recovers.
+class ErrorBoundary extends Component {
+  state = { error: null, resetKey: this.props.resetKey };
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  static getDerivedStateFromProps(props, state) {
+    if (props.resetKey !== state.resetKey) {
+      return { error: null, resetKey: props.resetKey };
+    }
+    return null;
+  }
+
+  componentDidCatch(error, info) {
+    console.error(error, info.componentStack);
+  }
+
+  render() {
+    return this.state.error ? <ErrorPage /> : this.props.children;
+  }
+}
 
 const Layout = lazy(() => import('./pages/Layout/Layout.jsx'));
 const Login = lazy(() => import('./pages/Login.jsx'));
 const Health = lazy(() => import('./pages/Health.jsx'));
 const Designs = lazy(() => import('./pages/Designs.jsx'));
 const Editor = lazy(() => import('./pages/Editor.jsx'));
+const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
 export default function App() {
   const { login, signupEnabled } = useAuth();
+  const location = useLocation();
 
   return (
+    <ErrorBoundary resetKey={location.pathname}>
     <Suspense fallback={<Spinner />}>
       <Routes>
         <Route element={<GuestOnly />}>
@@ -27,9 +58,10 @@ export default function App() {
           </Route>
         </Route>
         <Route path="/health" element={<Health />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound/>} />
       </Routes>
     </Suspense>
+    </ErrorBoundary>
   )
   
 }

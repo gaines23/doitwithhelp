@@ -229,7 +229,7 @@ export function Card({ className, ...rest }) {
 export function Spinner({ label = "Loading", size = 40, className }) {
   return (
     <div className={cx("flex min-h-screen items-center justify-center bg-page", className)}>
-      <CircularProgress size={size} aria-label={label} />
+      <img src="/loading-spinner.svg" width={size} height={size} alt={label} />
     </div>
   );
 }

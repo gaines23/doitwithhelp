@@ -9,6 +9,14 @@ import App from './App.jsx'
 import { AuthProvider } from './auth/AuthProvider.jsx'
 import { theme } from './ui/theme.jsx'
 
+// The Editor stands in for any page that crashes while rendering, so the error page test
+// can trigger the ErrorBoundary in App.jsx. No other test in this file opens the Editor.
+vi.mock('./pages/Editor.jsx', () => ({
+  default: function Editor() {
+    throw new Error('Editor crashed')
+  },
+}))
+
 const USER = { id: 1, email: 'me@example.com' }
 const PASSWORD = 'right-password'
 
@@ -157,12 +165,12 @@ describe('routing and auth guards', () => {
     expect(currentPath()).toBe('/')
   })
 
-  it('sends an unknown URL to /login when logged out, without looping', async () => {
+  it('shows the 404 page for an unknown URL and stays on that URL', async () => {
     fakeBackend({ loggedIn: false })
     renderAt('/no-such-page')
 
-    expect(await loginHeading()).toBeInTheDocument()
-    expect(currentPath()).toBe('/login')
+    expect(await screen.findByRole('heading', { name: /can't find that page/i })).toBeInTheDocument()
+    expect(currentPath()).toBe('/no-such-page')
   })
 
   it('treats a 403 on logout as already logged out and returns to /login', async () => {
@@ -184,5 +192,25 @@ describe('routing and auth guards', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't log out/i)
     expect(screen.getByText(USER.email)).toBeInTheDocument()
     expect(currentPath()).toBe('/')
+  })
+})
+
+describe('error page', () => {
+  it('shows the error page when a page crashes, and recovers after "Start new design"', async () => {
+    // React and the ErrorBoundary both log the caught error; keep the test output clean.
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    fakeBackend({ loggedIn: true })
+    renderAt('/designs/1')
+
+    expect(await screen.findByRole('heading', { name: /page didn't load/i })).toBeInTheDocument()
+    expect(currentPath()).toBe('/designs/1')
+
+    fireEvent.click(screen.getByRole('button', { name: /start new design/i }))
+
+    expect(await screen.findByText(USER.email)).toBeInTheDocument()
+    expect(currentPath()).toBe('/')
+    expect(screen.queryByRole('heading', { name: /page didn't load/i })).not.toBeInTheDocument()
+
+    consoleError.mockRestore()
   })
 })
