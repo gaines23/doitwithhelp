@@ -1,0 +1,172 @@
+// useAutosave with fake timers and a mocked api.updateDesign: the 1s debounce, one request
+// at a time, version handling, 409, and saving when the editor closes.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { renderHook, act } from '@testing-library/react'
+
+import * as api from '../api'
+import { useAutosave } from './autosave'
+
+vi.mock('../api', () => ({ updateDesign: vi.fn() }));
+
+const DESIGN = { id: 7, version: 3, name: "a", zone: { width: 10 } };
+
+// Answers like the PUT view: the saved design with version + 1.
+const saveOk = (id, version, design) => Promise.resolve({ ...design, version: version + 1 });
+
+function deferred() {
+    let resolve;
+    const promise = new Promise((res) => { resolve = res; });
+    return { promise, resolve };
+}
+
+function conflict() {
+    return Object.assign(new Error("Conflict"), { status: 409 });
+}
+
+function setup() {
+    return renderHook(({ design }) => useAutosave(design), { initialProps: { design: DESIGN } });
+}
+
+const wait = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+describe("useAutosave", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        api.updateDesign.mockReset();
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("does not save the design it just loaded", async () => {
+        setup();
+        await wait(5000);
+        expect(api.updateDesign).not.toHaveBeenCalled();
+    });
+
+    it("saves one second after the last change, and each change restarts the timer", async () => {
+        api.updateDesign.mockImplementation(saveOk);
+        const { result, rerender } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(600);
+        rerender({ design: { ...DESIGN, name: "bc" } });
+        await wait(600);
+        expect(api.updateDesign).not.toHaveBeenCalled();
+
+        await wait(400);
+        expect(api.updateDesign).toHaveBeenCalledTimes(1);
+        expect(api.updateDesign).toHaveBeenLastCalledWith(7, 3, { ...DESIGN, name: "bc" });
+        expect(result.current).toBe("saved");
+    });
+
+    it("sends the version the last save returned, without saving again on its own", async () => {
+        api.updateDesign.mockImplementation(saveOk);
+        const { rerender } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);
+        rerender({ design: { ...DESIGN, name: "c" } });
+        await wait(1000);
+        expect(api.updateDesign).toHaveBeenLastCalledWith(7, 4, { ...DESIGN, name: "c" });
+
+        await wait(10000);
+        expect(api.updateDesign).toHaveBeenCalledTimes(2);
+    });
+
+    it("sends one request at a time and saves the latest edit when it finishes", async () => {
+        const first = deferred();
+        api.updateDesign.mockImplementationOnce(() => first.promise).mockImplementation(saveOk);
+        const { result, rerender } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);
+        expect(result.current).toBe("saving");
+
+        rerender({ design: { ...DESIGN, name: "c" } });
+        await wait(1000);
+        expect(api.updateDesign).toHaveBeenCalledTimes(1);
+
+        await act(async () => first.resolve({ ...DESIGN, name: "b", version: 4 }));
+        await wait(0);
+        expect(api.updateDesign).toHaveBeenCalledTimes(2);
+        expect(api.updateDesign).toHaveBeenLastCalledWith(7, 4, { ...DESIGN, name: "c" });
+        expect(result.current).toBe("saved");
+    });
+
+    it("stops autosaving after a 409", async () => {
+        api.updateDesign.mockRejectedValue(conflict());
+        const { result, rerender } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);
+        expect(result.current).toBe("conflict");
+
+        rerender({ design: { ...DESIGN, name: "c" } });
+        await wait(5000);
+        expect(api.updateDesign).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows an error and tries again on the next edit", async () => {
+        api.updateDesign
+            .mockRejectedValueOnce(Object.assign(new Error("Server Error"), { status: 500 }))
+            .mockImplementation(saveOk);
+        const { result, rerender } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);
+        expect(result.current).toBe("error");
+
+        rerender({ design: { ...DESIGN, name: "c" } });
+        await wait(1000);
+        expect(api.updateDesign).toHaveBeenLastCalledWith(7, 3, { ...DESIGN, name: "c" });
+        expect(result.current).toBe("saved");
+    });
+
+    it("saves right away when the editor unmounts with a change waiting", async () => {
+        api.updateDesign.mockImplementation(saveOk);
+        const { rerender, unmount } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(300);
+        unmount();
+        expect(api.updateDesign).toHaveBeenCalledTimes(1);
+        expect(api.updateDesign).toHaveBeenLastCalledWith(7, 3, { ...DESIGN, name: "b" });
+
+        await wait(5000);
+        expect(api.updateDesign).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not save on unmount when nothing changed", async () => {
+        const { unmount } = setup();
+        unmount();
+        await wait(5000);
+        expect(api.updateDesign).not.toHaveBeenCalled();
+    });
+
+    it("on tab close with a change waiting, saves and asks the browser to confirm", async () => {
+        api.updateDesign.mockImplementation(saveOk);
+        const { rerender } = setup();
+
+        const clean = new Event("beforeunload", { cancelable: true });
+        window.dispatchEvent(clean);
+        expect(clean.defaultPrevented).toBe(false);
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        const dirty = new Event("beforeunload", { cancelable: true });
+        window.dispatchEvent(dirty);
+        expect(dirty.defaultPrevented).toBe(true);
+        expect(api.updateDesign).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not ask to confirm on tab close after a 409", async () => {
+        api.updateDesign.mockRejectedValue(conflict());
+        const { rerender } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);
+        rerender({ design: { ...DESIGN, name: "c" } });
+
+        const event = new Event("beforeunload", { cancelable: true });
+        window.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
+    });
+});

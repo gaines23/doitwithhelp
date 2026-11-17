@@ -20,7 +20,7 @@ export default function SideMenu({ designs, loading, error }) {
         <nav className="flex min-h-dvh items-center justify-center px-4 py-4 bg-page">
             <Stack gap="xl" className="w-full max-w-sm h-full">
                 <Stack gap="lg" className="h-1/6 grid">
-                    <span className="flex items-baseline gap-1 w-max mx-auto">
+                    <span className="gird items-baseline gap-1 w-max mx-auto">
                         <Text variant="h4" className="w-max mx-auto">DIWH</Text>
                         <Text small muted>Do It With Help</Text>
                     </span>

@@ -1,13 +1,22 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import * as api from '../api'
-import { Input, Spinner } from '../ui/ui';
+import { Input, Spinner, Text } from '../ui/ui';
+import { useAutosave } from '../editor/autosave';
+
+const SAVE_MESSAGES = {
+    saving: "Saving…",
+    saved: "Saved",
+    error: "Couldn't save. Check your connection",
+    conflict: "This design changed in another tab. Reload to see the latest",
+};
 
 export default function Editor() {
     const { id } = useParams();
     const [design, setDesign] = useState(null);
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(true);
+    const saveStatus = useAutosave(design);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -40,6 +49,7 @@ export default function Editor() {
     return (
         <main className="max-w-2xl mx-auto p-6">
             <h1>Editor</h1>
+            <Text small muted role="status">{SAVE_MESSAGES[saveStatus] ?? ""}</Text>
             <Input name="name" value={design.name ?? ""} onChange={handleChange} />
 
             <Input type="number" value={design.zone.width ?? ""} onChange={(e) => updateIn("zone", "width", Number(e.target.value))} />
