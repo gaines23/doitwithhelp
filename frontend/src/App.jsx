@@ -22,7 +22,7 @@ export default function App() {
         </Route>
         <Route element={<RequireAuth />}>
           <Route element={<Layout />}>
-            <Route path="/" element={<Editor />} />
+            <Route path="/" element={<Designs />} />
             <Route path="/designs/:id" element={<Editor />}/>
           </Route>
         </Route>

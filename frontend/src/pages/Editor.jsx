@@ -4,15 +4,17 @@ import * as api from '../api'
 import { Input, Spinner } from '../ui/ui';
 
 export default function Editor() {
-    const { id, loading } = useParams();
+    const { id } = useParams();
     const [design, setDesign] = useState(null);
     const [error, setError] = useState("");
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         const controller = new AbortController();
         api.getDesign(id, controller.signal)
             .then((list) => {
                 setDesign(list || null);
+                setIsLoading(false);
             })
             .catch((err) => {
                 if (err.name === "AbortError") return;
@@ -38,8 +40,6 @@ export default function Editor() {
     return (
         <main className="max-w-2xl mx-auto p-6">
             <h1>Editor</h1>
-            {loading ?? <Spinner />}
-
             <Input name="name" value={design.name ?? ""} onChange={handleChange} />
 
             <Input type="number" value={design.zone.width ?? ""} onChange={(e) => updateIn("zone", "width", Number(e.target.value))} />
