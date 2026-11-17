@@ -1,0 +1,15 @@
+import { useOutletContext } from 'react-router'
+import WithDesigns from './Home/WithDesigns'
+import NoDesigns from './Home/NoDesigns'
+
+export default function Home() {
+    const { designs, loading, error } = useOutletContext();
+
+    if (loading || error) return null;
+
+    return (
+        <div className="p-6">
+           {designs.length > 5 ? <WithDesigns /> : <NoDesigns />}
+        </div>
+    )
+}

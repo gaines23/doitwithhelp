@@ -28,7 +28,7 @@ export default function Layout() {
         <div className="flex min-h-dvh bg-canvas">
             <SideMenu designs={designs} setDesigns={setDesigns} loading={loading} error={error}/>
             <main className="flex-1 min-w-0 p-6">
-                <Outlet context={{ designs, setDesigns }}/>
+                <Outlet context={{ designs, setDesigns, loading, error }}/>
             </main>
         </div>
     )

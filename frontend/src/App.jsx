@@ -34,9 +34,9 @@ class ErrorBoundary extends Component {
 }
 
 const Layout = lazy(() => import('./pages/Layout/Layout.jsx'));
+const Home = lazy(() => import('./pages/Home.jsx'));
 const Login = lazy(() => import('./pages/Login.jsx'));
 const Health = lazy(() => import('./pages/Health.jsx'));
-const Designs = lazy(() => import('./pages/Designs.jsx'));
 const Editor = lazy(() => import('./pages/Editor.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
@@ -53,7 +53,7 @@ export default function App() {
         </Route>
         <Route element={<RequireAuth />}>
           <Route element={<Layout />}>
-            <Route path="/" element={<Designs />} />
+            <Route path="/" element={<Home/>} />
             <Route path="/designs/:id" element={<Editor />}/>
           </Route>
         </Route>

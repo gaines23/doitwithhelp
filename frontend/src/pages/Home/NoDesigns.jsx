@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'react'
+import { Button, Card, H1, H4, SectionLabel, Stack, Text } from '../../ui/ui'
+
+const STEPS = [
+  { title: "Photo", text: "Upload a photo of the space and mark the area you want to change." },
+  { title: "Design", text: "Pick one of suggested layouts, then move, add, or remove parts." },
+  { title: "Measure", text: "Confirm the real size with a tap measure and tell us your tools." },
+  { title: "Build", text: "Get your cut list, shopping list and 3D build steps." },
+];
+
+function StepCard({ number, title, text }) {
+  return (
+    <Card className="flex-1 min-w-24">
+      <Stack gap="sm">
+        <Text small muted>{number}</Text>
+        <H4>{title}</H4>
+        <Text small muted>{text}</Text>
+      </Stack>
+    </Card>
+  );
+}
+
+export default function NoDesigns() {
+  return (
+    <div className="flex flex-col max-w-4xl w-full mx-auto">
+        <div className="flex flex-wrap w-full items-center gap-8 bg-page border-solid border border-line p-10 rounded-lg">
+            <Stack className="flex-2 min-w-0 gap-5 flex-col">
+                <H1 className="font-bold">Welcome to DIWH</H1>
+                <Text small muted>
+                    Turn a photo into a layout you can see in 3D, with an exact
+                    materials list, and step-by-step build instructions.
+                </Text>
+                <div className="flex gap-3">
+                    <Button>+ Start your first design</Button>
+                    <Button variant="secondary">Try a sample closet</Button>
+                </div>
+            </Stack>
+            <section className="flex items-center justify-center flex-1 min-w-0 bg-canvas rounded-md">
+                <div className="flex p-2">
+                    <img src="/closet-balanced.svg" width={250} height={200} />
+                </div>
+            </section>
+        </div>
+
+        <div className="flex flex-col gap-10 mt-10">
+            <SectionLabel>How it works</SectionLabel>
+
+            <section className="flex flex-wrap gap-2">
+                {STEPS.map((step, i) => (
+                    <StepCard key={step.title} number={i + 1} title={step.title} text={step.text} />
+                ))}
+            </section>
+        </div>
+    </div>
+  )
+}

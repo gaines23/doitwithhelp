@@ -22,14 +22,13 @@ export default function SideMenu({ designs, setDesigns, loading, error }) {
     }
 
     async function handleNewDesign() {
+        if (isCreating) return;
         setCreateError("");
         setIsCreating(true);
         try {
-            if (isCreating) {
-                const design = await api.createDesign({ name: "Untitled Design" });
-                setDesigns((prev) => [design, ...prev]);
-                navigate(`/designs/${design.id}`);
-            }
+            const design = await api.createDesign({ name: "Untitled Design" });
+            setDesigns((prev) => [design, ...prev]);
+            navigate(`/designs/${design.id}`);
         } catch {
             setCreateError("Couldn't create a design. Check your connection and try again.");
         } finally {
@@ -41,7 +40,7 @@ export default function SideMenu({ designs, setDesigns, loading, error }) {
         <nav className="flex min-h-dvh items-center justify-center px-4 py-4 bg-page">
             <Stack gap="xl" className="w-full max-w-sm h-full">
                 <Stack gap="lg" className="h-1/6 grid">
-                    <span className="w-max mx-auto">
+                    <span className="w-max mx-auto hover:cursor-pointer" onClick={() => navigate("/")}>
                         <Text variant="h4" className="w-max mx-auto">DIWH</Text>
                         <Text small muted>Do It With Help</Text>
                     </span>
