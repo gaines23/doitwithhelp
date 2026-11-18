@@ -28,7 +28,7 @@ export default function Error() {
                     </Button>
                     <Button
                         className="mx-1"
-                        onClick={() => navigate("/")}
+                        onClick={() => navigate("/designs/new")}
                     >
                         Start new design
                     </Button>

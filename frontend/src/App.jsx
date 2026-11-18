@@ -38,6 +38,7 @@ const Home = lazy(() => import('./pages/Home.jsx'));
 const Login = lazy(() => import('./pages/Login.jsx'));
 const Health = lazy(() => import('./pages/Health.jsx'));
 const Editor = lazy(() => import('./pages/Editor.jsx'));
+const NewDesign = lazy(() => import('./pages/NewDesign.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
 export default function App() {
@@ -54,6 +55,7 @@ export default function App() {
         <Route element={<RequireAuth />}>
           <Route element={<Layout />}>
             <Route path="/" element={<Home/>} />
+            <Route path="/designs/new" element={<NewDesign />} />
             <Route path="/designs/:id" element={<Editor />}/>
           </Route>
         </Route>
