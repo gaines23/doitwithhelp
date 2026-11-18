@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react'
-import { Button, Card, H1, H4, SectionLabel, Stack, Text } from '../../ui/ui'
-import { useNavigate } from 'react-router';
-import { useOutletContext } from 'react-router'
+import { useState } from 'react'
+import { Button, Callout, Card, H1, H4, SectionLabel, Stack, Text } from '../../ui/ui'
+import { useNavigate, useOutletContext } from 'react-router'
+import * as api from '../../api.jsx'
 
 const STEPS = [
   { title: "Photo", text: "Upload a photo of the space and mark the area you want to change." },
-  { title: "Design", text: "Pick one of suggested layouts, then move, add, or remove parts." },
-  { title: "Measure", text: "Confirm the real size with a tap measure and tell us your tools." },
+  { title: "Design", text: "Pick one of the suggested layouts, then move, add, or remove parts." },
+  { title: "Measure", text: "Confirm the real size with a tape measure and tell us your tools." },
   { title: "Build", text: "Get your cut list, shopping list and 3D build steps." },
 ];
 
@@ -30,6 +30,7 @@ export default function NoDesigns() {
     const navigate = useNavigate();
     const [isCreating, setIsCreating] = useState(false);
     const { setDesigns} = useOutletContext();
+    const [createError, setCreateError] = useState("");
 
     async function handleNewDesign() {
         if (isCreating) return;
@@ -42,7 +43,7 @@ export default function NoDesigns() {
         } catch {
             setCreateError("Couldn't create a design. Check your connection and try again.");
         } finally {
-            setIsCreating(false)
+            setIsCreating(false);
         }
     }
 
@@ -56,13 +57,18 @@ export default function NoDesigns() {
                         materials list, and step-by-step build instructions.
                     </Text>
                     <div className="flex gap-3">
-                        <Button onClick={() => handleNewDesign}>+ Start your first design</Button>
+                        <Button onClick={handleNewDesign}>+ Start your first design</Button>
                         <Button variant="secondary">Try a sample closet</Button>
                     </div>
+                    {createError && (
+                        <Callout tone="danger" role="alert">
+                            <Text small className="text-danger">{createError}</Text>
+                        </Callout>
+                    )}
                 </Stack>
                 <section className="flex items-center justify-center flex-1 min-w-0 bg-canvas rounded-md">
                     <div className="flex p-2">
-                        <img src="/closet-balanced.svg" width={250} height={200} />
+                        <img src="/closet-balanced.svg" width={250} height={200} alt="" />
                     </div>
                 </section>
             </div>

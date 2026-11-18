@@ -32,7 +32,7 @@ export default function SideMenu({ designs, setDesigns, loading, error }) {
         } catch {
             setCreateError("Couldn't create a design. Check your connection and try again.");
         } finally {
-            setIsCreating(false)
+            setIsCreating(false);
         }
     }
 

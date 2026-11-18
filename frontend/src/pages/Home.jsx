@@ -9,7 +9,7 @@ export default function Home() {
 
     return (
         <div className="px-2 py-6">
-           {designs.length > 5 
+           {designs.length > 0 
             ? <WithDesigns /> 
             : <NoDesigns />
             }

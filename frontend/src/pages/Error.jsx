@@ -8,7 +8,7 @@ export default function Error() {
         <main className="w-max max-w-2xl m-auto p-6">
             <Stack gap="xl" className="w-max h-max max-w-2xl m-auto">
                 <div className="flex items-center justify-center">
-                    <img src="/closet-error.svg" width={160} height={160} />
+                    <img src="/closet-error.svg" width={160} height={160} alt="" />
                 </div>
 
                 <Stack gap="sm" className="w-max mx-auto text-center">
