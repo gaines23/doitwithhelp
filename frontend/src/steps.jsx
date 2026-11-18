@@ -1,11 +1,9 @@
 import { Text } from './ui/ui'
 
 export const NEXT_STEP = {
-    design: "Next: check that your design can be built and adjust measurements for exact layout.",
-    check: "Next: tell us which tools you have.",
-    tools: "Next: get your cut list and shopping list.",
-    materials: "Next: follow the step-by-step 3D build.",
-    instructions: "",
+    design: {"name": "Design", "desc": "Next: tell us your tools and get your cut list and shopping list."},
+    tools: {"name": "Tools & Materials", "desc": "Next: follow the step-by-step 3D build."},
+    instructions: {"name": "Instructions", "desc": ""},  // last step: nothing comes next
 };
 
 export const STEP_ORDER = Object.keys(NEXT_STEP);
@@ -29,7 +27,10 @@ export function StepPills({ step }) {
                     />
                 ))}
             </div>
-            <Text small muted>Step {current + 1} of {total}</Text>
+            <Text small muted>
+                Step {current + 1} of {total}
+                {NEXT_STEP[step]?.name && ` · ${NEXT_STEP[step].name}`}
+            </Text>
         </div>
     );
 }

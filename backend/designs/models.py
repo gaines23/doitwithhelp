@@ -4,12 +4,23 @@ from django.db import models
 
 # Create your models here.
 class Design(models.Model):
+    # Keys and order match NEXT_STEP in frontend/src/steps.jsx.
     class Step(models.TextChoices):
         DESIGN = "design"
-        CHECK = "check"
-        TOOLS = "tools"
-        MATERIALS = "materials"
+        TOOLS = "tools", "Tools & Materials"
         INSTRUCTIONS = "instructions"
+
+    # The kind of space, picked when starting a design. Values match the default images
+    # in frontend/public/defaults/space-<value>.svg and the keys of SPACES in frontend/src/spaces.js.
+    class Space(models.TextChoices):
+        CLOSET = "closet"
+        BATHROOM = "bathroom"
+        BEDROOM = "bedroom"
+        ENTRYWAY = "entryway"
+        GARAGE = "garage"
+        KITCHEN = "kitchen"
+        LAUNDRY = "laundry"
+        WALL_SHELVING = "wall-shelving"
 
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -31,6 +42,11 @@ class Design(models.Model):
     updated_on = models.DateTimeField(auto_now=True)
     deleted_on = models.DateTimeField(blank=True, null=True)
     step = models.CharField(max_length=20, choices=Step.choices, default=Step.DESIGN)
+    space = models.CharField(max_length=20, choices=Space.choices, default=Space.CLOSET)
+    # URL of a picture of this design's 3D build, taken when the user leaves the editor.
+    # Empty until the first snapshot; the frontend then shows spaceImage(design.space).
+    # Read-only in the API so an autosave can't overwrite it. Storage TBD (Milestone 3–4).
+    snapshot = models.CharField(max_length=500, blank=True, default="")
 
     class Meta:
         db_table = "design"

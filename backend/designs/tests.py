@@ -138,6 +138,59 @@ def test_put_description_over_256_chars_returns_400_and_does_not_change(owner_cl
     assert design.description == ""
     assert design.version == 1
 
+# ---------- space ----------
+
+@pytest.mark.django_db
+def test_new_design_defaults_to_closet(owner_client):
+    response = owner_client.post(LIST_URL, {"name": "Hall closet"}, format="json")
+    assert response.status_code == 200
+    assert response.json()["space"] == "closet"
+
+@pytest.mark.django_db
+def test_create_with_space_saves_it(owner_client):
+    response = owner_client.post(LIST_URL, {"name": "Garage wall", "space": "wall-shelving"}, format="json")
+    assert response.status_code == 200
+    assert response.json()["space"] == "wall-shelving"
+
+@pytest.mark.django_db
+def test_put_unknown_space_returns_400_and_does_not_change(owner_client, design):
+    response = owner_client.put(
+                version_url(design.id, design.version),
+                {"space": "attic"},
+                format="json",
+            )
+    assert response.status_code == 400
+
+    design.refresh_from_db()
+    assert design.space == "closet"
+    assert design.version == 1
+
+# ---------- snapshot ----------
+
+@pytest.mark.django_db
+def test_new_design_has_empty_snapshot(owner_client):
+    response = owner_client.post(LIST_URL, {"name": "Hall closet"}, format="json")
+    assert response.status_code == 200
+    assert response.json()["snapshot"] == ""
+
+@pytest.mark.django_db
+def test_put_does_not_change_snapshot(owner_client, design):
+    # Autosave sends the whole design, so an old copy must not clear a newer snapshot.
+    design.snapshot = "https://example.com/snapshots/1.png"
+    design.save()
+
+    response = owner_client.put(
+                version_url(design.id, design.version),
+                {"name": "Renamed", "snapshot": ""},
+                format="json",
+            )
+    assert response.status_code == 200
+    assert response.json()["snapshot"] == "https://example.com/snapshots/1.png"
+
+    design.refresh_from_db()
+    assert design.name == "Renamed"
+    assert design.snapshot == "https://example.com/snapshots/1.png"
+
 # ---------- delete ----------
 
 @pytest.mark.django_db

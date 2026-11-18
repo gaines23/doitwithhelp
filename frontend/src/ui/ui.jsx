@@ -215,8 +215,8 @@ export function Segmented({ label, options, value, onChange, className }) {
 // ---------------------------------------------------------------------------
 
 /** Section or form surface. Border and radius come from the theme's MuiPaper override. */
-export function Card({ className, ...rest }) {
-  return <Paper variant="outlined" className={cx("p-4", className)} {...rest} />;
+export function Card({ padded = true, className, ...rest }) {
+  return <Paper variant="outlined" className={cx(padded && "p-4", className)} {...rest} />;
 }
 
 export function Spinner({ label = "Loading", size = 40, className }) {

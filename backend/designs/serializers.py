@@ -9,6 +9,7 @@ class DesignSer(serializers.ModelSerializer):
     version = serializers.IntegerField(read_only=True)
     created_on = serializers.DateTimeField(read_only=True)
     deleted_on = serializers.DateTimeField(read_only=True)
+    snapshot = serializers.CharField(read_only=True)  # set by snapshot capture, never by autosave
 
     class Meta:
         model = Design

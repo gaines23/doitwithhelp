@@ -68,7 +68,7 @@ export default function NoDesigns() {
                 </Stack>
                 <section className="flex items-center justify-center flex-1 min-w-0 bg-canvas rounded-md">
                     <div className="flex p-2">
-                        <img src="/closet-balanced.svg" width={250} height={200} alt="" />
+                        <img src="/defaults/space-closet-balanced.svg" width={250} height={200} alt="" />
                     </div>
                 </section>
             </div>
