@@ -220,12 +220,6 @@ export function Card({ className, ...rest }) {
   return <Paper variant="outlined" className={cx("p-4", className)} {...rest} />;
 }
 
-/**
- * Loading spinner in the accent colour. Fills the screen and centres itself,
- * so a page or route guard can return it while data loads.
- *
- *   if (loading) return <Spinner />;
- */
 export function Spinner({ label = "Loading", size = 40, className }) {
   return (
     <div className={cx("flex min-h-screen items-center justify-center bg-page", className)}>

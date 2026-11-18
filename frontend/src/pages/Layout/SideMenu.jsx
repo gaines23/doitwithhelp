@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Callout, SectionLabel, Stack, Text } from '../../ui/ui'
+import { Button, Callout, SectionLabel, Spinner, Stack, Text } from '../../ui/ui'
 import { useAuth } from '../../auth/useAuth'
 import { NavLink, useNavigate } from 'react-router'
 import * as api from '../../api.jsx'
@@ -56,7 +56,7 @@ export default function SideMenu({ designs, setDesigns, loading, error }) {
 
                 <Stack className="h-2/3">
                     <SectionLabel as="h2" className="text-muted font-bold">My designs</SectionLabel>
-                    {loading && <Text small muted>Loading…</Text>}
+                    {loading && <Spinner />}
                     
                     {error && (
                     <Callout tone="danger" role="alert">
