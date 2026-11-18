@@ -1,0 +1,152 @@
+{
+  "about": "Zone shape contract. Each case is a zone and the paths that must be reported as errors. An empty errors list means the zone is valid. Lengths are integers in 1/32 inch. Both engine/schema.js validateZone and backend designs/zone.py validate_zone run every case.",
+  "cases": [
+    {
+      "name": "empty zone for a new design",
+      "zone": {},
+      "errors": []
+    },
+    {
+      "name": "all dimensions measured",
+      "zone": {
+        "width": { "value": 2304, "source": "measured" },
+        "height": { "value": 3072, "source": "measured" },
+        "depth": { "value": 768, "source": "measured" }
+      },
+      "errors": []
+    },
+    {
+      "name": "mixed sources",
+      "zone": {
+        "width": { "value": 2304, "source": "entered" },
+        "height": { "value": 3072, "source": "estimated" },
+        "depth": { "value": 768, "source": "measured" }
+      },
+      "errors": []
+    },
+    {
+      "name": "only some dimensions present",
+      "zone": { "width": { "value": 2304, "source": "entered" } },
+      "errors": []
+    },
+    {
+      "name": "dimension not entered yet",
+      "zone": { "width": { "value": null, "source": null } },
+      "errors": []
+    },
+    {
+      "name": "integral float is accepted (JSON cannot tell 2304.0 from 2304 in JS)",
+      "zone": { "width": { "value": 2304.0, "source": "entered" } },
+      "errors": []
+    },
+    {
+      "name": "empty obstacles and studs",
+      "zone": { "obstacles": [], "studs": {} },
+      "errors": []
+    },
+    {
+      "name": "zone is a list",
+      "zone": [],
+      "errors": [""]
+    },
+    {
+      "name": "zone is null",
+      "zone": null,
+      "errors": [""]
+    },
+    {
+      "name": "zone is a string",
+      "zone": "72",
+      "errors": [""]
+    },
+    {
+      "name": "unknown top-level key",
+      "zone": { "length": { "value": 2304, "source": "entered" } },
+      "errors": ["length"]
+    },
+    {
+      "name": "flat number instead of value and source",
+      "zone": { "width": 2304 },
+      "errors": ["width"]
+    },
+    {
+      "name": "dimension is null instead of an object",
+      "zone": { "width": null },
+      "errors": ["width"]
+    },
+    {
+      "name": "fractional value",
+      "zone": { "width": { "value": 2304.5, "source": "entered" } },
+      "errors": ["width.value"]
+    },
+    {
+      "name": "zero value",
+      "zone": { "width": { "value": 0, "source": "entered" } },
+      "errors": ["width.value"]
+    },
+    {
+      "name": "negative value",
+      "zone": { "width": { "value": -32, "source": "entered" } },
+      "errors": ["width.value"]
+    },
+    {
+      "name": "value as a string",
+      "zone": { "width": { "value": "2304", "source": "entered" } },
+      "errors": ["width.value"]
+    },
+    {
+      "name": "value as a boolean",
+      "zone": { "width": { "value": true, "source": "entered" } },
+      "errors": ["width.value"]
+    },
+    {
+      "name": "value key missing",
+      "zone": { "width": { "source": "entered" } },
+      "errors": ["width.value"]
+    },
+    {
+      "name": "source key missing",
+      "zone": { "width": { "value": 2304 } },
+      "errors": ["width.source"]
+    },
+    {
+      "name": "value set but source is null",
+      "zone": { "width": { "value": 2304, "source": null } },
+      "errors": ["width.source"]
+    },
+    {
+      "name": "unknown source",
+      "zone": { "width": { "value": 2304, "source": "guessed" } },
+      "errors": ["width.source"]
+    },
+    {
+      "name": "source set but no value",
+      "zone": { "width": { "value": null, "source": "measured" } },
+      "errors": ["width.source"]
+    },
+    {
+      "name": "unknown key inside a dimension",
+      "zone": { "width": { "value": 2304, "source": "entered", "unit": "in" } },
+      "errors": ["width.unit"]
+    },
+    {
+      "name": "obstacles is not a list",
+      "zone": { "obstacles": {} },
+      "errors": ["obstacles"]
+    },
+    {
+      "name": "studs is not an object",
+      "zone": { "studs": [] },
+      "errors": ["studs"]
+    },
+    {
+      "name": "several errors are all reported",
+      "zone": {
+        "width": { "value": 2304.5, "source": "entered" },
+        "depth": { "value": 768, "source": "guessed" },
+        "extra": true
+      },
+      "errors": ["depth.source", "extra", "width.value"]
+    }
+  ]
+}

@@ -39,3 +39,8 @@ export const getMe = (signal) => request("GET", "/api/auth/me/", undefined, sign
 export const login = async (creds) => (await request("POST", "/api/auth/login/", creds)).user;
 export const logout = () => request("POST", "/api/auth/logout/");
 export const signup = async (creds) => (await request("POST", "/api/auth/signup/", creds)).user;
+export const designs = async (signal) => (await request("GET", "/api/designs/", undefined, signal)).designs;
+export const getDesign = (id, signal) => request("GET", `/api/designs/${id}/`, undefined, signal);
+export const createDesign = (design) => request("POST", "/api/designs/", design);
+export const updateDesign = (id, version, changes) => request("PUT", `/api/designs/${id}/${version}/`, changes);
+export const deleteDesign = (id) => request("DELETE", `/api/designs/${id}/`);

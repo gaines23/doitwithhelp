@@ -1,17 +1,18 @@
+from django.db import transaction
+from django.db.models import F
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import status
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.authentication import SessionAuthentication
-from django.shortcuts import get_object_or_404
-from django.db import transaction
-from django.utils import timezone
 
-from .serializers import DesignSer
 from .models import Design
-from django.db.models import F
+from .serializers import DesignSer
+
 
 class DesignListView(APIView):
-    authentication_classes = [SessionAuthentication]
+    authentication_classes = (SessionAuthentication,)
 
     def get(self, request):
         designs = Design.objects.filter(owner=request.user, deleted_on__isnull=True).order_by("-updated_on")
@@ -26,12 +27,23 @@ class DesignListView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 class DesignDetailsView(APIView):
-    authentication_classes = [SessionAuthentication]
+    authentication_classes = (SessionAuthentication,)
 
     def get(self, request, id):
         design = get_object_or_404(Design, owner=request.user, deleted_on__isnull=True, id=id)
         ser = DesignSer(design).data    
         return Response(ser, status=status.HTTP_200_OK)
+
+    def delete(self, request, id):
+        design = get_object_or_404(Design, owner=request.user, deleted_on__isnull=True, id=id)
+        design.deleted_on = timezone.now()
+        design.save(update_fields=["deleted_on"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+# PUT has its own URL (with the version), so it gets its own view.
+# Sharing one view made GET/DELETE on /<id>/<version>/ and PUT on /<id>/ crash with a 500.
+class DesignVersionView(APIView):
+    authentication_classes = (SessionAuthentication,)
 
     def put(self, request, id, version):
         with transaction.atomic():
@@ -51,9 +63,3 @@ class DesignDetailsView(APIView):
             ser.is_valid(raise_exception=True)
             ser.save()
             return Response(ser.data, status=status.HTTP_200_OK)
-
-    def delete(self, request, id):
-        design = get_object_or_404(Design, owner=request.user, deleted_on__isnull=True, id=id)
-        design.deleted_on = timezone.now()
-        design.save(update_fields=["deleted_on"])
-        return Response(status=status.HTTP_204_NO_CONTENT)

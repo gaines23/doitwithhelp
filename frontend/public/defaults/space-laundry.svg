@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240" role="img" aria-label="A laundry room with a washer, dryer and shelves">
+<rect x="0" y="0" width="320" height="240" fill="#E4EAEC"/>
+<rect x="0" y="200" width="320" height="40" fill="#CDB896"/>
+<rect x="0" y="214" width="320" height="1" fill="#BFA883"/>
+<rect x="0" y="228" width="320" height="1" fill="#BFA883"/>
+<rect x="20" y="201" width="1" height="13" fill="#BFA883"/>
+<rect x="90" y="201" width="1" height="13" fill="#BFA883"/>
+<rect x="160" y="201" width="1" height="13" fill="#BFA883"/>
+<rect x="230" y="201" width="1" height="13" fill="#BFA883"/>
+<rect x="300" y="201" width="1" height="13" fill="#BFA883"/>
+<rect x="57" y="215" width="1" height="13" fill="#BFA883"/>
+<rect x="127" y="215" width="1" height="13" fill="#BFA883"/>
+<rect x="197" y="215" width="1" height="13" fill="#BFA883"/>
+<rect x="267" y="215" width="1" height="13" fill="#BFA883"/>
+<rect x="24" y="229" width="1" height="11" fill="#BFA883"/>
+<rect x="94" y="229" width="1" height="11" fill="#BFA883"/>
+<rect x="164" y="229" width="1" height="11" fill="#BFA883"/>
+<rect x="234" y="229" width="1" height="11" fill="#BFA883"/>
+<rect x="304" y="229" width="1" height="11" fill="#BFA883"/>
+<rect x="0" y="196" width="320" height="5" fill="#FFFFFF"/>
+<rect x="52" y="60" width="184" height="4" fill="#DDBF94"/>
+<rect x="52" y="64" width="184" height="1.2" fill="#C4A377"/>
+<rect x="60" y="42" width="32" height="18" fill="#CFC6B4" rx="2"/>
+<rect x="100" y="42" width="32" height="18" fill="#CFC6B4" rx="2"/>
+<rect x="140" y="42" width="32" height="18" fill="#D9CFC1" rx="2"/>
+<rect x="184" y="40" width="10" height="20" fill="#3D6B7D" rx="3"/>
+<rect x="198" y="44" width="10" height="16" fill="#F0ECE4" rx="3" stroke="#E4E2DC" stroke-width="1"/>
+<rect x="212" y="38" width="12" height="22" fill="#C9A227" rx="3"/>
+<rect x="52" y="90" width="184" height="3" fill="#8A8D91" rx="1"/>
+<path d="M70 93 v4" fill="none" stroke="#8A8D91" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="62" y="97" width="16" height="30" fill="#B5533C" rx="3"/>
+<path d="M94 93 v4" fill="none" stroke="#8A8D91" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="86" y="97" width="16" height="30" fill="#2F4858" rx="3"/>
+<path d="M118 93 v4" fill="none" stroke="#8A8D91" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="110" y="97" width="16" height="30" fill="#7A8C6E" rx="3"/>
+<rect x="48" y="118" width="192" height="6" fill="#DDBF94" rx="1"/>
+<ellipse cx="144" cy="200" rx="92" ry="3" fill="#1B1B19" fill-opacity="0.12"/>
+<rect x="56" y="124" width="84" height="74" fill="#FFFFFF" rx="4" stroke="#E4E2DC" stroke-width="1.5"/>
+<rect x="56" y="124" width="84" height="14" fill="#F3F1EC" rx="4"/>
+<circle cx="68" cy="131" r="3" fill="#C9CCD0"/>
+<rect x="106" y="129" width="24" height="4" fill="#D6D3CC" rx="2"/>
+<circle cx="98" cy="168" r="23" fill="#DCE3E6" stroke="#8A8D91" stroke-width="3"/>
+<circle cx="98" cy="168" r="15" fill="#C7D2D6"/>
+<rect x="148" y="124" width="84" height="74" fill="#FFFFFF" rx="4" stroke="#E4E2DC" stroke-width="1.5"/>
+<rect x="148" y="124" width="84" height="14" fill="#F3F1EC" rx="4"/>
+<circle cx="160" cy="131" r="3" fill="#C9CCD0"/>
+<rect x="198" y="129" width="24" height="4" fill="#D6D3CC" rx="2"/>
+<circle cx="190" cy="168" r="23" fill="#DCE3E6" stroke="#8A8D91" stroke-width="3"/>
+<circle cx="190" cy="168" r="15" fill="#C7D2D6"/>
+<rect x="252" y="36" width="48" height="162" fill="#FFFFFF" rx="2" stroke="#E4E2DC" stroke-width="1.5"/>
+<rect x="255" y="39" width="42" height="156" fill="#F7F5F0" rx="1" stroke="#E4E2DC" stroke-width="1"/>
+<rect x="258" y="110" width="2" height="18" fill="#8A8D91" rx="1"/>
+</svg>

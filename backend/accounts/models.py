@@ -2,6 +2,7 @@ from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 from django.db.models.functions import Lower
 
+
 class UserManager(BaseUserManager):
     use_in_migrations = True
 
@@ -32,14 +33,14 @@ class User(AbstractUser):
     email = models.EmailField(unique=True)
 
     USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = []
+    REQUIRED_FIELDS = ()
 
     objects = UserManager()
 
     class Meta:
-        constraints = [
+        constraints = (
             models.UniqueConstraint(Lower("email"), name="user_email_ci_unique"),
-        ]
+        )
 
     def __str__(self):
         return self.email

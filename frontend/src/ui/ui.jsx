@@ -7,7 +7,6 @@
 import { useId, useState } from "react";
 import MuiButton from "@mui/material/Button";
 import MuiChip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import FormControl from "@mui/material/FormControl";
 import FormHelperText from "@mui/material/FormHelperText";
 import FormLabel from "@mui/material/FormLabel";
@@ -47,7 +46,7 @@ export function Text({ muted = false, small = false, as = "p", ...rest }) {
     <Typography
       variant={small ? "body2" : "body1"}
       component={as}
-      color={muted ? "text.secondary" : undefined}
+      color={muted ? "textSecondary" : undefined}
       {...rest}
     />
   );
@@ -55,7 +54,7 @@ export function Text({ muted = false, small = false, as = "p", ...rest }) {
 
 /** The small uppercase label above a group, e.g. "DIMENSIONS". */
 export function SectionLabel({ as = "h3", ...rest }) {
-  return <Typography variant="overline" component={as} color="text.secondary" {...rest} />;
+  return <Typography variant="overline" component={as} color="textSecondary" {...rest} />;
 }
 
 /** Accepts MUI Link props, so `component={RouterLink} to="/signup"` works. */
@@ -216,20 +215,14 @@ export function Segmented({ label, options, value, onChange, className }) {
 // ---------------------------------------------------------------------------
 
 /** Section or form surface. Border and radius come from the theme's MuiPaper override. */
-export function Card({ className, ...rest }) {
-  return <Paper variant="outlined" className={cx("p-4", className)} {...rest} />;
+export function Card({ padded = true, className, ...rest }) {
+  return <Paper variant="outlined" className={cx(padded && "p-4", className)} {...rest} />;
 }
 
-/**
- * Loading spinner in the accent colour. Fills the screen and centres itself,
- * so a page or route guard can return it while data loads.
- *
- *   if (loading) return <Spinner />;
- */
 export function Spinner({ label = "Loading", size = 40, className }) {
   return (
     <div className={cx("flex min-h-screen items-center justify-center bg-page", className)}>
-      <CircularProgress size={size} aria-label={label} />
+      <img src="/loading-spinner.svg" width={size} height={size} alt={label} />
     </div>
   );
 }

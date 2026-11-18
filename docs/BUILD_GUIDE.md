@@ -57,7 +57,7 @@ Build each milestone yourself first. Use Claude Code to review, explain, or unbl
 - `DesignSer`, and `APIView` classes for list, create, read, update (`PUT` with `partial=True`) and delete.
 - A user can only see their own designs. Test this.
 - My designs page: list, open, rename, duplicate, delete.
-- Autosave in the editor: save about one second after the last change, one request at a time, with a visible "Saving" and "Saved" state, plus a "Save now" button.
+- Autosave in the editor: save about one second after the last change, one request at a time, with a visible "Saving" and "Saved" state. Autosave has no button; the only Save button creates a snapshot (Milestone 4).
 - Send the design's `version` with each save and reject a save whose `version` does not match what is stored (409), so two tabs cannot silently overwrite each other. Each successful save increments `version` and returns it.
 
 **Done when:** you can edit a design, reload, and see the same design, and a second user cannot open it by guessing its id.
@@ -90,6 +90,7 @@ Build each milestone yourself first. Use Claude Code to review, explain, or unbl
 - Flip the design left to right.
 - Door type for now and for later.
 - Keep edits when the width changes, where they still fit.
+- Snapshots: a Save button stores a copy of the design as a new snapshot (a `DesignSnapshot` table, separate from the `version` conflict check). Autosave never creates one. Show a list of snapshots with restore.
 
 **Done when:** you can rebuild your own closet design from scratch using only the editor, and undo every step.
 

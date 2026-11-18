@@ -1,4 +1,4 @@
-import { useAuth } from "./AuthProvider"
+import { useAuth } from "./useAuth"
 import { useLocation, Outlet, Navigate } from 'react-router'
 import { Spinner } from "../ui/ui.jsx";
 

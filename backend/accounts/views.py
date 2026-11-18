@@ -2,20 +2,20 @@ from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
-
 from rest_framework import status
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
-from rest_framework.authentication import SessionAuthentication
 
 from .serializers import LoginSer, SignupSer, UserSer
 
+
 @method_decorator(ensure_csrf_cookie, name='dispatch')
 class MeView(APIView):
-    authentication_classes = [SessionAuthentication]
-    permission_classes = [AllowAny]
+    authentication_classes = (SessionAuthentication,)
+    permission_classes = (AllowAny,)
 
     def get(self, request):
         user = UserSer(request.user).data if request.user.is_authenticated else None
@@ -26,9 +26,9 @@ class MeView(APIView):
 
 @method_decorator(csrf_protect, name='dispatch')
 class SignupView(APIView):
-    authentication_classes = [SessionAuthentication]
-    permission_classes = [AllowAny]
-    throttle_classes = [ScopedRateThrottle]
+    authentication_classes = (SessionAuthentication,)
+    permission_classes = (AllowAny,)
+    throttle_classes = (ScopedRateThrottle,)
     throttle_scope = "auth"
 
     def post(self, request):
@@ -44,8 +44,8 @@ class SignupView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class LoginView(APIView):
-    permission_classes = [AllowAny]
-    throttle_classes = [ScopedRateThrottle]
+    permission_classes = (AllowAny,)
+    throttle_classes = (ScopedRateThrottle,)
     throttle_scope = "auth"
 
     def post(self, request):
@@ -67,8 +67,8 @@ class LoginView(APIView):
         return Response({"user": UserSer(user).data}, status=status.HTTP_200_OK)
 
 class LogoutView(APIView):
-    authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
+    authentication_classes = (SessionAuthentication,)
+    permission_classes = (IsAuthenticated,)
 
     def post(self, request):
         logout(request)
