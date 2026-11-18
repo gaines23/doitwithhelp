@@ -68,12 +68,14 @@ export default function SideMenu({ designs, setDesigns, loading, error }) {
                         <Text small muted>No designs yet.</Text>
                     )}
                 
-                    <ul>
+                    <ul className="overflow-y-auto flex flex-col gap-1 w-full">
                         {designs.map((d) => (
-                            <li key={d.id}>
+                            <li 
+                                key={d.id}
+                            >
                                 <NavLink
                                     to={`/designs/${d.id}`}
-                                    className={({ isActive }) => isActive ? "text-accent font-medium" : "text-ink"}
+                                    className={({ isActive }) => isActive ? "text-accent font-semibold text-xs bg-accent/10 w-full flex p-2 rounded-sm" : "text-ink font-semibold text-xs w-full flex p-2 rounded-sm"}
                                 >
                                     {d.name}
                                 </NavLink>
