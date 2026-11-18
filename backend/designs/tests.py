@@ -201,3 +201,130 @@ def test_deleted_design_not_in_list(owner_client, design):
     response = owner_client.get(LIST_URL)
     ids = [d["id"] for d in response.json()["designs"]]
     assert design.id not in ids
+
+# ---------- logged out ----------
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_logged_out_list_returns_403(method):
+    response = getattr(APIClient(), method)(LIST_URL, {"name": "Hall closet"}, format="json")
+    assert response.status_code == 403
+    assert Design.objects.count() == 0
+
+@pytest.mark.django_db
+def test_logged_out_get_returns_403(design):
+    response = APIClient().get(detail_url(design.id))
+    assert response.status_code == 403
+
+@pytest.mark.django_db
+def test_logged_out_put_returns_403_and_does_not_change(design):
+    response = APIClient().put(
+                version_url(design.id, design.version),
+                {"name": "Hacked"},
+                format="json",
+            )
+    assert response.status_code == 403
+
+    design.refresh_from_db()
+    assert design.name == "Kitchen"
+    assert design.version == 1
+
+@pytest.mark.django_db
+def test_logged_out_delete_returns_403_and_does_not_change(design):
+    response = APIClient().delete(detail_url(design.id))
+    assert response.status_code == 403
+
+    design.refresh_from_db()
+    assert design.deleted_on is None
+
+# ---------- CSRF ----------
+
+@pytest.fixture
+def csrf_client(owner):
+    # APIClient skips CSRF checks unless asked; this one behaves like a browser with no token.
+    client = APIClient(enforce_csrf_checks=True)
+    client.force_login(owner)
+    return client
+
+@pytest.mark.django_db
+def test_post_without_csrf_returns_403(csrf_client):
+    response = csrf_client.post(LIST_URL, {"name": "Hall closet"}, format="json")
+    assert response.status_code == 403
+    assert Design.objects.count() == 0
+
+@pytest.mark.django_db
+def test_put_without_csrf_returns_403_and_does_not_change(csrf_client, design):
+    response = csrf_client.put(
+                version_url(design.id, design.version),
+                {"name": "Hacked"},
+                format="json",
+            )
+    assert response.status_code == 403
+
+    design.refresh_from_db()
+    assert design.name == "Kitchen"
+    assert design.version == 1
+
+@pytest.mark.django_db
+def test_delete_without_csrf_returns_403_and_does_not_change(csrf_client, design):
+    response = csrf_client.delete(detail_url(design.id))
+    assert response.status_code == 403
+
+    design.refresh_from_db()
+    assert design.deleted_on is None
+
+# ---------- read-only fields ----------
+
+@pytest.mark.django_db
+def test_create_ignores_owner_in_body(other_client, owner, other_user):
+    response = other_client.post(LIST_URL, {"name": "Hall closet", "owner": owner.id}, format="json")
+    assert response.status_code == 200
+
+    created = Design.objects.get(id=response.json()["id"])
+    assert created.owner == other_user
+
+@pytest.mark.django_db
+def test_create_ignores_id_in_body(other_client, design):
+    response = other_client.post(LIST_URL, {"id": design.id, "name": "Overwrite"}, format="json")
+    assert response.status_code == 200
+    assert response.json()["id"] != design.id
+
+    design.refresh_from_db()
+    assert design.name == "Kitchen"
+
+@pytest.mark.django_db
+def test_put_ignores_owner_and_id_in_body(owner_client, owner, other_user, design):
+    response = owner_client.put(
+                version_url(design.id, design.version),
+                {"owner": other_user.id, "id": design.id + 1000},
+                format="json",
+            )
+    assert response.status_code == 200
+
+    design.refresh_from_db()
+    assert design.owner == owner
+    assert Design.objects.filter(id=design.id).exists()
+
+# ---------- wrong method for the URL ----------
+
+@pytest.mark.django_db
+def test_get_on_version_url_returns_405(owner_client, design):
+    response = owner_client.get(version_url(design.id, design.version))
+    assert response.status_code == 405
+
+@pytest.mark.django_db
+def test_delete_on_version_url_returns_405_and_does_not_change(owner_client, design):
+    response = owner_client.delete(version_url(design.id, design.version))
+    assert response.status_code == 405
+
+    design.refresh_from_db()
+    assert design.deleted_on is None
+
+@pytest.mark.django_db
+def test_put_on_detail_url_returns_405_and_does_not_change(owner_client, design):
+    response = owner_client.put(detail_url(design.id), {"name": "Renamed"}, format="json")
+    assert response.status_code == 405
+
+    design.refresh_from_db()
+    assert design.name == "Kitchen"
+    assert design.version == 1

@@ -34,6 +34,17 @@ class DesignDetailsView(APIView):
         ser = DesignSer(design).data    
         return Response(ser, status=status.HTTP_200_OK)
 
+    def delete(self, request, id):
+        design = get_object_or_404(Design, owner=request.user, deleted_on__isnull=True, id=id)
+        design.deleted_on = timezone.now()
+        design.save(update_fields=["deleted_on"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+# PUT has its own URL (with the version), so it gets its own view.
+# Sharing one view made GET/DELETE on /<id>/<version>/ and PUT on /<id>/ crash with a 500.
+class DesignVersionView(APIView):
+    authentication_classes = (SessionAuthentication,)
+
     def put(self, request, id, version):
         with transaction.atomic():
             rows = Design.objects.filter(
@@ -52,9 +63,3 @@ class DesignDetailsView(APIView):
             ser.is_valid(raise_exception=True)
             ser.save()
             return Response(ser.data, status=status.HTTP_200_OK)
-
-    def delete(self, request, id):
-        design = get_object_or_404(Design, owner=request.user, deleted_on__isnull=True, id=id)
-        design.deleted_on = timezone.now()
-        design.save(update_fields=["deleted_on"])
-        return Response(status=status.HTTP_204_NO_CONTENT)

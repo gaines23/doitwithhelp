@@ -100,7 +100,7 @@ export default function WithDesigns() {
 
             </div>
 
-            <div className="flex flex-col gap-4 mt-10">
+            <div className="flex flex-col gap-4">
                 <SectionLabel>Recent Designs</SectionLabel>
                 <section className="grid grid-cols-3 gap-2.5">
                     {recentDesigns.map((x) => (
