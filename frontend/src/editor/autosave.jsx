@@ -6,8 +6,16 @@ const DELAY_MS = 1000;
 // Saves `design` about one second after the last change, one request at a time.
 // Returns a status: "idle" | "saving" | "saved" | "error" | "conflict".
 // On a 409 it stops saving until the page is reloaded.
-export function useAutosave(design) {
+// onSaved(saved) runs after every successful save with the design the server returned,
+// including saves that finish after the editor has closed.
+export function useAutosave(design, onSaved) {
     const [status, setStatus] = useState("idle");
+
+    // A ref so save() keeps calling the newest callback without being recreated.
+    const onSavedRef = useRef(onSaved);
+    useEffect(() => {
+        onSavedRef.current = onSaved;
+    });
 
     // Refs, not state: changing them must not start another save.
     const idRef = useRef(null);         // which design the refs below belong to
@@ -39,6 +47,7 @@ export function useAutosave(design) {
                 setStatus("saving");
                 try {
                     const saved = await api.updateDesign(current.id, versionRef.current, current);
+                    onSavedRef.current?.(saved);  // before the check below: the server saved it either way
                     if (idRef.current !== current.id) return;  // switched designs mid-save
                     versionRef.current = saved.version;
                     lastSavedRef.current = snapshot;

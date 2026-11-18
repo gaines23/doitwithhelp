@@ -1,5 +1,8 @@
 from rest_framework import serializers
+
 from .models import Design
+from .zone import validate_zone
+
 
 class DesignSer(serializers.ModelSerializer):
     owner = serializers.CharField(read_only=True)
@@ -12,6 +15,9 @@ class DesignSer(serializers.ModelSerializer):
         fields = "__all__"
 
     def validate_zone(self, value):
-        if not isinstance(value, dict):
-            raise serializers.ValidationError("Must be an object.")
+        errors = validate_zone(value)
+        if errors and errors[0][0] == "":
+            raise serializers.ValidationError(errors[0][1])  # the zone itself is not an object
+        if errors:
+            raise serializers.ValidationError(dict(errors))
         return value

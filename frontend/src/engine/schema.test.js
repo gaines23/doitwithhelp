@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { UNITS_PER_INCH, roundHalfUp, toInches, toUnits } from './schema.js'
+import { UNITS_PER_INCH, roundHalfUp, toInches, toUnits, validateZone } from './schema.js'
+import zoneFixtures from './fixtures/zone.json'
 
 describe('units', () => {
   it('stores lengths in 1/32 inch', () => {
@@ -33,5 +34,13 @@ describe('roundHalfUp', () => {
     // This case exists so nobody replaces the helper with the built-in JS round,
     // which returns 0 here. A Python port using math.floor(x + 0.5) returns 1 too.
     expect(roundHalfUp(0.49999999999999994)).toBe(1)
+  })
+})
+
+// The same cases run in backend designs/test_zone.py, so both sides agree on the shape.
+describe('validateZone', () => {
+  it.each(zoneFixtures.cases)('$name', ({ zone, errors }) => {
+    const paths = validateZone(zone).map((e) => e.path).sort()
+    expect(paths).toEqual([...errors].sort())
   })
 })

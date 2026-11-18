@@ -1,18 +1,20 @@
-from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
+from rest_framework import serializers
+
 from .models import User
+
 
 class UserSer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ["id", "email"]
+        fields = ("id", "email")
 
 class SignupSer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
 
     class Meta:
         model = User
-        fields = ["email", "password"]
+        fields = ("email", "password")
 
     def validate_email(self, value):
         email = value.strip().lower()

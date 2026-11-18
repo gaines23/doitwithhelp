@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
+import { useOutletContext, useParams } from 'react-router'
 import * as api from '../api'
 import { Input, Spinner, Text } from '../ui/ui';
 import { useAutosave } from '../editor/autosave';
+import { toInches, toUnits } from '../engine';
 
 const SAVE_MESSAGES = {
     saving: "Saving…",
@@ -16,7 +17,13 @@ export default function Editor() {
     const [design, setDesign] = useState(null);
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(true);
-    const saveStatus = useAutosave(design);
+    const { setDesigns } = useOutletContext();
+
+    // Keep Layout's list in step with the server: swap in the saved copy and move it to
+    // the top, matching the list endpoint's newest-first (-updated_on) order.
+    const saveStatus = useAutosave(design, (saved) => {
+        setDesigns((prev) => [saved, ...prev.filter((d) => d.id !== saved.id)]);
+    });
 
     useEffect(() => {
         const controller = new AbortController();
@@ -51,9 +58,53 @@ export default function Editor() {
             <h1>Editor</h1>
             <Text small muted role="status">{SAVE_MESSAGES[saveStatus] ?? ""}</Text>
             <Input name="name" value={design.name ?? ""} onChange={handleChange} />
+            <Input
+                name="description"
+                label="Description"
+                placeholder="e.g. Update bathroom closet for more storage"
+                value={design.description ?? ""}
+                onChange={handleChange}
+                slotProps={{ input: { maxLength: 256 } }}
+            />
 
-            <Input type="number" value={design.zone.width ?? ""} onChange={(e) => updateIn("zone", "width", Number(e.target.value))} />
+            <InchesInput dimension={design.zone.width} onChange={(width) => updateIn("zone", "width", width)} />
 
         </main>
     )
+}
+
+// Edits one zone dimension ({ value, source }, value in 1/32") as inches.
+// Keeps its own text so partial input like "72." isn't overwritten while typing.
+function InchesInput({ dimension, onChange, ...rest }) {
+    const [text, setText] = useState(dimension?.value != null ? String(toInches(dimension.value)) : "");
+    const [error, setError] = useState("");
+
+    function handleChange(e) {
+        const raw = e.target.value;
+        setText(raw);
+        if (raw === "") {
+            setError("");
+            onChange({ value: null, source: null });
+            return;
+        }
+        const units = toUnits(Number(raw));
+        if (Number.isInteger(units) && units > 0) {
+            setError("");
+            onChange({ value: units, source: "entered" });
+        } else {
+            // Keep the last valid length until this one is fixed.
+            setError("Enter a length greater than 0");
+        }
+    }
+
+    return (
+        <Input
+            type="number"
+            slotProps={{ input: { min: 0, step: "any" } }}
+            value={text}
+            onChange={handleChange}
+            error={error}
+            {...rest}
+        />
+    );
 }

@@ -104,6 +104,40 @@ def test_put_with_current_version_returns_version_plus_one(owner_client, design)
     design.refresh_from_db()
     assert design.name == "Hacked"
 
+# ---------- description ----------
+
+@pytest.mark.django_db
+def test_new_design_has_empty_description(owner_client):
+    response = owner_client.post(LIST_URL, {"name": "Hall closet"}, format="json")
+    assert response.status_code == 200
+    assert response.json()["description"] == ""
+
+@pytest.mark.django_db
+def test_put_saves_description(owner_client, design):
+    response = owner_client.put(
+                version_url(design.id, design.version),
+                {"description": "Update bathroom closet for more storage"},
+                format="json",
+            )
+    assert response.status_code == 200
+    assert response.json()["description"] == "Update bathroom closet for more storage"
+
+    design.refresh_from_db()
+    assert design.description == "Update bathroom closet for more storage"
+
+@pytest.mark.django_db
+def test_put_description_over_256_chars_returns_400_and_does_not_change(owner_client, design):
+    response = owner_client.put(
+                version_url(design.id, design.version),
+                {"description": "x" * 257},
+                format="json",
+            )
+    assert response.status_code == 400
+
+    design.refresh_from_db()
+    assert design.description == ""
+    assert design.version == 1
+
 # ---------- delete ----------
 
 @pytest.mark.django_db

@@ -8,10 +8,10 @@ export default function Home() {
     if (loading || error) return null;
 
     return (
-        <div className="px-2 py-6">
+        <div className="px-2 py-10">
            {designs.length > 0 
-            ? <WithDesigns /> 
-            : <NoDesigns />
+                ? <WithDesigns /> 
+                : <NoDesigns />
             }
         </div>
     )

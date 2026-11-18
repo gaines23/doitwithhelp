@@ -7,7 +7,6 @@
 import { useId, useState } from "react";
 import MuiButton from "@mui/material/Button";
 import MuiChip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import FormControl from "@mui/material/FormControl";
 import FormHelperText from "@mui/material/FormHelperText";
 import FormLabel from "@mui/material/FormLabel";
@@ -47,7 +46,7 @@ export function Text({ muted = false, small = false, as = "p", ...rest }) {
     <Typography
       variant={small ? "body2" : "body1"}
       component={as}
-      color={muted ? "text.secondary" : undefined}
+      color={muted ? "textSecondary" : undefined}
       {...rest}
     />
   );
@@ -55,7 +54,7 @@ export function Text({ muted = false, small = false, as = "p", ...rest }) {
 
 /** The small uppercase label above a group, e.g. "DIMENSIONS". */
 export function SectionLabel({ as = "h3", ...rest }) {
-  return <Typography variant="overline" component={as} color="text.secondary" {...rest} />;
+  return <Typography variant="overline" component={as} color="textSecondary" {...rest} />;
 }
 
 /** Accepts MUI Link props, so `component={RouterLink} to="/signup"` works. */

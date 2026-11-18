@@ -157,6 +157,67 @@ describe("useAutosave", () => {
         expect(api.updateDesign).toHaveBeenCalledTimes(1);
     });
 
+    it("passes what the server returned to onSaved after each save", async () => {
+        api.updateDesign.mockImplementation(saveOk);
+        const onSaved = vi.fn();
+        const { rerender } = renderHook(({ design }) => useAutosave(design, onSaved), {
+            initialProps: { design: DESIGN },
+        });
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);
+        expect(onSaved).toHaveBeenCalledTimes(1);
+        expect(onSaved).toHaveBeenLastCalledWith({ ...DESIGN, name: "b", version: 4 });
+    });
+
+    it("calls onSaved for a save that finishes after the editor closes", async () => {
+        const pending = deferred();
+        api.updateDesign.mockImplementation(() => pending.promise);
+        const onSaved = vi.fn();
+        const { rerender, unmount } = renderHook(({ design }) => useAutosave(design, onSaved), {
+            initialProps: { design: DESIGN },
+        });
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        unmount();
+        expect(onSaved).not.toHaveBeenCalled();
+
+        await act(async () => pending.resolve({ ...DESIGN, name: "b", version: 4 }));
+        expect(onSaved).toHaveBeenCalledTimes(1);
+        expect(onSaved).toHaveBeenLastCalledWith({ ...DESIGN, name: "b", version: 4 });
+    });
+
+    it("calls the newest onSaved, not the one from the first render", async () => {
+        api.updateDesign.mockImplementation(saveOk);
+        const first = vi.fn();
+        const second = vi.fn();
+        const { rerender } = renderHook(({ design, onSaved }) => useAutosave(design, onSaved), {
+            initialProps: { design: DESIGN, onSaved: first },
+        });
+
+        rerender({ design: { ...DESIGN, name: "b" }, onSaved: second });
+        await wait(1000);
+        expect(first).not.toHaveBeenCalled();
+        expect(second).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not call onSaved when a save fails", async () => {
+        api.updateDesign
+            .mockRejectedValueOnce(Object.assign(new Error("Server Error"), { status: 500 }))
+            .mockRejectedValueOnce(conflict());
+        const onSaved = vi.fn();
+        const { rerender } = renderHook(({ design }) => useAutosave(design, onSaved), {
+            initialProps: { design: DESIGN },
+        });
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);
+        rerender({ design: { ...DESIGN, name: "c" } });
+        await wait(1000);
+        expect(api.updateDesign).toHaveBeenCalledTimes(2);
+        expect(onSaved).not.toHaveBeenCalled();
+    });
+
     it("does not ask to confirm on tab close after a 409", async () => {
         api.updateDesign.mockRejectedValue(conflict());
         const { rerender } = setup();
