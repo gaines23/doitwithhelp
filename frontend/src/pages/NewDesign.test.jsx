@@ -100,9 +100,8 @@ function renderAt(path) {
   )
 }
 
-// NewDesign.jsx is still a placeholder: update these two when its real heading and
-// create action land.
-const newDesignPage = () => screen.findByRole('heading', { name: 'NewDesign' })
+// These follow NewDesign.jsx's heading and create button: update them when those change.
+const newDesignPage = () => screen.findByRole('heading', { name: 'Start a new design' })
 const createButton = () => screen.findByRole('button', { name: /continue/i })
 
 const sideMenu = () => within(screen.getByRole('navigation'))

@@ -18,8 +18,10 @@ export default function SideMenu({ designs, loading, error }) {
         }
     }
 
+    // Pinned to the screen's height. If it stretched with the page, its h-1/6 and h-2/3 sections
+    // would resize from page to page, and a long page would push Logout below the fold.
     return (
-        <nav className="flex min-h-dvh items-center justify-center px-4 py-4 bg-page">
+        <nav className="sticky top-0 flex h-dvh items-center justify-center px-4 py-4 bg-page">
             <Stack gap="xl" className="w-full max-w-sm h-full">
                 <Stack gap="lg" className="h-1/6 grid">
                     <span className="w-max mx-auto hover:cursor-pointer" onClick={() => navigate("/")}>
