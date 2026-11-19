@@ -208,7 +208,7 @@ describe('error page', () => {
     fireEvent.click(screen.getByRole('button', { name: /start new design/i }))
 
     expect(await screen.findByText(USER.email)).toBeInTheDocument()
-    expect(currentPath()).toBe('/')
+    expect(currentPath()).toBe('/designs/new')
     expect(screen.queryByRole('heading', { name: /page didn't load/i })).not.toBeInTheDocument()
 
     consoleError.mockRestore()

@@ -13,7 +13,9 @@ export default function Layout() {
 
         api.designs(controller.signal)
             .then((list) => {
-                setDesigns(list);
+                // Merge rather than replace: a design created or saved while the list was
+                // loading is already at the top, and this response may not include it.
+                setDesigns((prev) => [...prev, ...list.filter((d) => !prev.some((p) => p.id === d.id))]);
                 setLoading(false);
             })
             .catch((err) => {
@@ -26,7 +28,7 @@ export default function Layout() {
 
     return (
         <div className="flex min-h-dvh bg-canvas">
-            <SideMenu designs={designs} setDesigns={setDesigns} loading={loading} error={error}/>
+            <SideMenu designs={designs} loading={loading} error={error}/>
             <main className="flex-1 min-w-0 p-4">
                 <Outlet context={{ designs, setDesigns, loading, error }}/>
             </main>

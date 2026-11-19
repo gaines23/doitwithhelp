@@ -1,7 +1,5 @@
-import { useState } from 'react'
-import { Button, Callout, Card, H1, H2, H3, H4, SectionLabel, Stack, Text } from '../../ui/ui'
+import { Button, Card, H1, H2, H3, H4, SectionLabel, Stack, Text } from '../../ui/ui'
 import { NavLink, useNavigate, useOutletContext } from 'react-router'
-import * as api from '../../api.jsx'
 import { NEXT_STEP, StepPills } from '../../steps.jsx'
 import { spaceImage } from '../../spaces'
 import { timeAgo } from '../../time'
@@ -29,24 +27,7 @@ function DesignCard({ design }) {
 
 export default function WithDesigns() {
     const navigate = useNavigate();
-    const [isCreating, setIsCreating] = useState(false);
-    const { designs, setDesigns, loading, error } = useOutletContext();
-    const [createError, setCreateError] = useState("");
-    
-    async function handleNewDesign() {
-        if (isCreating) return;
-        setCreateError("");
-        setIsCreating(true);
-        try {
-            const design = await api.createDesign({ name: "Untitled Design" });
-            setDesigns((prev) => [design, ...prev]);
-            navigate(`/designs/${design.id}`);
-        } catch {
-            setCreateError("Couldn't create a design. Check your connection and try again.");
-        } finally {
-            setIsCreating(false);
-        }
-    }
+    const { designs, loading, error } = useOutletContext();
 
     const recentDesigns = designs.slice(0, 3);
 
@@ -60,15 +41,9 @@ export default function WithDesigns() {
                     </Text>
                 </Stack>
 
-                <div onClick={handleNewDesign} className="h-max w-max ml-auto my-auto">
+                <div onClick={() => navigate("/designs/new")} className="h-max w-max ml-auto my-auto">
                     <Button>+ New Design</Button>
                 </div>
-
-                {createError && (
-                    <Callout tone="danger" role="alert">
-                        <Text small className="text-danger">{createError}</Text>
-                    </Callout>
-                )}
             </div>
 
             <div className="flex flex-wrap w-full items-center gap-8 bg-page border-solid border border-line rounded-lg">

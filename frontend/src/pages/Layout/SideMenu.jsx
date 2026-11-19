@@ -2,15 +2,12 @@ import { useState } from 'react'
 import { Button, Callout, SectionLabel, Spinner, Stack, Text } from '../../ui/ui'
 import { useAuth } from '../../auth/useAuth'
 import { NavLink, useNavigate } from 'react-router'
-import * as api from '../../api.jsx'
 
-export default function SideMenu({ designs, setDesigns, loading, error }) {
+export default function SideMenu({ designs, loading, error }) {
     const { user, logout } = useAuth();
     const [logoutError, setLogoutError] = useState("");
-    const [isCreating, setIsCreating] = useState(false);
 
     const navigate = useNavigate();
-    const [createError, setCreateError] = useState("");
 
     async function handleLogout() {
         setLogoutError("");
@@ -21,37 +18,19 @@ export default function SideMenu({ designs, setDesigns, loading, error }) {
         }
     }
 
-    async function handleNewDesign() {
-        if (isCreating) return;
-        setCreateError("");
-        setIsCreating(true);
-        try {
-            const design = await api.createDesign({ name: "Untitled Design" });
-            setDesigns((prev) => [design, ...prev]);
-            navigate(`/designs/${design.id}`);
-        } catch {
-            setCreateError("Couldn't create a design. Check your connection and try again.");
-        } finally {
-            setIsCreating(false);
-        }
-    }
-
+    // Pinned to the screen's height. If it stretched with the page, its h-1/6 and h-2/3 sections
+    // would resize from page to page, and a long page would push Logout below the fold.
     return (
-        <nav className="flex min-h-dvh items-center justify-center px-4 py-4 bg-page">
+        <nav className="sticky top-0 flex h-dvh items-center justify-center px-4 py-4 bg-page">
             <Stack gap="xl" className="w-full max-w-sm h-full">
                 <Stack gap="lg" className="h-1/6 grid">
                     <span className="w-max mx-auto hover:cursor-pointer" onClick={() => navigate("/")}>
                         <Text variant="h4" className="w-max mx-auto">DIWH</Text>
                         <Text small muted>Do It With Help</Text>
                     </span>
-                    <Button onClick={handleNewDesign}>
+                    <Button onClick={() => navigate("/designs/new")}>
                         + New design
                     </Button>
-                    {createError && (
-                        <Callout tone="danger" role="alert">
-                            <Text small className="text-danger">{createError}</Text>
-                        </Callout>
-                    )}
                 </Stack>
 
                 <Stack className="h-2/3">
