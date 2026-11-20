@@ -1,8 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useOutletContext, useParams } from 'react-router'
-import * as api from '../../api'
-import { Input, Spinner, Text } from '../../ui/ui';
-import { useAutosave } from './autosave';
+import { useState } from 'react'
+import { Input, Text } from '../../ui/ui';
 import { toInches, toUnits } from '../../engine';
 
 const SAVE_MESSAGES = {
@@ -12,64 +9,29 @@ const SAVE_MESSAGES = {
     conflict: "This design changed in another tab. Reload to see the latest",
 };
 
-export default function Editor() {
-    const { id } = useParams();
-    const [design, setDesign] = useState(null);
-    const [error, setError] = useState("");
-    const [isLoading, setIsLoading] = useState(true);
-    const { setDesigns } = useOutletContext();
-
-    // Keep Layout's list in step with the server: swap in the saved copy and move it to
-    // the top, matching the list endpoint's newest-first (-updated_on) order.
-    const saveStatus = useAutosave(design, (saved) => {
-        setDesigns((prev) => [saved, ...prev.filter((d) => d.id !== saved.id)]);
-    });
-
-    useEffect(() => {
-        const controller = new AbortController();
-        api.getDesign(id, controller.signal)
-            .then((list) => {
-                setDesign(list || null);
-                setIsLoading(false);
-            })
-            .catch((err) => {
-                if (err.name === "AbortError") return;
-                setError("Couldn't load your designs. Check your connection and reload");
-            });
-        return () => controller.abort();
-    }, [id]);
-
-    // update singular valuesx  
-    function handleChange(e) {
-        const { name, value } = e.target;
-        setDesign((prev) => ({ ...prev, [name]: value }));
-    }
-
-    // update nested JSON values
-    function updateIn(section, key, value) {
-        setDesign((prev) => ({ ...prev, [section]: { ...prev[section], [key]: value } }));
-    }
-
-    if (error) return <p>{error}</p>;
-    if (!design || isLoading) return <Spinner />;
-
+// The editor panel. EditorLayout owns the design and passes it in, with:
+//   onChange(event)              sets a top-level field from an input's name and value
+//   updateIn(section, key, value) sets one key inside a JSON section such as zone
+export default function Editor({ design, saveStatus, onChange, updateIn }) {
     return (
-        <main className="max-w-2xl mx-auto p-6">
+        <section aria-label="Editor panel" className="max-w-sm mx-auto p-6">
             <h1>Editor</h1>
             <Text small muted role="status">{SAVE_MESSAGES[saveStatus] ?? ""}</Text>
-            <Input name="name" value={design.name ?? ""} onChange={handleChange} />
+            <Input name="name" value={design.name ?? ""} onChange={onChange} />
             <Input
                 name="description"
                 label="Description"
                 placeholder="e.g. Update bathroom closet for more storage"
                 value={design.description ?? ""}
-                onChange={handleChange}
+                onChange={onChange}
                 slotProps={{ input: { maxLength: 256 } }}
             />
 
             <InchesInput dimension={design.zone.width} onChange={(width) => updateIn("zone", "width", width)} />
+            <InchesInput dimension={design.zone.height} onChange={(height) => updateIn("zone", "height", height)} />
+            <InchesInput dimension={design.zone.depth} onChange={(depth) => updateIn("zone", "depth", depth)} />
 
-        </main>
+        </section>
     )
 }
 

@@ -12,7 +12,7 @@ import { theme } from '../ui/theme.jsx'
 
 // A stub Editor that only shows which design it opened, so these tests don't depend on
 // the Editor loading the design or autosaving it.
-vi.mock('./Editor/Editor.jsx', async () => {
+vi.mock('./Editor/EditorLayout.jsx', async () => {
   const { useParams } = await import('react-router')
   return {
     default: function Editor() {
