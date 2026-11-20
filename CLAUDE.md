@@ -78,7 +78,7 @@ frontend/
 docs/
   BUILD_GUIDE.md     milestones, in order
   SETUP_MILESTONE_0.md
-  prototype/         single-file three.js prototype, the reference for behaviour
+  index.html         single-file three.js prototype, the reference for behaviour
 ```
 
 `designs/`, `engine_api/` and `ai/`, and the engine subfolders, are created in the milestones that need them.
@@ -95,7 +95,7 @@ The engine is built so a server-side solver (Python, or the same JS run under No
 4. **Cold path is async.** `solve/`, `materials/` and `assembly/` return Promises even while they are in-browser JS, and the UI shows loading states for them. They can later move to a Web Worker or behind `/api/engine/` without touching components.
 5. **Pure and deterministic.** No React, DOM, clock or randomness. Integer arithmetic. Round only through the helper in `engine/schema.js`, which rounds half up (implemented as `Math.floor(x + 0.5)` in JS and `math.floor(x + 0.5)` in Python, so both agree even at float edge cases). Never call `Math.round` or Python's `round()` in engine code: `round()` rounds half to even, and `Math.round` differs from `floor(x + 0.5)` at some float edge cases.
 6. **Golden fixtures.** `engine/fixtures/` holds JSON cases: a design in and the expected output. Every engine change adds or updates fixtures. A future port must pass all of them before it replaces anything. When a backend implementation arrives, mount this folder read-only into the backend container.
-7. **Performance.** Run validation when the design state changes, never inside a react-three-fiber `useFrame`. During a drag, update positions every frame but validate at most once per animation frame. Memoize derived data (such as sections) against the design's version. No Web Worker until profiling shows the need.
+7. **Performance.** Run validation when the design state changes, never inside a react-three-fiber `useFrame`. During a drag, update positions every frame but validate at most once per animation frame. Memoize derived data (such as sections) against the `zone` and `parts` objects, which every edit replaces, not against `version`, which changes only when the server saves. No Web Worker until profiling shows the need.
 
 ## Domain model
 
@@ -112,12 +112,14 @@ A **Design** belongs to a user and holds:
 
 | Type | Fields | Notes |
 |---|---|---|
-| `panel` | `x`, `h` | Full-depth vertical divider. Panels define sections. |
-| `shelf` | `x0`, `x1`, `y`, `contents` | `y` is the top surface. |
-| `rod` | `x0`, `x1`, `y`, `contents` | |
-| `drawer` | `x0`, `x1`, `y0`, `h`, `contents` | |
-| `divider` | `x`, `y0`, `h` | Short vertical divider on a shelf or between drawers. |
-| `kick` | `x0`, `x1` | Toe kick under a drawer stack. |
+| `panel` | `x`, `h`, `z`, `d` | Vertical divider standing on the floor. Panels define sections. |
+| `shelf` | `x0`, `x1`, `y`, `z`, `d`, `contents` | `y` is the top surface. |
+| `rod` | `x0`, `x1`, `y`, `z`, `contents` | |
+| `drawer` | `x0`, `x1`, `y0`, `h`, `z`, `d`, `contents` | |
+| `divider` | `x`, `y0`, `h`, `z`, `d` | Short vertical divider on a shelf or between drawers. |
+| `kick` | `x0`, `x1`, `h`, `z` | Toe kick under a drawer stack. |
+
+Every part also has an `id`, unique within the design and unchanged for the life of the part. `z` is the distance from the back wall to the part's back face, or to a rod's centre line. `d` is the depth from front to back, so the front face is at `z + d`. All fields are always stored: code that reads parts never fills a missing field with a default, so changing a template's starting values never moves a saved design.
 
 A **section** is the space between two panels, or between a panel and a side wall. Sections are derived from panels and never stored.
 
