@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext, useParams } from 'react-router'
-import * as api from '../api'
-import { Input, Spinner, Text } from '../ui/ui';
-import { useAutosave } from '../editor/autosave';
-import { toInches, toUnits } from '../engine';
+import * as api from '../../api'
+import { Input, Spinner, Text } from '../../ui/ui';
+import { useAutosave } from './autosave';
+import { toInches, toUnits } from '../../engine';
 
 const SAVE_MESSAGES = {
     saving: "Saving…",

@@ -72,8 +72,8 @@ frontend/
       assembly/      step graph (async)
       fixtures/      golden cases: design in, expected output out
     scene/           react-three-fiber components (room, parts, doors, contents)
-    editor/          selection, handles, edit panel, autosave
-    pages/           Login, Designs, Editor, Materials, Instructions
+    pages/           Login, Designs, Materials, Instructions
+      Editor/        the editor page and editor-only code: autosave, selection, handles, edit panel
     test/            Vitest setup
 docs/
   BUILD_GUIDE.md     milestones, in order

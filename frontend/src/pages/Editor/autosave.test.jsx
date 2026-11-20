@@ -3,10 +3,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 
-import * as api from '../api'
+import * as api from '../../api'
 import { useAutosave } from './autosave'
 
-vi.mock('../api', () => ({ updateDesign: vi.fn() }));
+vi.mock('../../api', () => ({ updateDesign: vi.fn() }));
 
 const DESIGN = { id: 7, version: 3, name: "a", zone: { width: 10 } };
 

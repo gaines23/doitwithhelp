@@ -37,7 +37,7 @@ const Layout = lazy(() => import('./pages/Layout/Layout.jsx'));
 const Home = lazy(() => import('./pages/Home.jsx'));
 const Login = lazy(() => import('./pages/Login.jsx'));
 const Health = lazy(() => import('./pages/Health.jsx'));
-const Editor = lazy(() => import('./pages/Editor.jsx'));
+const Editor = lazy(() => import('./pages/Editor/Editor.jsx'));
 const NewDesign = lazy(() => import('./pages/NewDesign.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
