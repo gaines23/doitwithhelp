@@ -15,6 +15,15 @@ class DesignSer(serializers.ModelSerializer):
         model = Design
         fields = "__all__"
 
+    # DRF drops a key that isn't a field without an error, and autosave would then show
+    # Saved for a value that was never stored. Read-only fields are fields too, so the whole
+    # design that autosave sends back still passes.
+    def validate(self, attrs):
+        unknown = [key for key in self.initial_data if key not in self.fields]
+        if unknown:
+            raise serializers.ValidationError({key: "Unknown field." for key in unknown})
+        return attrs
+
     def validate_zone(self, value):
         errors = validate_zone(value)
         if errors and errors[0][0] == "":

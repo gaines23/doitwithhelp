@@ -4,8 +4,9 @@ import * as api from '../../api'
 const DELAY_MS = 1000;
 
 // Saves `design` about one second after the last change, one request at a time.
-// Returns a status: "idle" | "saving" | "saved" | "error" | "conflict".
-// On a 409 it stops saving until the page is reloaded.
+// Returns a status: "idle" | "saving" | "saved" | "error" | "invalid" | "conflict".
+// On a 409 it stops saving until the page is reloaded. "invalid" means the server
+// rejected a value (a 400), not the connection; like "error", the next edit tries again.
 // onSaved(saved) runs after every successful save with the design the server returned,
 // including saves that finish after the editor has closed.
 export function useAutosave(design, onSaved) {
@@ -57,6 +58,8 @@ export function useAutosave(design, onSaved) {
                     if (err.status === 409) {
                         stoppedRef.current = true;
                         setStatus("conflict");
+                    } else if (err.status === 400) {
+                        setStatus("invalid");
                     } else {
                         setStatus("error");  // the next edit tries again
                     }

@@ -52,6 +52,9 @@ export default function EditorLayout() {
         // Fills the viewport minus Layout's p-4 (1rem top and bottom), so the design
         // view has a fixed height for the 3D canvas and the panel scrolls on its own.
         <div className="flex h-[calc(100dvh-2rem)] bg-canvas">
+            {/* Design view: the 3D scene mounts here and reads the same design. */}
+            <section aria-label="Design view" className="flex-1 min-w-0" />
+
             <div className="w-full max-w-sm shrink-0 overflow-y-auto">
                 <Editor
                     design={design}
@@ -60,8 +63,6 @@ export default function EditorLayout() {
                     updateIn={updateIn}
                 />
             </div>
-            {/* Design view: the 3D scene mounts here and reads the same design. */}
-            <section aria-label="Design view" className="flex-1 min-w-0" />
         </div>
     )
 }

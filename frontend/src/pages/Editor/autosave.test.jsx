@@ -1,7 +1,7 @@
 // useAutosave with fake timers and a mocked api.updateDesign: the 1s debounce, one request
 // at a time, version handling, 409, and saving when the editor closes.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { renderHook, act, cleanup } from '@testing-library/react'
 
 import * as api from '../../api'
 import { useAutosave } from './autosave'
@@ -34,7 +34,12 @@ describe("useAutosave", () => {
         vi.useFakeTimers();
         api.updateDesign.mockReset();
     });
-    afterEach(() => vi.useRealTimers());
+    afterEach(() => {
+        // Unmount each test's hook, so one that stops early can't leave an unsaved edit
+        // (and its beforeunload listener) behind for the next test.
+        cleanup();
+        vi.useRealTimers();
+    });
 
     it("does not save the design it just loaded", async () => {
         setup();
@@ -114,6 +119,22 @@ describe("useAutosave", () => {
         rerender({ design: { ...DESIGN, name: "b" } });
         await wait(1000);
         expect(result.current).toBe("error");
+
+        rerender({ design: { ...DESIGN, name: "c" } });
+        await wait(1000);
+        expect(api.updateDesign).toHaveBeenLastCalledWith(7, 3, { ...DESIGN, name: "c" });
+        expect(result.current).toBe("saved");
+    });
+
+    it("says when the server rejects a value, and tries again on the next edit", async () => {
+        api.updateDesign
+            .mockRejectedValueOnce(Object.assign(new Error("Bad Request"), { status: 400 }))
+            .mockImplementation(saveOk);
+        const { result, rerender } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);
+        expect(result.current).toBe("invalid");
 
         rerender({ design: { ...DESIGN, name: "c" } });
         await wait(1000);

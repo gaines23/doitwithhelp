@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense } from 'react'
-import { Route, Routes, useLocation } from 'react-router';
+import { Route, Routes, useLocation, useParams } from 'react-router';
 import { Spinner } from './ui/ui.jsx';
 import { useAuth } from './auth/useAuth.js';
 import { GuestOnly } from './auth/GuestOnly.jsx';
@@ -41,6 +41,14 @@ const Editor = lazy(() => import('./pages/Editor/EditorLayout.jsx'));
 const NewDesign = lazy(() => import('./pages/NewDesign.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
+// Opening another design from the side menu changes only :id, so the same Editor would stay
+// mounted with the last design's state. A key per id starts it fresh: the last design saves
+// its pending edit on unmount, and its inputs and load error don't carry over.
+function KeyedEditor() {
+  const { id } = useParams();
+  return <Editor key={id} />;
+}
+
 export default function App() {
   const { login, signupEnabled } = useAuth();
   const location = useLocation();
@@ -56,7 +64,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<Home/>} />
             <Route path="/designs/new" element={<NewDesign />} />
-            <Route path="/designs/:id" element={<Editor />}/>
+            <Route path="/designs/:id" element={<KeyedEditor />}/>
           </Route>
         </Route>
         <Route path="/health" element={<Health />} />
