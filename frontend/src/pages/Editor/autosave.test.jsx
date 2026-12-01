@@ -1,10 +1,11 @@
 // useAutosave with fake timers and a mocked api.updateDesign: the 1s debounce, one request
 // at a time, version handling, 409, and saving when the editor closes.
+import { StrictMode } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, act, cleanup } from '@testing-library/react'
 
 import * as api from '../../api'
-import { useAutosave } from './autosave'
+import { saveAll, useAutosave, whenSaved } from './autosave'
 
 vi.mock('../../api', () => ({ updateDesign: vi.fn() }));
 
@@ -14,9 +15,9 @@ const DESIGN = { id: 7, version: 3, name: "a", zone: { width: 10 } };
 const saveOk = (id, version, design) => Promise.resolve({ ...design, version: version + 1 });
 
 function deferred() {
-    let resolve;
-    const promise = new Promise((res) => { resolve = res; });
-    return { promise, resolve };
+    let resolve, reject;
+    const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+    return { promise, resolve, reject };
 }
 
 function conflict() {
@@ -178,6 +179,24 @@ describe("useAutosave", () => {
         expect(api.updateDesign).toHaveBeenCalledTimes(1);
     });
 
+    it("asks to confirm on tab close while a closed editor's save is still on its way", async () => {
+        const pending = deferred();
+        api.updateDesign.mockImplementation(() => pending.promise);
+        const { rerender, unmount } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        unmount();  // the save starts now, and the editor's own listener is gone
+        const whileSaving = new Event("beforeunload", { cancelable: true });
+        window.dispatchEvent(whileSaving);
+        expect(whileSaving.defaultPrevented).toBe(true);
+
+        await act(async () => pending.resolve({ ...DESIGN, name: "b", version: 4 }));
+        await wait(0);
+        const afterSaving = new Event("beforeunload", { cancelable: true });
+        window.dispatchEvent(afterSaving);
+        expect(afterSaving.defaultPrevented).toBe(false);
+    });
+
     it("passes what the server returned to onSaved after each save", async () => {
         api.updateDesign.mockImplementation(saveOk);
         const onSaved = vi.fn();
@@ -206,6 +225,88 @@ describe("useAutosave", () => {
         await act(async () => pending.resolve({ ...DESIGN, name: "b", version: 4 }));
         expect(onSaved).toHaveBeenCalledTimes(1);
         expect(onSaved).toHaveBeenLastCalledWith({ ...DESIGN, name: "b", version: 4 });
+    });
+
+    it("lets whenSaved wait for a save still running after the editor closes, even one that fails", async () => {
+        const pending = deferred();
+        api.updateDesign.mockImplementation(() => pending.promise);
+        const { rerender, unmount } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        unmount();
+        let settled = false;
+        whenSaved(7).then(() => { settled = true; });
+        await wait(0);
+        expect(settled).toBe(false);
+
+        // A failed save settles it too, so opening the design again still loads.
+        await act(async () => pending.reject(Object.assign(new Error("Server Error"), { status: 500 })));
+        await wait(0);
+        expect(settled).toBe(true);
+    });
+
+    it("stops whenSaved waiting after 10s for a save that never answers", async () => {
+        // Doesn't settle on its own, like a request lost when the network dropped.
+        const stalled = deferred();
+        api.updateDesign.mockImplementation(() => stalled.promise);
+        const { rerender, unmount } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        unmount();
+        let settled = false;
+        whenSaved(7).then(() => { settled = true; });
+        await wait(9999);
+        expect(settled).toBe(false);
+
+        await wait(1);
+        expect(settled).toBe(true);
+
+        // End it, so it isn't still running in the tests after this one.
+        await act(async () => stalled.reject(new TypeError("Failed to fetch")));
+    });
+
+    it("saveAll saves an open editor's waiting change now, waits for it, and says it saved", async () => {
+        const pending = deferred();
+        api.updateDesign.mockImplementation(() => pending.promise);
+        const { rerender } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        let result;
+        saveAll().then((saved) => { result = saved; });
+        await wait(0);
+        // Sent at once, not after autosave's 1s wait.
+        expect(api.updateDesign).toHaveBeenCalledTimes(1);
+        expect(result).toBeUndefined();
+
+        await act(async () => pending.resolve({ ...DESIGN, name: "b", version: 4 }));
+        await wait(0);
+        expect(result).toBe(true);
+    });
+
+    it("saveAll says false when that save fails", async () => {
+        api.updateDesign.mockRejectedValue(Object.assign(new Error("Server Error"), { status: 500 }));
+        const { rerender } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        let result;
+        await act(async () => { result = await saveAll(); });
+
+        expect(result).toBe(false);
+    });
+
+    it("saveAll says false when a change comes in while it waits", async () => {
+        const pending = deferred();
+        api.updateDesign.mockImplementationOnce(() => pending.promise).mockImplementation(saveOk);
+        const { rerender } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        let result;
+        saveAll().then((saved) => { result = saved; });
+        rerender({ design: { ...DESIGN, name: "c" } });
+        await act(async () => pending.resolve({ ...DESIGN, name: "b", version: 4 }));
+        await wait(0);
+
+        expect(result).toBe(false);
     });
 
     it("calls the newest onSaved, not the one from the first render", async () => {
@@ -237,6 +338,65 @@ describe("useAutosave", () => {
         await wait(1000);
         expect(api.updateDesign).toHaveBeenCalledTimes(2);
         expect(onSaved).not.toHaveBeenCalled();
+    });
+
+    it("calls onLost with the design as last saved when the change the editor closed with can't be saved", async () => {
+        api.updateDesign
+            .mockImplementationOnce(saveOk)
+            .mockRejectedValue(Object.assign(new Error("Server Error"), { status: 500 }));
+        const onLost = vi.fn();
+        const { result, rerender, unmount } = renderHook(({ design }) => useAutosave(design, undefined, onLost), {
+            initialProps: { design: DESIGN },
+        });
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);  // saves
+        rerender({ design: { ...DESIGN, name: "c" } });
+        await wait(1000);  // fails
+        // While the editor is open, its own status says so.
+        expect(result.current).toBe("error");
+        expect(onLost).not.toHaveBeenCalled();
+
+        unmount();  // tries once more, and that fails too
+        await wait(0);
+        expect(api.updateDesign).toHaveBeenCalledTimes(3);
+        expect(onLost).toHaveBeenCalledTimes(1);
+        expect(onLost).toHaveBeenLastCalledWith({ ...DESIGN, name: "b" });
+    });
+
+    it("does not call onLost when the change the editor closed with saves after a failed try", async () => {
+        const first = deferred();
+        api.updateDesign.mockImplementationOnce(() => first.promise).mockImplementation(saveOk);
+        const onLost = vi.fn();
+        const { rerender, unmount } = renderHook(({ design }) => useAutosave(design, undefined, onLost), {
+            initialProps: { design: DESIGN },
+        });
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);  // "b" is on its way
+        rerender({ design: { ...DESIGN, name: "c" } });
+        unmount();  // "c" waits behind it
+        await act(async () => first.reject(Object.assign(new Error("Server Error"), { status: 500 })));
+        await wait(0);
+
+        expect(api.updateDesign).toHaveBeenLastCalledWith(7, 3, { ...DESIGN, name: "c" });
+        expect(onLost).not.toHaveBeenCalled();
+    });
+
+    it("does not call onLost for a failed save while the editor is open, under StrictMode", async () => {
+        // In development, StrictMode runs the unmount cleanup once right after mounting.
+        api.updateDesign.mockRejectedValue(Object.assign(new Error("Server Error"), { status: 500 }));
+        const onLost = vi.fn();
+        const { result, rerender } = renderHook(({ design }) => useAutosave(design, undefined, onLost), {
+            initialProps: { design: DESIGN },
+            wrapper: StrictMode,
+        });
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);
+
+        expect(result.current).toBe("error");
+        expect(onLost).not.toHaveBeenCalled();
     });
 
     it("does not ask to confirm on tab close after a 409", async () => {

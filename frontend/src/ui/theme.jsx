@@ -8,7 +8,8 @@ import { createTheme } from "@mui/material/styles";
 
 // Flat by default. Only floating surfaces get a shadow: snackbars (6),
 // menus and popovers (8), drawers (16) and dialogs (24). The value is the
-// tooltip shadow from the prototype.
+// tooltip shadow from the prototype. The one exception is the selected
+// segment of Segmented, which gets a small lift (see MuiToggleButton).
 const POPOUT_SHADOW = "0 4px 14px rgba(0, 0, 0, 0.18)";
 const shadows = Array.from({ length: 25 }, (_, level) => (level >= 6 ? POPOUT_SHADOW : "none"));
 
@@ -41,7 +42,8 @@ export const theme = createTheme({
   shadows,
 
   typography: {
-    fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif',
+    // @fontsource-variable/inter (imported in main.jsx) registers the font as "Inter Variable".
+    fontFamily: '"Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif',
     h1: { fontSize: "28px", lineHeight: 1.2, fontWeight: 600 },
     h2: { fontSize: "24px", lineHeight: 1.25, fontWeight: 600 },
     h3: { fontSize: "20px", lineHeight: 1.3, fontWeight: 600 },
@@ -217,18 +219,23 @@ export const theme = createTheme({
       },
     },
 
+    // Segmented control: a canvas track with the selected segment as a raised
+    // white tab, inset 2px. 44px tall in all.
     MuiToggleButtonGroup: {
       styleOverrides: {
         root: ({ theme }) => ({
-          gap: 4,
-          padding: 4,
+          gap: 2,
+          padding: 2,
           borderRadius: theme.vars.shape.borderRadius,
-          border: `1px solid ${theme.vars.palette.divider}`,
-          backgroundColor: theme.vars.palette.background.paper,
+          backgroundColor: theme.vars.palette.diwh.canvas,
           "& .MuiToggleButtonGroup-grouped": {
             border: 0,
             borderRadius: theme.vars.shape.borderRadiusSm,
             margin: 0,
+            // With fullWidth, segments stay equal and inside the track in narrow containers.
+            minWidth: 0,
+            // The focus ring reaches past the 2px gap; keep it above the selected tab.
+            "&.Mui-focusVisible": { zIndex: 1 },
           },
         }),
       },
@@ -237,16 +244,20 @@ export const theme = createTheme({
     MuiToggleButton: {
       styleOverrides: {
         root: ({ theme }) => ({
-          padding: "6px 12px",
+          height: 40,
+          padding: "0 12px",
           fontSize: "13px",
           fontWeight: 400,
           lineHeight: 1.4,
+          letterSpacing: 0,
           textTransform: "none",
-          color: theme.vars.palette.text.secondary,
+          // text.secondary is 4.49:1 on the canvas track, under AA's 4.5:1 for 13px text.
+          color: theme.vars.palette.text.primary,
           "&.Mui-selected, &.Mui-selected:hover": {
-            backgroundColor: theme.vars.palette.diwh.accentSoft,
-            color: theme.vars.palette.primary.main,
-            fontWeight: 500,
+            backgroundColor: theme.vars.palette.background.paper,
+            color: theme.vars.palette.primary.dark,
+            fontWeight: 600,
+            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)",
           },
         }),
       },

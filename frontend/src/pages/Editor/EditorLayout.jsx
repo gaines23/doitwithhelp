@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useOutletContext, useParams } from 'react-router'
 import * as api from '../../api'
 import { Spinner } from '../../ui/ui';
-import { useAutosave } from './autosave';
+import NotFound from '../NotFound';
+import { useAutosave, whenSaved } from './autosave';
 import Editor from './Editor';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
@@ -11,24 +12,41 @@ export default function EditorLayout() {
     const { id } = useParams();
     const [design, setDesign] = useState(null);
     const [error, setError] = useState("");
+    const [notFound, setNotFound] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
-    const { setDesigns } = useOutletContext();
+    const { setDesigns, addNotice } = useOutletContext();
 
     // Keep Layout's list in step with the server: swap in the saved copy and move it to
     // the top, matching the list endpoint's newest-first (-updated_on) order.
-    const saveStatus = useAutosave(design, (saved) => {
-        setDesigns((prev) => [saved, ...prev.filter((d) => d.id !== saved.id)]);
-    });
+    // A save that fails after the editor has closed gets a message from Layout, at the top of
+    // whichever page is open by then. "May not": a request can fail on its way back after
+    // the server has saved it.
+    const saveStatus = useAutosave(
+        design,
+        (saved) => {
+            setDesigns((prev) => [saved, ...prev.filter((d) => d.id !== saved.id)]);
+        },
+        // trim(): the server trims names, so this matches the name in the side menu.
+        (saved) => addNotice(`Your last change to ${saved.name.trim()} may not have saved. Open it to check.`),
+    );
 
     useEffect(() => {
         const controller = new AbortController();
-        api.getDesign(id, controller.signal)
+        // Leaving a design saves its last edit, and that save can still be running when the
+        // design opens again. Load after it, or the editor gets the version from before it.
+        whenSaved(id)
+            .then(() => api.getDesign(id, controller.signal))
             .then((list) => {
                 setDesign(list || null);
                 setIsLoading(false);
             })
             .catch((err) => {
                 if (err.name === "AbortError") return;
+                // No such design for this user, or it was deleted. Reloading won't help.
+                if (err.status === 404) {
+                    setNotFound(true);
+                    return;
+                }
                 setError("Couldn't load your designs. Check your connection and reload");
             });
         return () => controller.abort();
@@ -45,17 +63,21 @@ export default function EditorLayout() {
         setDesign((prev) => ({ ...prev, [section]: { ...prev[section], [key]: value } }));
     }
 
+    // Inside Layout's <main>, so NotFound renders as a div: a page has one main landmark.
+    if (notFound) return <NotFound as="div" />;
     if (error) return <p>{error}</p>;
     if (!design || isLoading) return <Spinner />;
 
     return (
-        // Fills the viewport minus Layout's p-4 (1rem top and bottom), so the design
-        // view has a fixed height for the 3D canvas and the panel scrolls on its own.
-        <div className="flex h-[calc(100dvh-2rem)] bg-canvas">
+        // Fills the viewport minus Layout's p-4 (1rem top and bottom), and under md also minus
+        // Layout's 3.5rem top bar, so the design view has a fixed height for the 3D canvas and
+        // the panel scrolls on its own. Under lg the panel sits below the design view and takes
+        // up to about half the screen, like the prototype on a phone.
+        <div className="flex h-[calc(100dvh-5.5rem)] flex-col bg-canvas md:h-[calc(100dvh-2rem)] lg:flex-row">
             {/* Design view: the 3D scene mounts here and reads the same design. */}
-            <section aria-label="Design view" className="flex-1 min-w-0" />
+            <section aria-label="Design view" className="flex-1 min-w-0 min-h-0" />
 
-            <div className="w-full max-w-sm shrink-0 overflow-y-auto">
+            <div className="w-full max-h-[48dvh] shrink-0 overflow-y-auto lg:max-w-sm lg:max-h-none">
                 <Editor
                     design={design}
                     saveStatus={saveStatus}

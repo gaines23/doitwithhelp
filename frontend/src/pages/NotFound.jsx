@@ -1,17 +1,19 @@
 import { Button, H1, SectionLabel, Stack, Text } from '../ui/ui'
 import { useNavigate } from 'react-router';
 
-export default function NotFound() {
+// as: the outer element. "main" as a page of its own; EditorLayout passes "div" because it
+// shows this inside Layout's <main>.
+export default function NotFound({ as: Root = "main" }) {
     const navigate = useNavigate();
-    
+
     return (
-        <main className="w-max max-w-2xl m-auto p-6">
-            <Stack gap="xl" className="w-max h-max max-w-2xl m-auto">
+        <Root className="w-full max-w-2xl m-auto p-6">
+            <Stack gap="xl" className="h-max max-w-2xl m-auto">
                 <div className="flex items-center justify-center">
                     <img src="/closet-not-found.svg" width={160} height={160} alt="" />
                 </div>
 
-                <Stack gap="sm" className="w-max mx-auto text-center">
+                <Stack gap="sm" className="mx-auto text-center">
                     <SectionLabel className="text-muted m-auto">ERROR 404</SectionLabel>
                     <H1 className="mx-auto font-bold">We can't find that page</H1>
                     <Text className="text-muted mx-auto text-sm">
@@ -19,8 +21,8 @@ export default function NotFound() {
                     </Text>
                 </Stack>
 
-                <span className="flex w-max mx-auto">
-                    <Button 
+                <span className="flex flex-wrap justify-center gap-y-2 mx-auto">
+                    <Button
                         className="mx-1"
                         onClick={() => navigate(-1)}
                     >
@@ -34,6 +36,6 @@ export default function NotFound() {
                     </Button>
                 </span>
             </Stack>
-        </main>
+        </Root>
     )
 }

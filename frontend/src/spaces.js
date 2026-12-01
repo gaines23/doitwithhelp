@@ -9,7 +9,14 @@ export const SPACES = {
         image: "/defaults/space-closet.svg",
         desc: "Hanging, shelves and drawers",
         sizeHint: "Width is wall to wall, height is floor to ceiling, depth is back wall to the door opening.",
-        layouts: ["balanced"],   // Milestone 4 adds "hanging" and "shelving"
+        descriptionPlaceholder: "e.g. Update bathroom closet for more storage",
+        // The options of the Layout picker in ClosetPanel. The Hanging and Shelving
+        // layouts themselves come in Milestone 4.
+        layouts: [
+            { value: "balanced", label: "Balanced" },
+            { value: "hanging", label: "Hanging" },
+            { value: "shelving", label: "Shelving" },
+        ],
     },
     bathroom: { label: "Bathroom", image: "/defaults/space-bathroom.svg", desc: "Linen towers and over-toilet shelves" },
     bedroom: { label: "Bedroom", image: "/defaults/space-bedroom.svg", desc: "Wardrobes and built-ins" },

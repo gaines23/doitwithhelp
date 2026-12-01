@@ -79,7 +79,8 @@ export default function NewDesign() {
                     </div>
                 </div>
 
-                <div className="flex flex-row">
+                {/* Two columns from lg; below that, the photo step goes under the space cards. */}
+                <div className="flex flex-col gap-10 lg:flex-row lg:gap-0">
                     <div className="flex flex-col flex-1 gap-4">
                         <Stack>
                             <span className="flex w-full">
@@ -106,7 +107,7 @@ export default function NewDesign() {
                         </section>
                     </div>
 
-                    <div className="flex flex-col flex-1 pl-12">
+                    <div className="flex flex-col flex-1 lg:pl-12">
                         <Stack>
                             <span className="flex w-full">
                                 <span className="flex h-6 w-6 mr-2 border border-solid border-line rounded-xl bg-accent/15">
@@ -126,7 +127,7 @@ export default function NewDesign() {
                                         <img src="/upload-photo.svg" width={40} height={40} alt="" />
                                     </span>
                                     <H4 className="flex w-max h-max mx-auto">Upload a photo</H4>
-                                    <Text small className="flex w-max h-max mx-auto">Drag a photo here, or choose one from your device</Text>
+                                    <Text small className="flex h-max mx-auto text-center">Drag a photo here, or choose one from your device</Text>
                                     <span className="flex w-max h-max mx-auto">
                                         <Button>Choose a photo</Button>
                                     </span>
