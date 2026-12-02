@@ -6,14 +6,18 @@
 
 import { useId, useState } from "react";
 import MuiButton from "@mui/material/Button";
+import MuiCheckbox from "@mui/material/Checkbox";
 import MuiChip from "@mui/material/Chip";
 import FormControl from "@mui/material/FormControl";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import FormHelperText from "@mui/material/FormHelperText";
 import FormLabel from "@mui/material/FormLabel";
 import InputAdornment from "@mui/material/InputAdornment";
 import Link from "@mui/material/Link";
+import MenuItem from "@mui/material/MenuItem";
 import OutlinedInput from "@mui/material/OutlinedInput";
 import Paper from "@mui/material/Paper";
+import MuiSelect from "@mui/material/Select";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
@@ -66,7 +70,7 @@ export function TextLink(props) {
 // Form controls
 // ---------------------------------------------------------------------------
 
-function Field({ id, label, labelAside, message, error, disabled, required, children }) {
+function Field({ id, label, labelAside, message, error, disabled, required, labelProps, children }) {
   return (
     <FormControl
       fullWidth
@@ -77,7 +81,11 @@ function Field({ id, label, labelAside, message, error, disabled, required, chil
     >
       {(label || labelAside) && (
         <div className="flex items-baseline justify-between gap-3">
-          {label && <FormLabel htmlFor={id}>{label}</FormLabel>}
+          {label && (
+            <FormLabel id={`${id}-label`} htmlFor={id} {...labelProps}>
+              {label}
+            </FormLabel>
+          )}
           {labelAside}
         </div>
       )}
@@ -166,6 +174,73 @@ export function PasswordInput({
   );
 }
 
+/**
+ * Checkbox with a label, and an optional hint or error under it. The error replaces the hint.
+ * onChange gets true or false, so a state setter works as is. className goes on the outer
+ * wrapper. Other props (name, value, defaultChecked) go to MUI's Checkbox; attributes for the
+ * <input> itself, such as aria-* or a ref, go in slotProps={{ input: { ... } }}.
+ * Spacing is set for the default size. Keep stacked checkboxes 8px apart or more (Stack gap
+ * "sm"): each box's click area reaches 10px above and below its row.
+ *
+ *   <Checkbox label="Drawers" hint="A toe kick and three drawers at the bottom"
+ *             checked={drawers} onChange={setDrawers} />
+ */
+export function Checkbox({
+  label,
+  hint,
+  error,
+  id,
+  disabled,
+  required,
+  onChange,
+  className,
+  slotProps,
+  ...rest
+}) {
+  const autoId = useId();
+  const inputId = id || autoId;
+  const message = error || hint;
+  // The hint or error describes the box. aria-invalid is always set: without it Chrome reports
+  // a required box as invalid before there is an error. A caller's slotProps.input goes on top
+  // (MUI takes it as an object or a function), so it can still reach the <input>.
+  const ownInput = {
+    "aria-describedby": message ? `${inputId}-message` : undefined,
+    "aria-invalid": Boolean(error),
+  };
+  const callerInput = slotProps?.input;
+  const input =
+    typeof callerInput === "function"
+      ? (ownerState) => ({ ...ownInput, ...callerInput(ownerState) })
+      : { ...ownInput, ...callerInput };
+  return (
+    <FormControl error={Boolean(error)} disabled={disabled} className={className}>
+      {/* items-start and -my-2.5 put the box beside the label's first line, however long the
+          label, and keep the row as tall as the label so the hint sits the same distance below. */}
+      <FormControlLabel
+        label={label}
+        required={required}
+        className="items-start"
+        control={
+          <MuiCheckbox
+            id={inputId}
+            className="-my-2.5"
+            onChange={(event) => onChange?.(event.target.checked)}
+            slotProps={{ ...slotProps, input }}
+            {...rest}
+          />
+        }
+      />
+      {/* ml lines the message up with the label text: the box is 1.5rem + 18px wide (MUI sizes
+          its icon in rem), pulled 11px left. Not ml-7.75, which matches only at a 16px font. */}
+      {message && (
+        <FormHelperText id={`${inputId}-message`} className="mt-1 ml-[calc(1.5rem+7px)]">
+          {message}
+        </FormHelperText>
+      )}
+    </FormControl>
+  );
+}
+
 const BUTTON_VARIANT = { primary: "contained", secondary: "outlined", text: "text" };
 
 /**
@@ -174,6 +249,101 @@ const BUTTON_VARIANT = { primary: "contained", secondary: "outlined", text: "tex
  */
 export function Button({ variant = "primary", ...rest }) {
   return <MuiButton variant={BUTTON_VARIANT[variant]} {...rest} />;
+}
+
+/**
+ * Dropdown with a label, and an optional hint or error under it. The error replaces the hint.
+ * The field and the list it opens are white. Pass value; onChange gets the chosen option's
+ * value, so a state setter works as is. placeholder shows, in the muted grey, while the value
+ * matches no option ("" until something is chosen). An option's value can be "" too, as in
+ * { value: "", label: "No change" }. Other props (name, className, MenuProps) go to MUI's Select.
+ *
+ *   <Dropdown label="Space" placeholder="Choose a space" value={space} onChange={setSpace}
+ *             options={[{ value: "closet", label: "Closet" }, { value: "garage", label: "Garage" }]} />
+ */
+export function Dropdown({
+  label,
+  labelAside,
+  hint,
+  error,
+  id,
+  disabled,
+  required,
+  options,
+  value,
+  onChange,
+  placeholder,
+  inputProps,
+  SelectDisplayProps,
+  ...rest
+}) {
+  const autoId = useId();
+  const inputId = id || autoId;
+  const message = error || hint;
+  return (
+    <Field
+      id={inputId}
+      label={label}
+      labelAside={labelAside}
+      message={message}
+      error={error}
+      disabled={disabled}
+      required={required}
+      // MUI's field is a div, which a <label for> can't point to (Chrome lists it as an issue).
+      // A span names the field just the same, through labelId, and MUI focuses it on a click.
+      labelProps={{ htmlFor: undefined, component: "span", className: "cursor-default" }}
+    >
+      <MuiSelect
+        id={inputId}
+        labelId={label ? `${inputId}-label` : undefined}
+        aria-describedby={message ? `${inputId}-message` : undefined}
+        value={value ?? ""}
+        onChange={(event) => onChange?.(event.target.value)}
+        // Shows the chosen option's label, even for an option whose value is "" (MUI shows
+        // nothing for "" on its own), and otherwise the placeholder. String() matches options
+        // the way MUI does, so a value of 2 shows the option "2".
+        displayEmpty
+        renderValue={(chosen) => {
+          const option = options.find((option) => String(option.value) === String(chosen));
+          if (option) return option.label;
+          return placeholder && <span className="text-muted">{placeholder}</span>;
+        }}
+        inputProps={{
+          ...inputProps,
+          // When a form's check stops on an empty required Dropdown, the browser focuses MUI's
+          // hidden <input>. Pass focus on to the field, so it shows and the keys open the list.
+          onFocusCapture: () => document.getElementById(inputId)?.focus(),
+        }}
+        // The theme gives inputs no vertical padding, so MUI's clickable part would be one line
+        // tall in the middle of the field. It fills the field, so a click anywhere opens the list.
+        // pr keeps the text clear of the arrow, which MUI sizes in rem, 7px from the edge.
+        SelectDisplayProps={{
+          // A disabled field can't take focus, so Chrome leaves its value out and a screen
+          // reader hears only the label. Name it by the label and the shown value instead.
+          ...(disabled && label && { "aria-labelledby": `${inputId}-label ${inputId}` }),
+          ...SelectDisplayProps,
+          className: cx(
+            "h-full content-center pr-[calc(1.5rem+8px)]",
+            SelectDisplayProps?.className,
+          ),
+        }}
+        {...rest}
+      >
+        {options.map((option) => (
+          // Long options wrap instead of running out of the list. The keyboard focus ring is
+          // drawn inside the option, where the list doesn't clip it. The chosen option is bold,
+          // so its faint tint isn't the only thing that marks it.
+          <MenuItem
+            key={option.value}
+            value={option.value}
+            className="whitespace-normal [&.Mui-focusVisible]:-outline-offset-2 [&.Mui-selected]:font-semibold"
+          >
+            {option.label}
+          </MenuItem>
+        ))}
+      </MuiSelect>
+    </Field>
+  );
 }
 
 /** Toggle chip, e.g. "Hanging clothes". Children become the label. */

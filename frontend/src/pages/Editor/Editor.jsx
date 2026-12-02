@@ -18,9 +18,8 @@ const SAVE_MESSAGES = {
 export default function Editor({ design, saveStatus, onChange, updateIn }) {
     const space = SPACES[design.space] ?? {};
     
-    console.log(space.label)
     return (
-        <section aria-label="Editor panel" className="max-w-sm mx-auto p-6">
+        <section aria-label="Editor panel" className="max-w-sm mx-auto p-6 bg-page rounded-md">
             <SectionLabel className="font-bold h-8">Design Details</SectionLabel>
             <Text small muted role="status">{SAVE_MESSAGES[saveStatus] ?? ""}</Text>
             

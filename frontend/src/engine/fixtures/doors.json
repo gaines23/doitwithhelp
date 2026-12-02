@@ -1,0 +1,85 @@
+{
+  "about": "Doors shape contract. Each case is a doors object and the paths that must be reported as errors. An empty errors list means the doors are valid. current is what the closet has today and planned is what it will have after the build. A missing key or \"\" means not chosen, and for planned it means no change. Both engine/schema.js validateDoors and backend designs/doors.py validate_doors run every case.",
+  "cases": [
+    {
+      "name": "empty doors for a new design",
+      "doors": {},
+      "errors": []
+    },
+    {
+      "name": "current only: no change planned",
+      "doors": { "current": "sliding" },
+      "errors": []
+    },
+    {
+      "name": "current and planned",
+      "doors": { "current": "sliding", "planned": "bifold" },
+      "errors": []
+    },
+    {
+      "name": "planned set back to no change",
+      "doors": { "current": "hinged", "planned": "" },
+      "errors": []
+    },
+    {
+      "name": "same type now and planned",
+      "doors": { "current": "sliding", "planned": "sliding" },
+      "errors": []
+    },
+    {
+      "name": "planned only: taking the doors off",
+      "doors": { "planned": "none" },
+      "errors": []
+    },
+    {
+      "name": "current not chosen yet",
+      "doors": { "current": "" },
+      "errors": []
+    },
+    {
+      "name": "doors is a string",
+      "doors": "sliding",
+      "errors": [""]
+    },
+    {
+      "name": "doors is a list",
+      "doors": [],
+      "errors": [""]
+    },
+    {
+      "name": "doors is null",
+      "doors": null,
+      "errors": [""]
+    },
+    {
+      "name": "unknown key",
+      "doors": { "now": "sliding" },
+      "errors": ["now"]
+    },
+    {
+      "name": "unknown door type",
+      "doors": { "current": "slidng" },
+      "errors": ["current"]
+    },
+    {
+      "name": "door type in the wrong case",
+      "doors": { "planned": "Sliding" },
+      "errors": ["planned"]
+    },
+    {
+      "name": "a number instead of a door type",
+      "doors": { "current": 1 },
+      "errors": ["current"]
+    },
+    {
+      "name": "null instead of a door type",
+      "doors": { "planned": null },
+      "errors": ["planned"]
+    },
+    {
+      "name": "several errors are all reported",
+      "doors": { "current": "door", "planned": true, "colour": "white" },
+      "errors": ["colour", "current", "planned"]
+    }
+  ]
+}
