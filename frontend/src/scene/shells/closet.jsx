@@ -3,10 +3,22 @@ export const OPENING_MAX = 80;
 export const HEADER_MIN = 3.5;
 export const FRONT_WALL_T = 4.5;
 
+// Trim sizes, from the prototype. TODO(verify)
+const side = 320;       // length of front wall drawn on each side of the opening
+const jamb = 0.75;      // door frame thickness
+const casingW = 3.5;    // casing width
+const casingT = 0.75;   // casing thickness
+const baseH = 4.5;      // baseboard height
+const baseT = 0.6;      // baseboard thickness
+const baseLen = side - casingW;
+
 export function closetShell({ W, H, D }) {
     const oh = Math.min(OPENING_MAX, H - HEADER_MIN);
     const ow = W - 2 * RETURN;
     const frontZ = D + FRONT_WALL_T / 2;
+    // These two use D, which only exists inside this function.
+    const casingZ = D + FRONT_WALL_T + casingT / 2;
+    const baseZ = D + FRONT_WALL_T + baseT / 2;
 
     return {
         oh, 
@@ -15,7 +27,30 @@ export function closetShell({ W, H, D }) {
             box("back", "back", "inner", [W + 2, H, 1], [W / 2, H / 2, -0.5]),
             box("side-left", "left", "inner", [1, H, D], [-0.5, H / 2, D / 2]),
             box("header", "front", "wall", [ow, H - oh, FRONT_WALL_T], [W / 2, (H + oh) / 2, frontZ]),
-            
+            plane("ceiling", "ceiling", "ceil", [760, 760], [W / 2, H, D + 140], Math.PI / 2),
+            box("side-right", "right", "inner", [1, H, D], [W + 0.5, H / 2, D / 2]),
+
+            box("front-left", "front", "wall", [side, H, FRONT_WALL_T], [RETURN - side / 2, H / 2, frontZ]),
+            box("front-right", "front", "wall", [side, H, FRONT_WALL_T], [W - RETURN + side / 2, H / 2, frontZ]),
+
+            box("jamb-left", "front", "trim", [jamb, oh, FRONT_WALL_T], [RETURN + jamb / 2, oh / 2, frontZ]),
+            box("jamb-right", "front", "trim", [jamb, oh, FRONT_WALL_T], [W - RETURN - jamb / 2, oh / 2, frontZ]),
+            box("jamb-head", "front", "trim", [ow, jamb, FRONT_WALL_T], [W / 2, oh - jamb / 2, frontZ]),
+
+            box("casing-left", "front", "trim", [casingW, oh + casingW, casingT], [RETURN - casingW / 2, (oh + casingW) / 2, casingZ]),
+            box("casing-right", "front", "trim", [casingW, oh + casingW, casingT], [W - RETURN + casingW / 2, (oh + casingW) / 2, casingZ]),
+            box("casing-head", "front", "trim", [ow + 2 * casingW, casingW, casingT], [W / 2, oh + casingW / 2, casingZ]),
+
+            box("baseboard-left", "front", "trim", [baseLen, baseH, baseT], [RETURN - casingW - baseLen / 2, baseH / 2, baseZ]),
+            box("baseboard-right", "front", "trim", [baseLen, baseH, baseT], [W - RETURN + casingW + baseLen / 2, baseH / 2, baseZ]),
         ]
     }
+}
+
+function box(key, wall, material, size, position) {
+    return { key, wall, shape: "box", material, size, position }
+}
+
+function plane(key, wall, material, size, position, rotationX) {
+    return { key, wall, shape: "plane", material, size, position, rotationX }
 }
