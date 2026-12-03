@@ -12,6 +12,9 @@ import App from '../../App.jsx'
 import { AuthProvider } from '../../auth/AuthProvider.jsx'
 import { theme } from '../../ui/theme.jsx'
 
+// The 3D canvas needs WebGL, which jsdom doesn't have.
+vi.mock('../../scene/Scene.jsx', () => ({ default: () => null }))
+
 const USER = { id: 1, email: 'me@example.com' }
 
 // A saved design with the DesignSer fields the side menu and the Editor read.
@@ -326,4 +329,5 @@ describe('logging out right after an edit', () => {
 
     expect(await screen.findByRole('heading', { name: /log in/i })).toBeInTheDocument()
   })
+
 })

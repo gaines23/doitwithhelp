@@ -5,6 +5,7 @@ import { Spinner } from '../../ui/ui';
 import NotFound from '../NotFound';
 import { useAutosave, whenSaved } from './autosave';
 import Editor from './Editor';
+import Scene from '../../scene/Scene';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
 // editor panel and the design view, so both always read the same design.
@@ -68,6 +69,9 @@ export default function EditorLayout() {
     if (error) return <p>{error}</p>;
     if (!design || isLoading) return <Spinner />;
 
+    const { width, height, depth } = design.zone;
+    const hasSize = Boolean(width?.value && height?.value && depth?.value);
+
     return (
         // Fills the viewport minus Layout's p-4 (1rem top and bottom), and under md also minus
         // Layout's 3.5rem top bar, so the design view has a fixed height for the 3D canvas and
@@ -75,7 +79,12 @@ export default function EditorLayout() {
         // up to about half the screen, like the prototype on a phone.
         <div className="flex h-[calc(100dvh-5.5rem)] flex-col bg-canvas md:h-[calc(100dvh-2rem)] lg:flex-row">
             {/* Design view: the 3D scene mounts here and reads the same design. */}
-            <section aria-label="Design view" className="flex-1 min-w-0 min-h-0" />
+            <section aria-label="Design view" className="flex-1 min-w-0 min-h-0">
+                {hasSize
+                    ? <Scene zone={design.zone} />
+                    : <p className="p-6">Enter width, height, and depth to see the design</p>
+                }
+            </section>
 
             <div className="w-full max-h-[48dvh] shrink-0 overflow-y-auto lg:max-w-sm lg:max-h-none">
                 <Editor
