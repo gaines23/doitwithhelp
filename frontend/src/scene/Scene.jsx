@@ -7,6 +7,7 @@ import Room from './Room';
 import Lights from './Lights.jsx';
 import { createMaterials } from './materials';
 import Parts from './Parts.jsx';
+import Reflections from './Reflections.jsx';
 
 export default function Scene({zone, parts}) {
     const W = toInches(zone.width.value);
@@ -18,14 +19,21 @@ export default function Scene({zone, parts}) {
     const [materials] = useState(() => createMaterials());
     useEffect(() => () => materials.dispose(), [materials]);
 
+    const [grabbing, setGrabbing] = useState(false);
+
     return (
         <Canvas 
             camera={{ position: [0, 65, 145], fov: 40, near: 1, far: 3000 }}
             shadows="percentage"
             gl={{ toneMappingExposure: 1.15 }}
+            style={{ cursor: grabbing ? "grabbing" : "grab" }}
+            onPointerDown={() => setGrabbing(true)}
+            onPointerUp={() => setGrabbing(false)}
+            onPointerCancel={() => setGrabbing(false)}
         >
             <color attach="background" args={["#1c1b19"]} />
             <Lights H={H} />
+            <Reflections />
 
             <group position={[-W / 2, 0, -D]}>
                 <Room shell={shell} materials={materials}/>

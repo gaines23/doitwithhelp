@@ -1,5 +1,10 @@
 import { toInches } from '../engine';
-import { T } from './constants';
+import { ROD_R, T } from './constants';
+import Board from './Board';
+import Drawer from './Drawer';
+import { useMemo } from 'react';
+import Garments from './Garments';
+import { rodHang } from './clearance';
 
 // Every length a part can store. Parts are stored in 1/32 inch and drawn in inches.
 const LENGTHS = ["x", "x0", "x1", "y", "y0", "h", "z", "d"];
@@ -10,14 +15,6 @@ function inInches(part) {
         if (key in part) out[key] = toInches(part[key]);
     }
     return out;
-}
-
-function Board({ size, position, material }) {
-    return (
-        <mesh position={position} material={material} castShadow receiveShadow>
-            <boxGeometry args={size} />
-        </mesh>
-    );
 }
 
 // x is the panel's left face, and it stands on the floor.
@@ -43,14 +40,33 @@ function Kick({ part, material }) {
     return <Board size={[x1 - x0, h, T]} position={[(x0 + x1) / 2, h / 2, z + T / 2]} material={material} />;
 }
 
-const PART_COMPONENTS = { panel: Panel, shelf: Shelf, divider: Divider, kick: Kick };
+function Rod({ part, parts, materials }) {
+    const { x0, x1, y, z } = part;
+    return (
+        <>
+        <mesh
+            position={[(x0 + x1) / 2, y, z]}
+            rotation={[0, 0, Math.PI / 2]}
+            material={materials.metal}
+            castShadow
+            receiveShadow
+        >
+            <cylinderGeometry args={[ROD_R, ROD_R, x1 - x0, 20]} />
+        </mesh>
+        <Garments rod={part} hang={rodHang(part, parts)} materials={materials} />
+        </>
+    );
+}
+
+const PART_COMPONENTS = { panel: Panel, shelf: Shelf, divider: Divider, kick: Kick, rod: Rod, drawer: Drawer };
 
 export default function Parts({ parts, materials }) {
-    const board = materials.birch;   // the design's finish will pick this later
+    const board = materials.birch;
+    const inches = useMemo(() => parts.map(inInches), [parts]);
 
-    return parts.map((stored) => {
-        const Part = PART_COMPONENTS[stored.type];
-        if (!Part) return null;      // rods and drawers come in the next lessons
-        return <Part key={stored.id} part={inInches(stored)} material={board} />;
+    return inches.map((x) => {
+        const Part = PART_COMPONENTS[x.type];
+        if (!Part) return null;
+        return <Part key={x.id} part={x} parts={inches} material={board} materials={materials} />;
     });
 }

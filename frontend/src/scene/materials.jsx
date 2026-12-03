@@ -12,13 +12,17 @@ export function createMaterials() {
         trim: new MeshStandardMaterial({ color: "#faf8f6", roughness: 0.55 }),   
         birch: new MeshStandardMaterial({ map: woodTexture, roughness: 0.55 }),
         white: new MeshStandardMaterial({ color: "#fbfbf9", roughness: 0.4 }),
+        metal: new MeshStandardMaterial({ color: "#e6e7e9", metalness: 1, roughness: 0.28 }),
+        cloth: ["#db9b85", "#77919f", "#f5f2ec", "#b8c4af", "#e6d16d", "#898c96",
+        "#eee9e2", "#c48493", "#86adba", "#f8f6f3", "#62b0db", "#a19388"]
+            .map((color) => new MeshStandardMaterial({ color, roughness: 1 })),
     };
 
     return {
         ...materials,
         dispose() {
             floorTexture.dispose();
-            Object.values(materials).forEach((material) => material.dispose());
+            Object.values(materials).flat().forEach((material) => material.dispose());
             woodTexture.dispose();
         }
     }
