@@ -4,7 +4,8 @@ import Board from './Board';
 import Drawer from './Drawer';
 import { useMemo } from 'react';
 import Garments from './Garments';
-import { rodHang } from './clearance';
+import { rodHang, shelfClear } from './clearance';
+import ShelfContents from './ShelfContents';
 
 // Every length a part can store. Parts are stored in 1/32 inch and drawn in inches.
 const LENGTHS = ["x", "x0", "x1", "y", "y0", "h", "z", "d"];
@@ -21,12 +22,6 @@ function inInches(part) {
 function Panel({ part, material }) {
     const { x, h, z, d } = part;
     return <Board size={[T, h, d]} position={[x + T / 2, h / 2, z + d / 2]} material={material} />;
-}
-
-// y is the shelf's top surface, so the board hangs below it.
-function Shelf({ part, material }) {
-    const { x0, x1, y, z, d } = part;
-    return <Board size={[x1 - x0, T, d]} position={[(x0 + x1) / 2, y - T / 2, z + d / 2]} material={material} />;
 }
 
 function Divider({ part, material }) {
@@ -58,15 +53,25 @@ function Rod({ part, parts, materials }) {
     );
 }
 
+function Shelf({ part, parts, H, material, materials }) {
+    const { x0, x1, y, z, d } = part;
+    return (
+        <>
+            <Board size={[x1 - x0, T, d]} position={[(x0 + x1) / 2, y - T / 2, z + d / 2]} material={material} />
+            <ShelfContents shelf={part} clear={shelfClear(part, parts, H)} materials={materials} />
+        </>
+    );
+}
+
 const PART_COMPONENTS = { panel: Panel, shelf: Shelf, divider: Divider, kick: Kick, rod: Rod, drawer: Drawer };
 
-export default function Parts({ parts, materials }) {
+export default function Parts({ parts, materials, H }) {
     const board = materials.birch;
     const inches = useMemo(() => parts.map(inInches), [parts]);
 
     return inches.map((x) => {
         const Part = PART_COMPONENTS[x.type];
         if (!Part) return null;
-        return <Part key={x.id} part={x} parts={inches} material={board} materials={materials} />;
+        return <Part key={x.id} part={x} parts={inches} material={board} materials={materials} H={H} />;
     });
 }

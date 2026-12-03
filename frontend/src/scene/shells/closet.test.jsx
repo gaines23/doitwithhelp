@@ -60,6 +60,10 @@ describe('closetShell at 72 x 96 x 24', () => {
             expect(materials).toContain(item.material)
         }
     })
+
+    it('describes the clear door opening between the jambs', () => {
+        expect(shell.opening).toEqual({ x0: 3.75, x1: 68.25, top: 80, z: 24 })
+    })
 })
 
 describe('closetShell under a low ceiling', () => {

@@ -82,7 +82,7 @@ export default function EditorLayout() {
             {/* Design view: the 3D scene mounts here and reads the same design. */}
             <section aria-label="Design view" className="flex-1 min-w-0 min-h-0">
                 {hasSize
-                    ? <Scene zone={design.zone} parts={design.parts.length ? design.parts : balanced.cases[0].parts} />
+                    ? <Scene zone={design.zone} parts={design.parts.length ? design.parts : balanced.cases[0].parts} doors={design.doors} />
                     : <p className="p-6">Enter width, height, and depth to see the design</p>
                 }
             </section>

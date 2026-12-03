@@ -21,7 +21,8 @@ export function closetShell({ W, H, D }) {
     const baseZ = D + FRONT_WALL_T + baseT / 2;
 
     return {
-        oh, 
+        oh,
+        opening: { x0: RETURN + jamb, x1: W - RETURN - jamb, top: oh, z: D },
         items: [
             plane("floor", "floor", "floor", [760, 760], [W / 2, 0, D + 140], -Math.PI / 2),
             box("back", "back", "inner", [W + 2, H, 1], [W / 2, H / 2, -0.5]),

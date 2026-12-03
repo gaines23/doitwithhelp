@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
 import { rng, seedFrom } from './rng';
-import { HANG_DROP } from './clearance';
-
-const MIN_HANG = 14;   // with less room than this, the rod is drawn empty.
+import { HANG_DROP, MIN_HANG } from './clearance';
 
 // The garments on one rod. The same rod and hang always give the same clothes.
 // The order of the r() calls decides the picture, so don't reorder these lines.

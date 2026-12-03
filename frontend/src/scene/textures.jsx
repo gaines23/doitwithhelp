@@ -61,3 +61,15 @@ export function drawWood(g, w, h) {
         g.stroke();
     }
 }
+
+export function drawLouver(g, w, h) {
+    const slat = 26;
+    for (let y = 0; y < h; y += slat) {
+        const shade = g.createLinearGradient(0, y, 0, y + slat);
+        shade.addColorStop(0, "#f7f4ee");
+        shade.addColorStop(0.8, "#d6d1c7");
+        shade.addColorStop(1, "#a8a39a");
+        g.fillStyle = shade;
+        g.fillRect(0, y, w, slat);
+    }
+}
