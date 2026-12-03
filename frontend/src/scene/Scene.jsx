@@ -1,17 +1,22 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { toInches } from '../engine';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { closetShell } from './shells/closet.jsx';
 import Room from './Room';
 import Lights from './Lights.jsx';
+import { createMaterials } from './materials';
+import Parts from './Parts.jsx';
 
-export default function Scene({zone}) {
+export default function Scene({zone, parts}) {
     const W = toInches(zone.width.value);
     const H = toInches(zone.height.value);
     const D = toInches(zone.depth.value);
 
     const shell = useMemo(() => closetShell({W, H, D}), [W,H,D]);
+
+    const [materials] = useState(() => createMaterials());
+    useEffect(() => () => materials.dispose(), [materials]);
 
     return (
         <Canvas 
@@ -23,7 +28,8 @@ export default function Scene({zone}) {
             <Lights H={H} />
 
             <group position={[-W / 2, 0, -D]}>
-                <Room shell={shell} />
+                <Room shell={shell} materials={materials}/>
+                <Parts parts={parts} materials={materials} />
             </group>
 
             <OrbitControls target={[0, H / 2, 0]} />
