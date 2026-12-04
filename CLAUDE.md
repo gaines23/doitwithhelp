@@ -103,7 +103,7 @@ A **Design** belongs to a user and holds:
 
 - `name`
 - `zone`: width, height, depth, each tagged `estimated`, `entered` or `measured`, plus obstacles and stud positions per wall
-- `doors`: current type and planned type (`none`, `sliding`, `bifold`, `hinged`)
+- `doors`: current type and planned type (`none`, `sliding`, `bifold`, `hinged`, `pocket`, `accordion`)
 - `finish`
 - `tool_profile`: answers to the tool questions, and the derived grade
 - `parts`: the list below, stored as JSON

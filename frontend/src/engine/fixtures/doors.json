@@ -17,6 +17,11 @@
       "errors": []
     },
     {
+      "name": "pocket now, accordion planned",
+      "doors": { "current": "pocket", "planned": "accordion" },
+      "errors": []
+    },
+    {
       "name": "planned set back to no change",
       "doors": { "current": "hinged", "planned": "" },
       "errors": []

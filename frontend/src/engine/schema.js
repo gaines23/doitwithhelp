@@ -88,7 +88,7 @@ function validateDimension(dim, d) {
 // with backend designs/doors.py through the shared cases in fixtures/doors.json.
 // ---------------------------------------------------------------------------
 
-export const DOOR_TYPES = ['none', 'sliding', 'bifold', 'hinged']
+export const DOOR_TYPES = ['none', 'sliding', 'bifold', 'hinged', 'pocket', 'accordion']
 const DOOR_KEYS = ['current', 'planned']
 
 // Returns a list of { path, message }, like validateZone; "" means doors itself.

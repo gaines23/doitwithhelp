@@ -1,5 +1,4 @@
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
 import { toInches } from '../engine';
 import { useEffect, useMemo, useState } from 'react';
 import { closetShell } from './shells/closet.jsx';
@@ -10,6 +9,29 @@ import Parts from './Parts.jsx';
 import Reflections from './Reflections.jsx';
 import Doors from './Doors.jsx';
 import { Button } from '../ui/ui';
+import CameraRig from './CameraRig.jsx';
+
+const SWAY_KEY = "diwh-scene-motion";   // where the Pause motion choice is remembered
+
+// Whether the idle motion starts on. A choice made with the button wins. Otherwise it is on,
+// unless the device is set to reduce motion.
+function initialSway() {
+    try {
+        const saved = localStorage.getItem(SWAY_KEY);
+        if (saved !== null) return saved === "on";
+    } catch {
+        // Storage can be blocked, as in a private window. Fall through to the default.
+    }
+    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function rememberSway(on) {
+    try {
+        localStorage.setItem(SWAY_KEY, on ? "on" : "off");
+    } catch {
+        // Not remembered this time. The button still works.
+    }
+}
 
 export default function Scene({zone, parts, doors}) {
     const W = toInches(zone.width.value);
@@ -25,11 +47,16 @@ export default function Scene({zone, parts, doors}) {
 
     const [doorsOpen, setDoorsOpen] = useState(true);
     const [overDoors, setOverDoors] = useState(false);
-    const doorType = doors?.planned || doors?.current || "sliding";
-    const DRAWN_DOORS = ["sliding"];
+    const [sway, setSway] = useState(initialSway);
+    const doorType = doors?.planned || doors?.current || "bifold";
+    const DRAWN_DOORS = ["sliding", "bifold"];
 
     const hasDoors = DRAWN_DOORS.includes(doorType);
     const toggleDoors = () => setDoorsOpen((isOpen) => !isOpen);
+    const toggleSway = () => {
+        rememberSway(!sway);
+        setSway(!sway);
+    };
     
     return (
         <div className="flex h-full flex-col">
@@ -39,6 +66,9 @@ export default function Scene({zone, parts, doors}) {
                         {doorsOpen ? "Close doors" : "Open doors"}
                     </Button>
                 )}
+                <Button variant="secondary" aria-pressed={!sway} onClick={toggleSway}>
+                    {sway ? "Pause motion" : "Resume motion"}
+                </Button>
             </div>
 
             <div className="min-h-0 flex-1">
@@ -68,7 +98,8 @@ export default function Scene({zone, parts, doors}) {
                         />
                     </group>
 
-                    <OrbitControls target={[0, H / 2, 0]} />
+                    <CameraRig W={W} H={H} D={D} sway={sway} />
+
                 </Canvas>
             </div>
         </div>

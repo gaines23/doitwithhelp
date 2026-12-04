@@ -10,7 +10,10 @@ const STACK = 1.5;        // an open panel stops this far short of lining up wit
 const SPEED = 6;          // how quickly a door eases open or closed
 const BADGE_R = 2.5;      // radius of the round badge behind a door's arrow
 const BADGE_LIFT = 0.06;  // how far the badge sits off the door's face, so the two don't flicker
-
+const LEAF_T = 1.1;       // bifold leaf thickness
+const LEAF_GAP = 0.1;     // gap between neighbouring leaves
+const FOLD = 1.42;        // how far a leaf swings when fully open, in radians (about 81 degrees)
+const DRAG_PIXELS = 6;  
 // The outline of an arrow pointing right, drawn flat. It is drawn 6 in long, to fit a badge
 // of radius 4.5, and ARROW_SCALE shrinks or grows it to fit whatever BADGE_R is.
 const ARROW_SCALE = BADGE_R / 4.5;
@@ -112,8 +115,66 @@ function Sliding({ opening, open, onToggle, material }) {
     );
 }
 
+// One side of a bifold door: two leaves joined by hinges.
+// dir is 1 for the side hinged on the left of the opening, -1 for the side hinged on the right.
+function BifoldSide({ dir, x, y, z, leafW, ph, open, onToggle, material }) {
+    const hinge1 = useRef();                 // on the door frame
+    const hinge2 = useRef();                 // between the two leaves
+    const amount = useRef(open ? 1 : 0);     // 0 is closed, 1 is folded open
+
+    useFrame((state, delta) => {
+        amount.current = MathUtils.damp(amount.current, open ? 1 : 0, SPEED, delta);
+        const angle = amount.current * FOLD;
+        hinge1.current.rotation.y = -dir * angle;
+        hinge2.current.rotation.y = 2 * dir * angle;
+    });
+
+    function handleClick(event) {
+        event.stopPropagation();
+        onToggle();
+    }
+
+    return (
+        <group ref={hinge1} position={[x, y, z]} onClick={handleClick}>
+            <mesh position-x={dir * leafW / 2} material={material} castShadow receiveShadow>
+                <boxGeometry args={[leafW - LEAF_GAP, ph, LEAF_T]} />
+            </mesh>
+
+            <group ref={hinge2} position-x={dir * leafW}>
+                <mesh position-x={dir * leafW / 2} material={material} castShadow receiveShadow>
+                    <boxGeometry args={[leafW - LEAF_GAP, ph, LEAF_T]} />
+                    {/* Closed: the arrow points at the frame this side folds toward. */}
+                    {!open && <ArrowBadge direction={-dir} z={LEAF_T / 2 + BADGE_LIFT} />}
+                </mesh>
+            </group>
+        </group>
+    );
+}
+
+// Four leaves: two fold to the left of the opening and two to the right.
+function Bifold({ opening, open, onToggle, material }) {
+    const cw = opening.x1 - opening.x0;      // clear width
+    const ph = opening.top - TOP_GAP;        // leaf height
+    const shared = {
+        y: ph / 2 + FLOOR_GAP,
+        z: opening.z + 2.25,
+        leafW: cw / 4,
+        ph,
+        open,
+        onToggle,
+        material,
+    };
+
+    return (
+        <>
+            <BifoldSide dir={1} x={opening.x0} {...shared} />
+            <BifoldSide dir={-1} x={opening.x1} {...shared} />
+        </>
+    );
+}
+
 // One entry per door type that has a drawing. Other types draw nothing.
-const DOOR_COMPONENTS = { sliding: Sliding };
+const DOOR_COMPONENTS = { sliding: Sliding, bifold: Bifold };
 
 export default function Doors({ type, opening, open, onToggle, onHover, materials }) {
     const Door = DOOR_COMPONENTS[type];

@@ -1,5 +1,5 @@
 export const DOOR_OPTIONS = [
-        { value: "", label: "None" }, 
+        { value: "none", label: "None" },
         { value: "sliding", label: "Sliding" },
         { value: "bifold", label: "Bifold" },
         { value: "hinged", label: "Hinged" },
