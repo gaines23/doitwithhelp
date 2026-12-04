@@ -2,18 +2,9 @@ import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router'
 import { Button, Callout, Card, H2, H3, H4, SectionLabel, Stack, Text } from '../ui/ui'
 import * as api from '../api.jsx'
+import { SPACES } from '../spaces'
 
-const default_designs = [
-    { name: "Bathroom", img: "/defaults/space-bathroom.svg", desc: "Linen towers and over-toilet shelves" },
-    { name: "Bedroom", img: "/defaults/space-bedroom.svg", desc: "Wardrobes and built-ins" },
-    { name: "Closet", img: "/defaults/space-closet.svg", desc: "Hanging, shelves and drawers" },
-    { name: "Entryway", img: "/defaults/space-entryway.svg", desc: "Benches, cubbies and hooks" },
-    { name: "Garage", img: "/defaults/space-garage.svg", desc: "Shelving, bins and pegboards" },
-    { name: "Kitchen", img: "/defaults/space-kitchen.svg", desc: "Cabinets, pantry and open shelves" },
-    { name: "Laundry", img: "/defaults/space-laundry.svg", desc: "Shelves and cabinets around machines" },
-    { name: "Wall Shelving", img: "/defaults/space-wall-shelving.svg", desc: "Shelves and storage on any wall" },
-];
-
+// design is one SPACES entry: { label, image, desc }.
 function DesignCard({ design, selected, onSelect }) {
     // Buttons centre their content, so a card stretched to its row's height would push its
     // image down. flex-col and the two flex-1s keep the image on top and let the text fill the rest.
@@ -29,11 +20,11 @@ function DesignCard({ design, selected, onSelect }) {
             <Stack gap="sm" className="flex-1">
                 <section className="flex items-center justify-center min-w-0 bg-canvas rounded-md">
                     <div className="flex p-2">
-                        <img width={320} height={240} src={design.img} alt="" />
+                        <img width={320} height={240} src={design.image} alt="" />
                     </div>
                 </section>
                 <Stack className="flex-1 bg-page w-full p-2 rounded-b-lg">
-                    <H3 className="font-bold">{design.name}</H3>
+                    <H3 className="font-bold">{design.label}</H3>
                     <Text small muted>{design.desc}</Text>
                 </Stack>
             </Stack>
@@ -55,7 +46,9 @@ export default function NewDesign() {
         setCreateError("");
         setIsCreating(true);
         try {
-            const design = await api.createDesign({ name: "Untitled Design" });
+            // With no card picked, space is undefined and left out of the JSON, so the
+            // backend's default (closet) applies.
+            const design = await api.createDesign({ name: "Untitled Design", space: spaceType || undefined });
             setDesigns((prev) => [design, ...prev]);
             // Replace this page in history, so Back from the editor doesn't reopen the create form.
             navigate(`/designs/${design.id}`, { replace: true });
@@ -86,7 +79,8 @@ export default function NewDesign() {
                     </div>
                 </div>
 
-                <div className="flex flex-row">
+                {/* Two columns from lg; below that, the photo step goes under the space cards. */}
+                <div className="flex flex-col gap-10 lg:flex-row lg:gap-0">
                     <div className="flex flex-col flex-1 gap-4">
                         <Stack>
                             <span className="flex w-full">
@@ -100,19 +94,20 @@ export default function NewDesign() {
                             <Text muted>This sets the layouts, parts and suggestions you'll see.</Text>
                         </Stack>
 
+                        {/* spaceType is a SPACES key, the value Design.space takes. */}
                         <section className="grid grid-cols-2 gap-2.5">
-                            {default_designs.map((x) => (
+                            {Object.entries(SPACES).map(([key, space]) => (
                                 <DesignCard
-                                    key={x.name}
-                                    design={x}
-                                    selected={spaceType === x.name}
-                                    onSelect={() => setSpaceType(x.name)}
+                                    key={key}
+                                    design={space}
+                                    selected={spaceType === key}
+                                    onSelect={() => setSpaceType(key)}
                                 />
                             ))}
                         </section>
                     </div>
 
-                    <div className="flex flex-col flex-1 pl-12">
+                    <div className="flex flex-col flex-1 lg:pl-12">
                         <Stack>
                             <span className="flex w-full">
                                 <span className="flex h-6 w-6 mr-2 border border-solid border-line rounded-xl bg-accent/15">
@@ -132,7 +127,7 @@ export default function NewDesign() {
                                         <img src="/upload-photo.svg" width={40} height={40} alt="" />
                                     </span>
                                     <H4 className="flex w-max h-max mx-auto">Upload a photo</H4>
-                                    <Text small className="flex w-max h-max mx-auto">Drag a photo here, or choose one from your device</Text>
+                                    <Text small className="flex h-max mx-auto text-center">Drag a photo here, or choose one from your device</Text>
                                     <span className="flex w-max h-max mx-auto">
                                         <Button>Choose a photo</Button>
                                     </span>

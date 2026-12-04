@@ -8,11 +8,12 @@ import { ThemeProvider } from '@mui/material/styles'
 
 import App from '../App.jsx'
 import { AuthProvider } from '../auth/AuthProvider.jsx'
+import { SPACES } from '../spaces.js'
 import { theme } from '../ui/theme.jsx'
 
 // A stub Editor that only shows which design it opened, so these tests don't depend on
 // the Editor loading the design or autosaving it.
-vi.mock('./Editor.jsx', async () => {
+vi.mock('./Editor/EditorLayout.jsx', async () => {
   const { useParams } = await import('react-router')
   return {
     default: function Editor() {
@@ -100,9 +101,10 @@ function renderAt(path) {
   )
 }
 
-// These follow NewDesign.jsx's heading and create button: update them when those change.
+// These follow NewDesign.jsx's heading, create button and cards: update them when those change.
 const newDesignPage = () => screen.findByRole('heading', { name: 'Start a new design' })
 const createButton = () => screen.findByRole('button', { name: /continue/i })
+const spaceCard = (space) => screen.getByRole('heading', { name: space.label }).closest('button')
 
 const sideMenu = () => within(screen.getByRole('navigation'))
 
@@ -159,6 +161,35 @@ describe('"+ New design" buttons', () => {
 })
 
 describe('new design page', () => {
+  it('shows a card for every kind of space in SPACES and marks the one picked', async () => {
+    fakeBackend()
+    renderAt('/designs/new')
+    await newDesignPage()
+
+    for (const space of Object.values(SPACES)) {
+      expect(within(spaceCard(space)).getByText(space.desc)).toBeInTheDocument()
+    }
+
+    fireEvent.click(spaceCard(SPACES.garage))
+
+    expect(spaceCard(SPACES.garage)).toHaveAttribute('aria-pressed', 'true')
+    expect(spaceCard(SPACES.closet)).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  // With no card picked, the next test checks that no space is sent, so the backend's
+  // default (closet) applies.
+  it('creates the design as the kind of space picked', async () => {
+    const creates = fakeBackend()
+    renderAt('/designs/new')
+    await newDesignPage()
+
+    fireEvent.click(spaceCard(SPACES.garage))
+    fireEvent.click(await createButton())
+
+    expect(await screen.findByRole('heading', { name: 'Editor for design 42' })).toBeInTheDocument()
+    expect(creates).toEqual([{ name: 'Untitled Design', space: 'garage' }])
+  })
+
   it('creates an "Untitled Design", adds it to the top of the side menu, and opens it in the editor', async () => {
     const creates = fakeBackend({ designs: [SAVED] })
     renderAt('/designs/new')

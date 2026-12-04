@@ -1,20 +1,29 @@
 import { useState } from 'react'
 import { Button, Callout, SectionLabel, Spinner, Stack, Text } from '../../ui/ui'
 import { useAuth } from '../../auth/useAuth'
+import { saveAll } from '../Editor/autosave'
 import { NavLink, useNavigate } from 'react-router'
 
 export default function SideMenu({ designs, loading, error }) {
     const { user, logout } = useAuth();
     const [logoutError, setLogoutError] = useState("");
+    const [loggingOut, setLoggingOut] = useState(false);
 
     const navigate = useNavigate();
 
     async function handleLogout() {
         setLogoutError("");
+        setLoggingOut(true);
         try {
+            // Save a change still waiting in an open editor while the session exists: the
+            // editor only closes after logout, and a save sent then would get a 403.
+            const saved = await saveAll();
+            if (!saved && !window.confirm("Your last change didn't save. Log out anyway?")) return;
             await logout();
         } catch {
             setLogoutError("Couldn't log out. Check your connection and try again.");
+        } finally {
+            setLoggingOut(false);
         }
     }
 
@@ -74,9 +83,10 @@ export default function SideMenu({ designs, loading, error }) {
 
                     <Button
                         onClick={handleLogout}
+                        disabled={loggingOut}
                         fullWidth
                     >
-                        Logout
+                        {loggingOut ? "Logging out…" : "Logout"}
                     </Button>
                 </Stack>
             </Stack>

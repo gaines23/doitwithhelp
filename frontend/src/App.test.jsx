@@ -11,7 +11,7 @@ import { theme } from './ui/theme.jsx'
 
 // The Editor stands in for any page that crashes while rendering, so the error page test
 // can trigger the ErrorBoundary in App.jsx. No other test in this file opens the Editor.
-vi.mock('./pages/Editor.jsx', () => ({
+vi.mock('./pages/Editor/EditorLayout.jsx', () => ({
   default: function Editor() {
     throw new Error('Editor crashed')
   },

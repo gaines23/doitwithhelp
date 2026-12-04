@@ -46,14 +46,15 @@ export default function WithDesigns() {
                 </div>
             </div>
 
+            {/* On phones (under sm) basis-full puts the picture above the text. */}
             <div className="flex flex-wrap w-full items-center gap-8 bg-page border-solid border border-line rounded-lg">
-                <section className="flex h-full items-center justify-center flex-1 bg-canvas rounded-md">
+                <section className="flex h-full items-center justify-center grow basis-full sm:basis-0 bg-canvas rounded-md">
                     <div className="flex p-5">
                         <img src={recentDesigns[0].snapshot || spaceImage(recentDesigns[0].space)} alt="" />
                     </div>
                 </section>
 
-                <Stack gap="md" className="flex-1 min-w-0 py-6 pr-6">
+                <Stack gap="md" className="grow basis-full sm:basis-0 min-w-0 p-6 sm:pl-0">
                     <Stack gap="xs">
                         <SectionLabel className="font-semibold">Continue where you left off</SectionLabel>
                         <H2 className="font-bold">{recentDesigns[0].name}</H2>
@@ -77,7 +78,7 @@ export default function WithDesigns() {
 
             <div className="flex flex-col gap-4">
                 <SectionLabel>Recent Designs</SectionLabel>
-                <section className="grid grid-cols-3 gap-2.5">
+                <section className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     {recentDesigns.map((x) => (
                         <NavLink key={x.id} to={`/designs/${x.id}`} className="min-w-0">
                             <DesignCard design={x} />

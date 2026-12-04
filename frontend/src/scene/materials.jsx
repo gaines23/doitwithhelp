@@ -1,0 +1,33 @@
+import { canvasTexture, drawFloor, drawWood, drawLouver } from './textures';
+import { MeshStandardMaterial } from 'three';
+
+export function createMaterials() {
+    const floorTexture = canvasTexture(1024, 1024, drawFloor, 7, 7);
+    const woodTexture = canvasTexture(512, 512, drawWood);
+    const louverTexture = canvasTexture(64, 512, drawLouver, 1, 3);
+    const materials = {
+        floor: new MeshStandardMaterial({ map: floorTexture, roughness: 0.62 }),
+        ceil: new MeshStandardMaterial({ color: "#f9f7f5", roughness: 0.95 }),
+        inner: new MeshStandardMaterial({ color: "#f6f5f1", roughness: 0.9 }),
+        wall: new MeshStandardMaterial({ color: "#c8d0cc", roughness: 0.92 }),
+        trim: new MeshStandardMaterial({ color: "#faf8f6", roughness: 0.55 }),   
+        birch: new MeshStandardMaterial({ map: woodTexture, roughness: 0.55 }),
+        white: new MeshStandardMaterial({ color: "#fbfbf9", roughness: 0.4 }),
+        metal: new MeshStandardMaterial({ color: "#e6e7e9", metalness: 1, roughness: 0.28 }),
+        cloth: ["#db9b85", "#77919f", "#f5f2ec", "#b8c4af", "#e6d16d", "#898c96",
+        "#eee9e2", "#c48493", "#86adba", "#f8f6f3", "#62b0db", "#a19388"]
+            .map((color) => new MeshStandardMaterial({ color, roughness: 1 })),
+        bin: new MeshStandardMaterial({ color: "#e9e4db", roughness: 0.95}),
+        door: new MeshStandardMaterial({ map: louverTexture, roughness: 0.6 }),
+    };
+
+    return {
+        ...materials,
+        dispose() {
+            floorTexture.dispose();
+            Object.values(materials).flat().forEach((material) => material.dispose());
+            woodTexture.dispose();
+            louverTexture.dispose();
+        }
+    }
+}

@@ -80,3 +80,28 @@ function validateDimension(dim, d) {
   }
   return errors
 }
+
+// ---------------------------------------------------------------------------
+// Doors: what the closet has today (current) and what it will have after the
+// build (planned). A missing key or "" means not chosen, and for planned it means
+// no change, so the doors after the build are planned || current. Kept in step
+// with backend designs/doors.py through the shared cases in fixtures/doors.json.
+// ---------------------------------------------------------------------------
+
+export const DOOR_TYPES = ['none', 'sliding', 'bifold', 'hinged', 'pocket', 'accordion']
+const DOOR_KEYS = ['current', 'planned']
+
+// Returns a list of { path, message }, like validateZone; "" means doors itself.
+export function validateDoors(doors) {
+  if (!isPlainObject(doors)) return [{ path: '', message: 'Must be an object.' }]
+
+  const errors = []
+  for (const [key, value] of Object.entries(doors)) {
+    if (!DOOR_KEYS.includes(key)) {
+      errors.push({ path: key, message: 'Unknown field.' })
+    } else if (value !== '' && !DOOR_TYPES.includes(value)) {
+      errors.push({ path: key, message: `Must be one of ${DOOR_TYPES.join(', ')}, or empty.` })
+    }
+  }
+  return errors
+}

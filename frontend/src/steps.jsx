@@ -18,7 +18,7 @@ export function StepPills({ step }) {
     const total = STEP_ORDER.length;
 
     return (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <div className="flex gap-1" aria-hidden="true">
                 {STEP_ORDER.map((s, i) => (
                     <span

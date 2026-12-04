@@ -305,6 +305,45 @@ def test_put_ignores_owner_and_id_in_body(owner_client, owner, other_user, desig
     assert design.owner == owner
     assert Design.objects.filter(id=design.id).exists()
 
+# ---------- unknown fields ----------
+
+# A key that isn't a field would otherwise be dropped with no error, and autosave would
+# show Saved for a value the server never stored.
+@pytest.mark.django_db
+def test_put_unknown_field_returns_400_and_does_not_change(owner_client, design):
+    response = owner_client.put(
+                version_url(design.id, design.version),
+                {"name": "Renamed", "drawers": True},
+                format="json",
+            )
+    assert response.status_code == 400
+    assert response.json() == {"drawers": ["Unknown field."]}
+
+    design.refresh_from_db()
+    assert design.name == "Kitchen"
+    assert design.version == 1
+
+@pytest.mark.django_db
+def test_create_with_unknown_field_returns_400(owner_client):
+    response = owner_client.post(LIST_URL, {"name": "Hall closet", "drawers": True}, format="json")
+    assert response.status_code == 400
+    assert response.json() == {"drawers": ["Unknown field."]}
+    assert Design.objects.count() == 0
+
+@pytest.mark.django_db
+def test_put_accepts_everything_get_returned(owner_client, design):
+    # Autosave sends back the whole design from GET, read-only fields included.
+    body = owner_client.get(detail_url(design.id)).json()
+    response = owner_client.put(
+                version_url(design.id, design.version),
+                {**body, "name": "Renamed"},
+                format="json",
+            )
+    assert response.status_code == 200
+
+    design.refresh_from_db()
+    assert design.name == "Renamed"
+
 # ---------- wrong method for the URL ----------
 
 @pytest.mark.django_db

@@ -1,0 +1,161 @@
+{
+  "about": "Balanced layout template. Each case is a zone and options in, and the parts the template must return. Lengths are integers in 1/32 inch. Ids are placeholders until the template defines its own: any unique, stable strings work. Every structural and ergonomic number is the prototype's and is TODO(verify).",
+  "cases": [
+    {
+      "name": "72 x 96 x 24 in, drawers on",
+      "zone": {
+        "width": {
+          "value": 2304,
+          "source": "entered"
+        },
+        "height": {
+          "value": 3072,
+          "source": "entered"
+        },
+        "depth": {
+          "value": 768,
+          "source": "entered"
+        }
+      },
+      "options": {
+        "drawers": true
+      },
+      "parts": [
+        {
+          "id": "panel-1",
+          "type": "panel",
+          "x": 960,
+          "h": 2664,
+          "z": 0,
+          "d": 448
+        },
+        {
+          "id": "panel-2",
+          "type": "panel",
+          "x": 1544,
+          "h": 2664,
+          "z": 0,
+          "d": 448
+        },
+        {
+          "id": "shelf-1",
+          "type": "shelf",
+          "x0": 984,
+          "x1": 1544,
+          "y": 1152,
+          "z": 0,
+          "d": 448,
+          "contents": "folded"
+        },
+        {
+          "id": "shelf-2",
+          "type": "shelf",
+          "x0": 984,
+          "x1": 1544,
+          "y": 1536,
+          "z": 0,
+          "d": 448,
+          "contents": "folded"
+        },
+        {
+          "id": "shelf-3",
+          "type": "shelf",
+          "x0": 984,
+          "x1": 1544,
+          "y": 1920,
+          "z": 0,
+          "d": 448,
+          "contents": "folded"
+        },
+        {
+          "id": "shelf-4",
+          "type": "shelf",
+          "x0": 984,
+          "x1": 1544,
+          "y": 2304,
+          "z": 0,
+          "d": 448,
+          "contents": "folded"
+        },
+        {
+          "id": "shelf-5",
+          "type": "shelf",
+          "x0": 0,
+          "x1": 2304,
+          "y": 2688,
+          "z": 0,
+          "d": 448,
+          "contents": "bins"
+        },
+        {
+          "id": "rod-1",
+          "type": "rod",
+          "x0": 0,
+          "x1": 960,
+          "y": 2576,
+          "z": 352,
+          "contents": "mixed"
+        },
+        {
+          "id": "rod-2",
+          "type": "rod",
+          "x0": 0,
+          "x1": 960,
+          "y": 1296,
+          "z": 352,
+          "contents": "mixed"
+        },
+        {
+          "id": "rod-3",
+          "type": "rod",
+          "x0": 1568,
+          "x1": 2304,
+          "y": 2176,
+          "z": 352,
+          "contents": "mixed"
+        },
+        {
+          "id": "kick-1",
+          "type": "kick",
+          "x0": 984,
+          "x1": 1544,
+          "h": 112,
+          "z": 372
+        },
+        {
+          "id": "drawer-1",
+          "type": "drawer",
+          "x0": 984,
+          "x1": 1544,
+          "y0": 112,
+          "h": 339,
+          "z": 0,
+          "d": 448,
+          "contents": "folded"
+        },
+        {
+          "id": "drawer-2",
+          "type": "drawer",
+          "x0": 984,
+          "x1": 1544,
+          "y0": 451,
+          "h": 339,
+          "z": 0,
+          "d": 448,
+          "contents": "folded"
+        },
+        {
+          "id": "drawer-3",
+          "type": "drawer",
+          "x0": 984,
+          "x1": 1544,
+          "y0": 790,
+          "h": 338,
+          "z": 0,
+          "d": 448,
+          "contents": "folded"
+        }
+      ]
+    }
+  ]
+}

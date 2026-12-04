@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { UNITS_PER_INCH, roundHalfUp, toInches, toUnits, validateZone } from './schema.js'
+import { UNITS_PER_INCH, roundHalfUp, toInches, toUnits, validateDoors, validateZone } from './schema.js'
+import doorFixtures from './fixtures/doors.json'
 import zoneFixtures from './fixtures/zone.json'
 
 describe('units', () => {
@@ -41,6 +42,14 @@ describe('roundHalfUp', () => {
 describe('validateZone', () => {
   it.each(zoneFixtures.cases)('$name', ({ zone, errors }) => {
     const paths = validateZone(zone).map((e) => e.path).sort()
+    expect(paths).toEqual([...errors].sort())
+  })
+})
+
+// The same cases run in backend designs/test_doors.py, so both sides agree on the shape.
+describe('validateDoors', () => {
+  it.each(doorFixtures.cases)('$name', ({ doors, errors }) => {
+    const paths = validateDoors(doors).map((e) => e.path).sort()
     expect(paths).toEqual([...errors].sort())
   })
 })

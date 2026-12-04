@@ -30,18 +30,19 @@ export default function NoDesigns() {
     return (
         <div className="flex flex-col max-w-4xl w-full mx-auto">
             <div className="flex flex-wrap w-full items-center gap-8 bg-page border-solid border border-line p-10 rounded-lg">
-                <Stack className="flex-2 min-w-0 gap-5 flex-col">
+                {/* On phones (under sm) basis-full puts the picture below the text. */}
+                <Stack className="grow-2 basis-full sm:basis-0 min-w-0 gap-5 flex-col">
                     <H1 className="font-bold">Welcome to DIWH</H1>
                     <Text small muted>
                         Turn a photo into a layout you can see in 3D, with an exact
                         materials list, and step-by-step build instructions.
                     </Text>
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-3">
                         <Button onClick={() => navigate("/designs/new")}>+ Start your first design</Button>
                         <Button variant="secondary">Try a sample closet</Button>
                     </div>
                 </Stack>
-                <section className="flex items-center justify-center flex-1 min-w-0 bg-canvas rounded-md">
+                <section className="flex items-center justify-center grow basis-full sm:basis-0 min-w-0 bg-canvas rounded-md">
                     <div className="flex p-2">
                         <img src="/defaults/space-closet.svg" width={250} height={200} alt="" />
                     </div>
