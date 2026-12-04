@@ -355,16 +355,17 @@ export function Chip({ selected = false, children, ...rest }) {
 
 /**
  * Segmented control, e.g. 3D / Over photo / AR. `fullWidth` fills the container
- * and splits it into equal segments.
+ * and splits it into equal segments. size="small" is 36px tall, to sit beside small buttons.
  *
  *   <Segmented label="View" value={view} onChange={setView}
  *              options={[{ value: "3d", label: "3D" }, { value: "photo", label: "Over photo" }]} />
  */
-export function Segmented({ label, options, value, onChange, fullWidth = false, className }) {
+export function Segmented({ label, options, value, onChange, fullWidth = false, size = "medium", className }) {
   return (
     <ToggleButtonGroup
       exclusive
       fullWidth={fullWidth}
+      size={size}
       value={value}
       // MUI passes null when the selected option is clicked again; keep one selected.
       onChange={(event, next) => {

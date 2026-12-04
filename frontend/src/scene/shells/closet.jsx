@@ -23,6 +23,12 @@ export function closetShell({ W, H, D }) {
     return {
         oh,
         opening: { x0: RETURN + jamb, x1: W - RETURN - jamb, top: oh, z: D },
+        faces: {
+            left: { normal: [-1, 0, 0], point: [0, 0, 0] },
+            right: { normal: [1, 0, 0], point: [W, 0, 0] },
+            front: { normal: [0, 0, 1], point: [0, 0, D] },
+            ceiling: { normal: [0, 1, 0], point: [0, H, 0] },
+        },
         items: [
             plane("floor", "floor", "floor", [760, 760], [W / 2, 0, D + 140], -Math.PI / 2),
             box("back", "back", "inner", [W + 2, H, 1], [W / 2, H / 2, -0.5]),

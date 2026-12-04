@@ -6,7 +6,6 @@ import NotFound from '../NotFound';
 import { useAutosave, whenSaved } from './autosave';
 import Editor from './Editor';
 import Scene from '../../scene/Scene';
-import balanced from '../../engine/fixtures/balanced.json';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
 // editor panel and the design view, so both always read the same design.
@@ -82,7 +81,7 @@ export default function EditorLayout() {
             {/* Design view: the 3D scene mounts here and reads the same design. */}
             <section aria-label="Design view" className="flex-1 min-w-0 min-h-0">
                 {hasSize
-                    ? <Scene zone={design.zone} parts={design.parts.length ? design.parts : balanced.cases[0].parts} doors={design.doors} />
+                    ? <Scene zone={design.zone} parts={design.parts} doors={design.doors} />
                     : <p className="p-6">Enter width, height, and depth to see the design</p>
                 }
             </section>

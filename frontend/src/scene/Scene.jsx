@@ -8,8 +8,12 @@ import { createMaterials } from './materials';
 import Parts from './Parts.jsx';
 import Reflections from './Reflections.jsx';
 import Doors from './Doors.jsx';
-import { Button } from '../ui/ui';
+import { Button, Segmented } from '../ui/ui';
 import CameraRig from './CameraRig.jsx';
+import { WALL_VIEWS } from './walls.jsx';
+import DoorSlidingOutlined from '@mui/icons-material/DoorSlidingOutlined';
+import PauseRounded from '@mui/icons-material/PauseRounded';
+import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
 
 const SWAY_KEY = "diwh-scene-motion";   // where the Pause motion choice is remembered
 
@@ -48,10 +52,11 @@ export default function Scene({zone, parts, doors}) {
     const [doorsOpen, setDoorsOpen] = useState(true);
     const [overDoors, setOverDoors] = useState(false);
     const [sway, setSway] = useState(initialSway);
-    const doorType = doors?.planned || doors?.current || "bifold";
+    const [walls, setWalls] = useState("all");
+    const doorType = doors?.planned || doors?.current;
     const DRAWN_DOORS = ["sliding", "bifold"];
 
-    const hasDoors = DRAWN_DOORS.includes(doorType);
+    const hasDoors = DRAWN_DOORS.includes(doorType) && walls === "all";
     const toggleDoors = () => setDoorsOpen((isOpen) => !isOpen);
     const toggleSway = () => {
         rememberSway(!sway);
@@ -61,14 +66,25 @@ export default function Scene({zone, parts, doors}) {
     return (
         <div className="flex h-full flex-col">
             <div className="flex items-center gap-2 p-2">
-                {hasDoors && (
-                    <Button variant="secondary" onClick={toggleDoors}>
-                        {doorsOpen ? "Close doors" : "Open doors"}
+                <div className="flex-2">
+                    <Segmented label="Walls" size="small" className="bg-page" value={walls} onChange={setWalls} options={WALL_VIEWS} />
+                </div>
+                <div className="flex-1 w-max ml-auto">
+                    {hasDoors && (
+                        <Button variant="secondary" size="small" startIcon={<DoorSlidingOutlined />} onClick={toggleDoors}>
+                            {doorsOpen ? "Close doors" : "Open doors"}
+                        </Button>
+                    )}
+                    <Button
+                        variant="secondary"
+                        size="small"
+                        startIcon={sway ? <PauseRounded /> : <PlayArrowRounded />}
+                        aria-pressed={sway}
+                        onClick={toggleSway}
+                    >
+                       motion
                     </Button>
-                )}
-                <Button variant="secondary" aria-pressed={!sway} onClick={toggleSway}>
-                    {sway ? "Pause motion" : "Resume motion"}
-                </Button>
+                </div>
             </div>
 
             <div className="min-h-0 flex-1">
@@ -86,16 +102,19 @@ export default function Scene({zone, parts, doors}) {
                     <Reflections />
 
                     <group position={[-W / 2, 0, -D]}>
-                        <Room shell={shell} materials={materials}/>
+                        <Room shell={shell} materials={materials} walls={walls} />
                         <Parts parts={parts} materials={materials} H={H} />
-                        <Doors 
-                            type={doorType}
-                            opening={shell.opening}
-                            open={doorsOpen}
-                            onToggle={() => setDoorsOpen((isOpen) => !isOpen)}
-                            materials={materials}
-                            onHover={setOverDoors}
-                        />
+                        
+                        { hasDoors &&
+                            <Doors 
+                                type={doorType}
+                                opening={shell.opening}
+                                open={doorsOpen}
+                                onToggle={() => setDoorsOpen((isOpen) => !isOpen)}
+                                materials={materials}
+                                onHover={setOverDoors}
+                            />
+                        }
                     </group>
 
                     <CameraRig W={W} H={H} D={D} sway={sway} />

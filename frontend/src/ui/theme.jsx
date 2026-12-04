@@ -127,6 +127,16 @@ export const theme = createTheme({
                 },
               },
             },
+            {
+              // Compact button, as in the 3D top bar. Listed last so it also applies to text buttons.
+              props: { size: "small" },
+              style: {
+                height: 36,
+                padding: "0 12px",
+                fontSize: "14px",
+                "& .MuiButton-startIcon > *:nth-of-type(1)": { fontSize: 18 },
+              },
+            },
           ],
         }),
       },
@@ -259,6 +269,8 @@ export const theme = createTheme({
             fontWeight: 600,
             boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)",
           },
+          // size="small": 36px tall in all, the height of a small Button.
+          "&.MuiToggleButton-sizeSmall": { height: 32 },
         }),
       },
     },

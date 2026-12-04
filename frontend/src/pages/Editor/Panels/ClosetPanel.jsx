@@ -2,13 +2,32 @@ import { useEffect, useState } from 'react'
 import { Button, Checkbox, Dropdown, SectionLabel, Segmented, Stack, Text } from '../../../ui/ui'
 import { SPACES } from '../../../spaces'
 import { DOOR_OPTIONS, FINISHES } from '../../../ui/options';
+import { BALANCED_DEFAULTS, balanced } from '../../../engine';
 
-export default function ClosetPanel() {
+// What to say when the Balanced layout does not fit, for each reason the template gives.
+// The 34 in is where the template's tower and bay settings run out of room.
+const BALANCED_REASONS = {
+    "zone-incomplete": "Enter the width, height and depth first.",
+    "too-narrow": "This space is too narrow for the Balanced layout. It needs about 34 in.",
+    "too-low": `This space is too low for the Balanced layout. It needs ${BALANCED_DEFAULTS.minHeight} in.`,
+    "too-shallow": `This space is too shallow for the Balanced layout. Hanging clothes need ${BALANCED_DEFAULTS.minDepth} in.`,
+};
+
+export default function ClosetPanel({ design, onChange, updateIn }) {
     const [layout, setLayout] = useState("balanced");
     const [drawers, setDrawers] = useState(true);
-    const [currentDoors, setCurrentDoors] = useState();
-    const [plannedDoors, setPlannedDoors] = useState();
     const [finish, setFinish] = useState("birch");
+    const [busy, setBusy] = useState(false);
+    const [reason, setReason] = useState(null);
+
+    // Replaces the design's parts with the Balanced layout for its current size.
+    async function applyBalanced() {
+        setBusy(true);
+        const result = await balanced(design.zone, { drawers });
+        setBusy(false);
+        setReason(result.reason);
+        if (!result.reason) onChange({ target: { name: "parts", value: result.parts } });
+    }
 
     const balance = "Double hanging on the left, a shelf tower in the middle, and full-length hanging on the right.";
     const hanging = "Two bays of rods: double hanging on the left and full-length on the right. Very little folding storage.";
@@ -39,7 +58,8 @@ export default function ClosetPanel() {
                 onChange={setDrawers}
             />
 
-            <Button>Use Balanced Layout</Button>
+            <Button onClick={applyBalanced} disabled={busy}>Use Balanced Layout</Button>
+            {reason && <Text small role="alert">{BALANCED_REASONS[reason]}</Text>}
             <div className="flex">
                 <Button variant="secondary" className="w-1/2 mx-1">Flip</Button>
                 <Button variant="secondary" className="w-1/2 mx-1">Start over</Button>
@@ -52,16 +72,16 @@ export default function ClosetPanel() {
             <Dropdown 
                 label="Current Doors"
                 placeholder="Choose a door"
-                value={currentDoors}
-                onChange={setCurrentDoors}
+                value={design.doors?.current ?? ""}
+                onChange={(value) => updateIn("doors", "current", value)}
                 options={DOOR_OPTIONS}
             />
             <Dropdown 
                 label="Planned Doors"
-                placeholder="Choose a door"
-                value={plannedDoors}
-                onChange={setPlannedDoors}
-                options={DOOR_OPTIONS}
+                placeholder="No change"
+                value={design.doors?.planned ?? ""}
+                onChange={(value) => updateIn("doors", "planned", value)}
+                options={[{ value: "", label: "No change" }, ...DOOR_OPTIONS]}
             />
             <Text muted small>Drawer boxes stay birch with either finish</Text>
 

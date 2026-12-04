@@ -62,7 +62,7 @@ export default function Editor({ design, saveStatus, onChange, updateIn }) {
                     Width is wall to wall, height is floor to ceiling, depth is back wall to the door opening. Fractions work, to the nearest 1/32.
                 </Text>
 
-                {space.label === "Closet" && <ClosetPanel />}
+                {space.label === "Closet" && <ClosetPanel design={design} onChange={onChange} updateIn={updateIn} />}
             </Stack>
         </section>
     )

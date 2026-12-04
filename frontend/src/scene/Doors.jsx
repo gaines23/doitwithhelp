@@ -78,6 +78,7 @@ function Sliding({ opening, open, onToggle, material }) {
     // Closed: the panel you click is the one that slides. Open: any click slides it back.
     function handleClick(event, panel) {
         event.stopPropagation();    // a click reaches every panel under the pointer; keep the nearest
+        if (event.delta > DRAG_PIXELS) return;
         if (!open) setSlides(panel);
         onToggle();
     }
@@ -131,6 +132,7 @@ function BifoldSide({ dir, x, y, z, leafW, ph, open, onToggle, material }) {
 
     function handleClick(event) {
         event.stopPropagation();
+        if (event.delta > DRAG_PIXELS) return;
         onToggle();
     }
 
@@ -183,7 +185,7 @@ export default function Doors({ type, opening, open, onToggle, onHover, material
     return (
         <group
             onPointerOver={() => onHover(true)}
-            onPointerOut={() => onHover(false)}
+            onPointerOut={() => onHover(false)}wq
         >
             <Door opening={opening} open={open} onToggle={onToggle} material={materials.door} />
         </group>
