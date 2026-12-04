@@ -1,0 +1,101 @@
+import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
+import { Button, SectionLabel, Segmented, Stack, Text } from '../../../ui/ui';
+import { CONTENTS, PART_FIELDS, PART_LABELS } from '../../../ui/options';
+import { toInches, toUnits } from '../../../engine';
+import { REMOVABLE } from '../edits';
+import InchesInput from '../InchesInput';
+
+// The panel for the selected part or section. It takes the editor panel's place while
+// something is selected. EditorLayout looks the part up and passes it in; for a selected
+// section, part is null and selection holds the section's edges.
+export default function SelectedPart({ part, selection, dispatch, section }) {
+    const span = part ?? selection;   // a section has x0 and x1 too
+    const wide = "x0" in span ? `${toInches(span.x1 - span.x0)} in wide. ` : "";
+    const contents = part && CONTENTS[part.type];
+    const STEP = toUnits(1);
+    const move = (by) => dispatch({ type: "moveY", id: part.id, y: part.y + by, group: `move:${part.id}` });
+
+    return (
+        <section aria-label="Selected part" className="max-w-sm mx-auto p-6 bg-page rounded-md">
+            <Stack gap="xl">
+                <Button
+                    variant="text"
+                    size="small"
+                    className="self-start"
+                    startIcon={<ChevronLeftRounded />}
+                    onClick={() => dispatch({ type: "select", selection: null })}
+                >
+                    Design settings
+                </Button>
+
+                <Stack gap="xs">
+                    <SectionLabel as="h2" className="font-bold h-auto">Selected part</SectionLabel>
+                    <Text className="text-lg font-semibold">{part ? PART_LABELS[part.type] : "Section"}</Text>
+                    <Text small muted>
+                        {wide}Measured in inches from the left wall, the floor and the back wall.
+                    </Text>
+                </Stack>
+
+                {part && (
+                    <div className="grid grid-cols-2 gap-3">
+                        {PART_FIELDS[part.type].map((field) => (
+                            <InchesInput
+                                key={`${part.id}.${field.key}`}
+                                label={field.label}
+                                hint={field.hint}
+                                min={field.min ?? 1}
+                                required
+                                dimension={{ value: part[field.key], source: "entered" }}
+                                onChange={({ value }) => dispatch({
+                                    type: "updatePart",
+                                    id: part.id,
+                                    changes: { [field.key]: value },
+                                    group: `${part.id}.${field.key}`,
+                                })}
+                                onCommit={() => dispatch({ type: "commit" })}
+                            />
+                        ))}
+                    </div>
+                )}
+
+                {contents && (
+                    <Stack gap="sm">
+                        <Text small as="h3" className="font-medium">Contents</Text>
+                        <Segmented
+                            label="Contents"
+                            fullWidth
+                            options={contents}
+                            value={part.contents}
+                            onChange={(value) => dispatch({ type: "updatePart", id: part.id, changes: { contents: value } })}
+                        />
+                    </Stack>
+                )}
+
+                {part && (part.type === "shelf" || part.type === "rod") && (
+                    <Stack gap="sm">
+                        <Text small as="h3" className="font-medium">Move</Text>
+                        <div className="grid grid-cols-2 gap-2">
+                            <Button variant="secondary" onClick={() => move(STEP)}>Move up</Button>
+                            <Button variant="secondary" onClick={() => move(-STEP)}>Move down</Button>
+                        </div>
+                    </Stack>
+                )}
+
+                {section && (
+                    <Stack gap="sm">
+                        <Text small as="h3" className="font-medium">Add to this section</Text>
+                        <div className="grid grid-cols-3 gap-2">
+                            <Button variant="secondary" onClick={() => dispatch({ type: "addShelf", section })}>+ shelf</Button>
+                        </div>
+                    </Stack>
+                )}
+
+                {part && REMOVABLE.includes(part.type) && (
+                    <Button variant="secondary" color="error" onClick={() => dispatch({ type: "removePart", id: part.id })}>
+                        Remove {PART_LABELS[part.type].toLowerCase()}
+                    </Button>
+                )}
+            </Stack>
+        </section>
+    );
+}

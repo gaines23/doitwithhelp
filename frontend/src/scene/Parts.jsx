@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import Garments from './Garments';
 import { rodHang, shelfClear } from './clearance';
 import ShelfContents from './ShelfContents';
+import { DRAG_PIXELS } from './constants';
 
 // Every length a part can store. Parts are stored in 1/32 inch and drawn in inches.
 const LENGTHS = ["x", "x0", "x1", "y", "y0", "h", "z", "d"];
@@ -35,14 +36,14 @@ function Kick({ part, material }) {
     return <Board size={[x1 - x0, h, T]} position={[(x0 + x1) / 2, h / 2, z + T / 2]} material={material} />;
 }
 
-function Rod({ part, parts, materials }) {
+function Rod({ part, parts, materials, selected }) {
     const { x0, x1, y, z } = part;
     return (
         <>
         <mesh
             position={[(x0 + x1) / 2, y, z]}
             rotation={[0, 0, Math.PI / 2]}
-            material={materials.metal}
+            material={selected ? materials.highlight : materials.metal}
             castShadow
             receiveShadow
         >
@@ -65,13 +66,31 @@ function Shelf({ part, parts, H, material, materials }) {
 
 const PART_COMPONENTS = { panel: Panel, shelf: Shelf, divider: Divider, kick: Kick, rod: Rod, drawer: Drawer };
 
-export default function Parts({ parts, materials, H }) {
-    const board = materials.birch;
+export default function Parts({ parts, materials, H, selectedId, onSelect }) {
     const inches = useMemo(() => parts.map(inInches), [parts]);
 
     return inches.map((x) => {
         const Part = PART_COMPONENTS[x.type];
         if (!Part) return null;
-        return <Part key={x.id} part={x} parts={inches} material={board} materials={materials} H={H} />;
+        const selected = x.id === selectedId;
+
+        function handleClick(event) {
+            event.stopPropagation();                  // the nearest part only
+            if (event.delta > DRAG_PIXELS) return;    // that was an orbit, not a click
+            onSelect({ kind: "part", id: x.id });
+        }
+
+        return (
+            <group key={x.id} onClick={handleClick}>
+                <Part
+                    part={x}
+                    parts={inches}
+                    material={selected ? materials.highlight : materials.birch}
+                    materials={materials}
+                    selected={selected}
+                    H={H}
+                />
+            </group>
+        );
     });
 }

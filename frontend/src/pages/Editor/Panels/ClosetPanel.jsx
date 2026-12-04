@@ -13,7 +13,7 @@ const BALANCED_REASONS = {
     "too-shallow": `This space is too shallow for the Balanced layout. Hanging clothes need ${BALANCED_DEFAULTS.minDepth} in.`,
 };
 
-export default function ClosetPanel({ design, onChange, updateIn }) {
+export default function ClosetPanel({ design, onChange, updateIn, dispatch }) {
     const [layout, setLayout] = useState("balanced");
     const [drawers, setDrawers] = useState(true);
     const [finish, setFinish] = useState("birch");
@@ -72,7 +72,7 @@ export default function ClosetPanel({ design, onChange, updateIn }) {
             <Button onClick={applyBalanced} disabled={busy}>Use Balanced Layout</Button>
             {reason && <Text small role="alert">{BALANCED_REASONS[reason]}</Text>}
             <div className="flex">
-                <Button variant="secondary" className="w-1/2 mx-1">Flip</Button>
+                <Button variant="secondary" className="w-1/2 mx-1" onClick={() => dispatch({type: "flip"})}>Flip</Button>
                 <Button variant="secondary" className="w-1/2 mx-1">Start over</Button>
             </div>
             <Text muted small>

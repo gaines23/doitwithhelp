@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button, Input, SectionLabel, Stack, Text } from '../../ui/ui';
-import { toInches, toUnits } from '../../engine';
 import { SPACES } from '../../spaces';
 import ClosetPanel from './Panels/ClosetPanel';
+import InchesInput from './InchesInput';
+import RedoRounded from '@mui/icons-material/RedoRounded';
+import UndoRounded from '@mui/icons-material/UndoRounded';
 
 const SAVE_MESSAGES = {
     saving: "Saving…",
@@ -12,15 +14,24 @@ const SAVE_MESSAGES = {
     conflict: "This design changed in another tab. Reload to see the latest",
 };
 
-// The editor panel. EditorLayout owns the design and passes it in, with:
-//   onChange(event)              sets a top-level field from an input's name and value
-//   updateIn(section, key, value) sets one key inside a JSON section such as zone
-export default function Editor({ design, saveStatus, onChange, updateIn }) {
+export default function Editor({ design, saveStatus, onChange, updateIn, dispatch, canUndo, canRedo }) {
     const space = SPACES[design.space] ?? {};
-    
+    // Closes the undo step a size field opened, when the field loses focus.
+    const commit = () => dispatch({ type: "commit" });
+
     return (
         <section aria-label="Editor panel" className="max-w-sm mx-auto p-6 bg-page rounded-md">
-            <SectionLabel className="font-bold h-8">Design Details</SectionLabel>
+            <div className="flex">
+                <SectionLabel className="font-bold my-auto h-max">Design Details</SectionLabel>
+                <div className="w-max ml-auto">
+                    <Button variant="secondary" size="small" aria-label="Undo" disabled={!canUndo} onClick={() => dispatch({ type: "undo" })}>
+                        <UndoRounded fontSize="small" />
+                    </Button>
+                    <Button variant="secondary" size="small" aria-label="Redo" disabled={!canRedo} onClick={() => dispatch({ type: "redo" })}>
+                        <RedoRounded fontSize="small" />
+                    </Button>
+                </div>
+            </div>
             <Text small muted role="status">{SAVE_MESSAGES[saveStatus] ?? ""}</Text>
             
             <Stack className="h-max my-auto">
@@ -43,13 +54,13 @@ export default function Editor({ design, saveStatus, onChange, updateIn }) {
                     slotProps={{ input: { maxLength: 256, className: "px-0" } }}
                 />
             </Stack>
-            
+
             <Stack className="my-8">
                 <SectionLabel className="font-bold h-auto">Space Size, in inches</SectionLabel>
                 <div className="flex flex-row">
-                    <InchesInput dimension={design.zone.width} onChange={(width) => updateIn("zone", "width", width)} label="Width" className="mr-1" />
-                    <InchesInput dimension={design.zone.height} onChange={(height) => updateIn("zone", "height", height)} label="Height" className="mx-1" />
-                    <InchesInput dimension={design.zone.depth} onChange={(depth) => updateIn("zone", "depth", depth)} label="Depth" className="ml-1" />
+                    <InchesInput dimension={design.zone.width} onChange={(width) => updateIn("zone", "width", width, "zone.width")} onCommit={commit} label="Width" className="mr-1" />
+                    <InchesInput dimension={design.zone.height} onChange={(height) => updateIn("zone", "height", height, "zone.height")} onCommit={commit} label="Height" className="mx-1" />
+                    <InchesInput dimension={design.zone.depth} onChange={(depth) => updateIn("zone", "depth", depth, "zone.depth")} onCommit={commit} label="Depth" className="ml-1" />
                 </div>
 
                 <div className="flex flex-row">
@@ -62,7 +73,9 @@ export default function Editor({ design, saveStatus, onChange, updateIn }) {
                     Width is wall to wall, height is floor to ceiling, depth is back wall to the door opening. Fractions work, to the nearest 1/32.
                 </Text>
 
-                {space.label === "Closet" && <ClosetPanel design={design} onChange={onChange} updateIn={updateIn} />}
+                {space.label === "Closet" && 
+                    <ClosetPanel design={design} onChange={onChange} updateIn={updateIn} dispatch={dispatch}/>
+                }
             </Stack>
         </section>
     )
@@ -106,106 +119,4 @@ function NameInput({ value, onChange, ...rest }) {
     }
 
     return <Input value={text} onChange={handleChange} onFocus={() => setBefore(value)} error={error} {...rest} />;
-}
-
-// How long typing has to stop before a size field says its text isn't a length. Until then a
-// fraction typed a key at a time ("72 1" on the way to "72 1/2") doesn't flash an error,
-// which on a phone moves the panel down and back up.
-const SIZE_ERROR_DELAY_MS = 1000;
-
-// Edits one zone dimension ({ value, source }, value in 1/32") as inches.
-// Keeps its own text so partial input like "72." isn't overwritten while typing, and shows
-// the stored value again when it changes from outside the field (an undo, a measured value).
-// A text input, not type="number": Chrome's number input drops the space and slash in
-// "72 1/2" (making it 7212), and reports text it can't read, like "7e", as empty.
-function InchesInput({ dimension, onChange, ...rest }) {
-    const value = dimension?.value ?? null;
-    const [text, setText] = useState(inchesText(value));
-    // Whether the field says its text isn't a length: from when typing stops or the field
-    // loses focus, until the text is a length again.
-    const [showError, setShowError] = useState(false);
-    const [shownValue, setShownValue] = useState(value);
-    // The size from before this edit ({ value, source }), which a typo goes back to.
-    const [before, setBefore] = useState(dimension);
-
-    // Set while rendering, the way React suggests for state that follows a prop. Typing here
-    // changes the value too, but then the text already means that value, so it stays as typed.
-    if (value !== shownValue) {
-        setShownValue(value);
-        if (parseInches(text) !== value) {
-            setText(inchesText(value));
-            setShowError(false);
-            setBefore(dimension);
-        }
-    }
-
-    const typedUnits = parseInches(text);
-    const notALength = typedUnits !== null && !isLength(typedUnits);
-
-    // text is here so each key starts the wait again: the error shows once typing stops.
-    useEffect(() => {
-        if (!notALength || showError) return;
-        const timer = setTimeout(() => setShowError(true), SIZE_ERROR_DELAY_MS);
-        return () => clearTimeout(timer);
-    }, [text, notALength, showError]);
-
-    function handleChange(e) {
-        const raw = e.target.value;
-        setText(raw);
-        const units = parseInches(raw);
-        if (units === null) {
-            setShowError(false);
-            onChange({ value: null, source: null });
-        } else if (isLength(units)) {
-            setShowError(false);
-            onChange({ value: units, source: "entered" });
-        } else {
-            // Each valid keystroke is stored, so "7e" has already stored the 7. Keep the size
-            // from before this edit until this one is fixed.
-            const last = before?.value ?? null;
-            if (value !== last) {
-                setShownValue(last);
-                onChange(before ?? { value: null, source: null });
-            }
-        }
-    }
-
-    return (
-        <Input
-            value={text}
-            onChange={handleChange}
-            onFocus={() => setBefore(dimension)}
-            onBlur={() => setShowError(notALength)}
-            // Short enough for one line under a size field from 360px wide up.
-            error={showError && notALength ? "Enter a length" : ""}
-            {...rest}
-        />
-    );
-}
-
-// Whether a size from parseInches can be stored: a whole number of 1/32" over 0.
-function isLength(units) {
-    return Number.isInteger(units) && units > 0;
-}
-
-// Typed inches to stored units (1/32"), to the nearest 1/32: "72", "72.5", or a fraction
-// the way a tape measure reads, "72 1/2", "72-1/2" or "1/2". Returns null for an empty
-// field and NaN for text that isn't a length.
-function parseInches(text) {
-    const s = text.trim();
-    if (s === "") return null;
-    const fraction = s.match(/^(?:(\d+)[\s-]+)?(\d+)\/(\d+)$/);
-    if (fraction) {
-        const [, whole = "0", top, bottom] = fraction;
-        // A tape's fractions are under an inch. This also keeps "72 15/1", typed on the way
-        // to "72 15/16", from being stored as 87 inches.
-        if (Number(top) >= Number(bottom)) return NaN;
-        return toUnits(Number(whole) + Number(top) / Number(bottom));
-    }
-    return /^(\d+\.?\d*|\.\d+)$/.test(s) ? toUnits(Number(s)) : NaN;
-}
-
-// The text a stored length shows as: inches, or "" when there is no length yet.
-function inchesText(units) {
-    return units != null ? String(toInches(units)) : "";
 }

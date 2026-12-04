@@ -24,7 +24,7 @@ function designOfSize([width, height, depth]) {
 function renderEditor(design, saveStatus = 'idle') {
   const panel = (d) => (
     <ThemeProvider theme={theme}>
-      <Editor design={d} saveStatus={saveStatus} onChange={() => {}} updateIn={() => {}} />
+      <Editor design={d} saveStatus={saveStatus} onChange={() => {}} updateIn={() => {}} dispatch={() => {}} />
     </ThemeProvider>
   )
   const view = render(panel(design))
@@ -37,7 +37,7 @@ function renderWithSpies(design) {
   const updateIn = vi.fn()
   render(
     <ThemeProvider theme={theme}>
-      <Editor design={design} saveStatus="idle" onChange={onChange} updateIn={updateIn} />
+      <Editor design={design} saveStatus="idle" onChange={onChange} updateIn={updateIn} dispatch={() => {}} />
     </ThemeProvider>,
   )
   return { onChange, updateIn }
@@ -56,7 +56,7 @@ function EditorWithState({ initial, onUpdate = () => {} }) {
     onUpdate(section, key, value)
     setDesign((prev) => ({ ...prev, [section]: { ...prev[section], [key]: value } }))
   }
-  return <Editor design={design} saveStatus="idle" onChange={onChange} updateIn={updateIn} />
+  return <Editor design={design} saveStatus="idle" onChange={onChange} updateIn={updateIn} dispatch={() => {}} />
 }
 
 function renderWithState(design) {
@@ -116,9 +116,10 @@ describe('Editor', () => {
     fireEvent.change(screen.getByLabelText('Depth'), { target: { value: '23.99' } })
 
     expect(updateIn.mock.calls).toEqual([
-      ['zone', 'width', { value: 2320, source: 'entered' }],
-      ['zone', 'height', { value: 3064, source: 'entered' }],
-      ['zone', 'depth', { value: 768, source: 'entered' }],
+      // The last value names the undo step, so the keys typed into one field are one undo.
+      ['zone', 'width', { value: 2320, source: 'entered' }, 'zone.width'],
+      ['zone', 'height', { value: 3064, source: 'entered' }, 'zone.height'],
+      ['zone', 'depth', { value: 768, source: 'entered' }, 'zone.depth'],
     ])
   })
 

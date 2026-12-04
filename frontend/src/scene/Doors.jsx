@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { MathUtils, Shape } from 'three';
+import { DRAG_PIXELS } from './constants';
 
 const PANEL_T = 1.2;      // sliding panel thickness
 const TOP_GAP = 1.5;      // a panel is this much shorter than the opening
@@ -13,7 +14,7 @@ const BADGE_LIFT = 0.06;  // how far the badge sits off the door's face, so the 
 const LEAF_T = 1.1;       // bifold leaf thickness
 const LEAF_GAP = 0.1;     // gap between neighbouring leaves
 const FOLD = 1.42;        // how far a leaf swings when fully open, in radians (about 81 degrees)
-const DRAG_PIXELS = 6;  
+  
 // The outline of an arrow pointing right, drawn flat. It is drawn 6 in long, to fit a badge
 // of radius 4.5, and ARROW_SCALE shrinks or grows it to fit whatever BADGE_R is.
 const ARROW_SCALE = BADGE_R / 4.5;

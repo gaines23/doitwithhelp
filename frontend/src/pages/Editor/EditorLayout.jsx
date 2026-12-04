@@ -5,8 +5,11 @@ import { Spinner } from '../../ui/ui';
 import NotFound from '../NotFound';
 import { useAutosave, whenSaved } from './autosave';
 import Editor from './Editor';
+import SelectedPart from './Panels/SelectedPart';
 import Scene from '../../scene/Scene';
 import { designReducer, initialState } from './designReducer';
+import { sections } from '../../engine';
+import { BOARD_T } from './edits';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
 // editor panel and the design view, so both always read the same design.
@@ -62,7 +65,7 @@ export default function EditorLayout() {
     }
 
     // update nested JSON values
-    function updateIn(section, key, value) {
+    function updateIn(section, key, value, group) {
         dispatch({type: "setIn", section, key, value, group});
     }
 
@@ -74,6 +77,16 @@ export default function EditorLayout() {
     const { width, height, depth } = design.zone;
     const hasSize = Boolean(width?.value && height?.value && depth?.value);
 
+    const { selection } = state;
+    const part = selection?.kind === "part" ? design.parts.find((p) => p.id === selection.id) : null;
+    // A selected part that no longer exists (after an undo, say) shows the editor panel.
+    const showSelected = selection?.kind === "section" || Boolean(part);
+
+    const bays = sections(design.parts, width?.value, BOARD_T);
+    const section = selection?.kind === "section" ? selection
+        : part && "x0" in part ? bays.find((s) => part.x0 >= s.x0 && part.x1 <= s.x1)
+        : null;
+
     return (
         // Fills the viewport minus Layout's p-4 (1rem top and bottom), and under md also minus
         // Layout's 3.5rem top bar, so the design view has a fixed height for the 3D canvas and
@@ -83,18 +96,26 @@ export default function EditorLayout() {
             {/* Design view: the 3D scene mounts here and reads the same design. */}
             <section aria-label="Design view" className="flex-1 min-w-0 min-h-0">
                 {hasSize
-                    ? <Scene zone={design.zone} parts={design.parts} doors={design.doors} />
+                    ? <Scene zone={design.zone} parts={design.parts} doors={design.doors} selection={state.selection} onSelect={(selection) => dispatch({type: "select", selection })}/>
                     : <p className="p-6">Enter width, height, and depth to see the design</p>
                 }
             </section>
 
             <div className="w-full max-h-[48dvh] shrink-0 overflow-y-auto lg:max-w-sm lg:max-h-none">
-                <Editor
-                    design={design}
-                    saveStatus={saveStatus}
-                    onChange={handleChange}
-                    updateIn={updateIn}
-                />
+                {showSelected && <SelectedPart part={part} selection={selection} dispatch={dispatch} section={section} />}
+                {/* Hidden, not unmounted, while a part is selected: the layout picker, the Drawers
+                    checkbox and the finish live in ClosetPanel's state and would reset. */}
+                <div hidden={showSelected}>
+                    <Editor
+                        design={design}
+                        saveStatus={saveStatus}
+                        onChange={handleChange}
+                        updateIn={updateIn}
+                        dispatch={dispatch}
+                        canUndo={state.past.length > 0}
+                        canRedo={state.future.length > 0}
+                    />
+                </div>
             </div>
         </div>
     )

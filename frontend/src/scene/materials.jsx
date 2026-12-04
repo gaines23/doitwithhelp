@@ -19,6 +19,7 @@ export function createMaterials() {
             .map((color) => new MeshStandardMaterial({ color, roughness: 1 })),
         bin: new MeshStandardMaterial({ color: "#e9e4db", roughness: 0.95}),
         door: new MeshStandardMaterial({ map: louverTexture, roughness: 0.6 }),
+        highlight: new MeshStandardMaterial({ color: "#77b0a3", roughness: 0.5, emissive: "#5c9387", emissiveIntensity: 0.6 }),
     };
 
     return {
