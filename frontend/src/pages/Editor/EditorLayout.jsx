@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { useOutletContext, useParams } from 'react-router'
 import * as api from '../../api'
 import { Spinner } from '../../ui/ui';
@@ -6,16 +6,18 @@ import NotFound from '../NotFound';
 import { useAutosave, whenSaved } from './autosave';
 import Editor from './Editor';
 import Scene from '../../scene/Scene';
+import { designReducer, initialState } from './designReducer';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
 // editor panel and the design view, so both always read the same design.
 export default function EditorLayout() {
     const { id } = useParams();
-    const [design, setDesign] = useState(null);
     const [error, setError] = useState("");
     const [notFound, setNotFound] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const { setDesigns, addNotice } = useOutletContext();
+    const [state, dispatch] = useReducer(designReducer, initialState);
+    const { design } = state;
 
     // Keep Layout's list in step with the server: swap in the saved copy and move it to
     // the top, matching the list endpoint's newest-first (-updated_on) order.
@@ -38,7 +40,7 @@ export default function EditorLayout() {
         whenSaved(id)
             .then(() => api.getDesign(id, controller.signal))
             .then((list) => {
-                setDesign(list || null);
+                dispatch({type: "loaded", design: list || null});
                 setIsLoading(false);
             })
             .catch((err) => {
@@ -56,12 +58,12 @@ export default function EditorLayout() {
     // update singular values
     function handleChange(e) {
         const { name, value } = e.target;
-        setDesign((prev) => ({ ...prev, [name]: value }));
+        dispatch({type: "set", name, value});
     }
 
     // update nested JSON values
     function updateIn(section, key, value) {
-        setDesign((prev) => ({ ...prev, [section]: { ...prev[section], [key]: value } }));
+        dispatch({type: "setIn", section, key, value, group});
     }
 
     // Inside Layout's <main>, so NotFound renders as a div: a page has one main landmark.
