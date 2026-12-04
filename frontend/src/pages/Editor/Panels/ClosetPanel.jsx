@@ -20,6 +20,17 @@ export default function ClosetPanel({ design, onChange, updateIn }) {
     const [busy, setBusy] = useState(false);
     const [reason, setReason] = useState(null);
 
+    // Says so as soon as the size is too small for the layout, without waiting for the button.
+    // The zone is a new object after every size edit, so this runs once per edit.
+    useEffect(() => {
+        let current = true;
+        balanced(design.zone).then((result) => {
+            // A size that is still being filled in is not a problem until the button is pressed.
+            if (current) setReason(result.reason === "zone-incomplete" ? null : result.reason);
+        });
+        return () => { current = false; };
+    }, [design.zone]);
+
     // Replaces the design's parts with the Balanced layout for its current size.
     async function applyBalanced() {
         setBusy(true);

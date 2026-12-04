@@ -279,4 +279,13 @@ describe('Editor', () => {
     expect(await screen.findByText(/too narrow for the Balanced layout/)).toBeTruthy()
     expect(onChange).not.toHaveBeenCalled()
   })
+
+  it('says the space is too small for the Balanced layout as soon as the size is, before the button is pressed', async () => {
+    const { rerenderWith } = renderEditor(designOfSize([30, 96, 24]))
+    expect(await screen.findByText(/too narrow for the Balanced layout/)).toBeTruthy()
+
+    // The message goes once the size is big enough again.
+    rerenderWith(designOfSize([72, 96, 24]))
+    await vi.waitFor(() => expect(screen.queryByText(/too narrow for the Balanced layout/)).toBeNull())
+  })
 })

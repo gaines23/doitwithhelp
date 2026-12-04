@@ -69,21 +69,23 @@ export default function Scene({zone, parts, doors}) {
                 <div className="flex-2">
                     <Segmented label="Walls" size="small" className="bg-page" value={walls} onChange={setWalls} options={WALL_VIEWS} />
                 </div>
-                <div className="flex-1 w-max ml-auto">
-                    {hasDoors && (
-                        <Button variant="secondary" size="small" startIcon={<DoorSlidingOutlined />} onClick={toggleDoors}>
-                            {doorsOpen ? "Close doors" : "Open doors"}
+                <div className="flex-1">
+                    <div className="w-max ml-auto">
+                        {hasDoors && (
+                            <Button variant="secondary" size="small" startIcon={<DoorSlidingOutlined />} onClick={toggleDoors}>
+                                {doorsOpen ? "Close doors" : "Open doors"}
+                            </Button>
+                        )}
+                        <Button
+                            variant="secondary"
+                            size="small"
+                            startIcon={sway ? <PauseRounded /> : <PlayArrowRounded />}
+                            aria-pressed={sway}
+                            onClick={toggleSway}
+                        >
+                            motion
                         </Button>
-                    )}
-                    <Button
-                        variant="secondary"
-                        size="small"
-                        startIcon={sway ? <PauseRounded /> : <PlayArrowRounded />}
-                        aria-pressed={sway}
-                        onClick={toggleSway}
-                    >
-                       motion
-                    </Button>
+                    </div>
                 </div>
             </div>
 
