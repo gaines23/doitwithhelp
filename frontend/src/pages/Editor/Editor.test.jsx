@@ -17,6 +17,7 @@ function designOfSize([width, height, depth]) {
     description: '',
     space: 'closet',
     zone: { width: inches(width), height: inches(height), depth: inches(depth) },
+    parts: [],
   }
 }
 
