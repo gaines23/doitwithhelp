@@ -15,6 +15,7 @@ import DoorSlidingOutlined from '@mui/icons-material/DoorSlidingOutlined';
 import PauseRounded from '@mui/icons-material/PauseRounded';
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
 import { T } from './constants';
+import Handles from './Handles.jsx';
 
 const SWAY_KEY = "diwh-scene-motion";   // where the Pause motion choice is remembered
 
@@ -38,7 +39,7 @@ function rememberSway(on) {
     }
 }
 
-export default function Scene({zone, parts, doors, selection, onSelect}) {
+export default function Scene({zone, parts, doors, selection, onSelect, dispatch}) {
     const W = toInches(zone.width.value);
     const H = toInches(zone.height.value);
     const D = toInches(zone.depth.value);
@@ -76,7 +77,11 @@ export default function Scene({zone, parts, doors, selection, onSelect}) {
         const hit = inside && bays.find((s) => u >= s.x0 && u <= s.x1);
         onSelect(hit ? { kind: "section", x0: hit.x0, x1: hit.x1 } : null);
     }
-    
+
+    // The selected shelf or rod gets a drag handle. held is true while it is being dragged,
+    // so the camera's idle motion waits.
+    const [held, setHeld] = useState(false);
+
     return (
         <div className="flex h-full flex-col">
             <div className="flex items-center gap-2 p-2">
@@ -127,6 +132,8 @@ export default function Scene({zone, parts, doors, selection, onSelect}) {
                             selectedId={selection?.kind === "part" ? selection.id : null}
                             onSelect={onSelect}
                         />
+                        <Handles parts={parts} selection={selection} H={H} dispatch={dispatch} onHold={setHeld} />
+
                         {selection?.kind === "section" && (
                             <mesh position={[toInches(selection.x0 + selection.x1) / 2, H / 2, 0.05]}>
                                 <planeGeometry args={[toInches(selection.x1 - selection.x0), H]} />
@@ -146,7 +153,7 @@ export default function Scene({zone, parts, doors, selection, onSelect}) {
                         }
                     </group>
 
-                    <CameraRig W={W} H={H} D={D} sway={sway} />
+                    <CameraRig W={W} H={H} D={D} sway={sway} held={held} />
 
                 </Canvas>
             </div>

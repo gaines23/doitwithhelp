@@ -96,13 +96,29 @@ export default function EditorLayout() {
             {/* Design view: the 3D scene mounts here and reads the same design. */}
             <section aria-label="Design view" className="flex-1 min-w-0 min-h-0">
                 {hasSize
-                    ? <Scene zone={design.zone} parts={design.parts} doors={design.doors} selection={state.selection} onSelect={(selection) => dispatch({type: "select", selection })}/>
+                    ? <Scene 
+                        zone={design.zone}
+                        parts={design.parts}
+                        doors={design.doors}
+                        selection={state.selection}
+                        onSelect={(selection) => dispatch({type: "select", selection })}
+                        dispatch={dispatch}
+                    />
                     : <p className="p-6">Enter width, height, and depth to see the design</p>
                 }
             </section>
 
             <div className="w-full max-h-[48dvh] shrink-0 overflow-y-auto lg:max-w-sm lg:max-h-none">
-                {showSelected && <SelectedPart part={part} selection={selection} dispatch={dispatch} section={section} />}
+                {showSelected && (
+                    <SelectedPart
+                        part={part}
+                        selection={selection}
+                        dispatch={dispatch}
+                        section={section}
+                        canUndo={state.past.length > 0}
+                        canRedo={state.future.length > 0}
+                    />
+                )}
                 {/* Hidden, not unmounted, while a part is selected: the layout picker, the Drawers
                     checkbox and the finish live in ClosetPanel's state and would reset. */}
                 <div hidden={showSelected}>

@@ -14,7 +14,7 @@ const EASE = 5;            // how quickly the view glides back into the idle mot
 const LEVEL = Math.PI / 2;           // OrbitControls measures tilt down from straight up
 const spherical = new Spherical();   // scratch object, reused every frame
 
-export default function CameraRig({ W, H, D, sway }) {
+export default function CameraRig({ W, H, D, sway, held }) {
     const controls = useRef();
     const busy = useRef(false);              // true while a drag or pinch is going on
     const lastTouch = useRef(-Infinity);     // when the user last let go
@@ -50,6 +50,12 @@ export default function CameraRig({ W, H, D, sway }) {
         state.camera.position.setFromSpherical(spherical).add(c.target);
         c.update();
     });
+
+    // A drag on a part's handle counts as touching the view: the idle motion waits, then resumes.
+    useEffect(() => {
+        if (held) { busy.current = true; return; }
+        if (busy.current) { busy.current = false; lastTouch.current = performance.now(); }
+    }, [held]);
 
     return (
         <OrbitControls

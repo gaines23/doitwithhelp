@@ -1,5 +1,5 @@
 const DOC_KEYS = ["zone", "parts", "doors", "finish"];
-import { addShelf, flip, moveY, removePart } from "./edits";
+import { addDrawer, addRod, addShelf, duplicate, flip, movePanel, moveY, removePart, split } from "./edits";
 
 export const initialState = {design: null, past: [], future: [], group: null, selection: null};
 
@@ -79,11 +79,40 @@ export function designReducer(state, action) {
             // Nothing is selected afterwards, so the panel goes back to the design.
             return { ...edit(state, { ...state.design, parts }), selection: null };
         }
-        case "addShelf": {
+        case "addShelf":
+        case "addRod":
+        case "addDrawer": {
             const height = state.design.zone.height?.value;
             if (!height) return state;
-            const { parts, id } = addShelf(state.design.parts, action.section, height);
+            const add = { addShelf, addRod, addDrawer }[action.type];
+            const { parts, id } = add(state.design.parts, action.section, height);
+            if (parts === state.design.parts) return state;   // the drawer did not fit
             return { ...edit(state, { ...state.design, parts }), selection: { kind: "part", id } };
+        }
+        case "duplicate": {
+            const height = state.design.zone.height?.value;
+            if (!height) return state;
+            const { parts, id } = duplicate(state.design.parts, action.id, height);
+            if (parts === state.design.parts) return state;
+            return { ...edit(state, { ...state.design, parts }), selection: { kind: "part", id } };
+        }
+        case "movePanel": {
+            const width = state.design.zone.width?.value;
+            if (!width) return state;
+            const s = state.selection;
+            const isSection = s?.kind === "section";
+            const list = isSection ? [...state.design.parts, s] : state.design.parts;
+            const moved = movePanel(list, action.id, action.x, width);
+            if (moved === list) return state;
+            const parts = isSection ? moved.slice(0, -1) : moved;
+            const selection = isSection ? moved.at(-1) : s;
+            return { ...edit(state, { ...state.design, parts }, action.group), selection };
+        }
+        case "split": {
+            const height = state.design.zone.height?.value;
+            if (!height) return state;
+            const parts = split(state.design.parts, action.id, action.way, height);
+            return edit(state, { ...state.design, parts });
         }
         default:
             return state;

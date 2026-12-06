@@ -1,0 +1,74 @@
+{
+  "about": "Sections: the open spaces between panels, left to right. Each case is the parts, the zone width and the board thickness in, and the sections the engine must return. Lengths are integers in 1/32 inch. Only panels matter; other parts are there to show they are ignored.",
+  "cases": [
+    {
+      "name": "no panels: one section, wall to wall",
+      "parts": [
+        { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins" }
+      ],
+      "width": 2304,
+      "boardT": 24,
+      "sections": [{ "x0": 0, "x1": 2304 }]
+    },
+    {
+      "name": "the Balanced tower at 72 in: three sections",
+      "parts": [
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+        { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+        { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed" }
+      ],
+      "width": 2304,
+      "boardT": 24,
+      "sections": [
+        { "x0": 0, "x1": 960 },
+        { "x0": 984, "x1": 1544 },
+        { "x0": 1568, "x1": 2304 }
+      ]
+    },
+    {
+      "name": "panels stored out of order are read left to right",
+      "parts": [
+        { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 }
+      ],
+      "width": 2304,
+      "boardT": 24,
+      "sections": [
+        { "x0": 0, "x1": 960 },
+        { "x0": 984, "x1": 1544 },
+        { "x0": 1568, "x1": 2304 }
+      ]
+    },
+    {
+      "name": "a panel against the left wall leaves no zero-width section",
+      "parts": [
+        { "id": "panel-1", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448 }
+      ],
+      "width": 2304,
+      "boardT": 24,
+      "sections": [{ "x0": 24, "x1": 2304 }]
+    },
+    {
+      "name": "a panel against the right wall leaves no section after it",
+      "parts": [
+        { "id": "panel-1", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448 }
+      ],
+      "width": 2304,
+      "boardT": 24,
+      "sections": [{ "x0": 0, "x1": 2280 }]
+    },
+    {
+      "name": "two panels that overlap leave no section between them",
+      "parts": [
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+        { "id": "panel-2", "type": "panel", "x": 970, "h": 2664, "z": 0, "d": 448 }
+      ],
+      "width": 2304,
+      "boardT": 24,
+      "sections": [
+        { "x0": 0, "x1": 960 },
+        { "x0": 994, "x1": 2304 }
+      ]
+    }
+  ]
+}

@@ -2,13 +2,14 @@ import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
 import { Button, SectionLabel, Segmented, Stack, Text } from '../../../ui/ui';
 import { CONTENTS, PART_FIELDS, PART_LABELS } from '../../../ui/options';
 import { toInches, toUnits } from '../../../engine';
-import { REMOVABLE } from '../edits';
+import { canSplit, COPYABLE, REMOVABLE } from '../edits';
 import InchesInput from '../InchesInput';
+import UndoRedo from '../UndoRedo';
 
 // The panel for the selected part or section. It takes the editor panel's place while
 // something is selected. EditorLayout looks the part up and passes it in; for a selected
 // section, part is null and selection holds the section's edges.
-export default function SelectedPart({ part, selection, dispatch, section }) {
+export default function SelectedPart({ part, selection, dispatch, section, canUndo, canRedo }) {
     const span = part ?? selection;   // a section has x0 and x1 too
     const wide = "x0" in span ? `${toInches(span.x1 - span.x0)} in wide. ` : "";
     const contents = part && CONTENTS[part.type];
@@ -18,15 +19,17 @@ export default function SelectedPart({ part, selection, dispatch, section }) {
     return (
         <section aria-label="Selected part" className="max-w-sm mx-auto p-6 bg-page rounded-md">
             <Stack gap="xl">
-                <Button
-                    variant="text"
-                    size="small"
-                    className="self-start"
-                    startIcon={<ChevronLeftRounded />}
-                    onClick={() => dispatch({ type: "select", selection: null })}
-                >
-                    Design settings
-                </Button>
+                <div className="flex items-center">
+                    <Button
+                        variant="text"
+                        size="small"
+                        startIcon={<ChevronLeftRounded />}
+                        onClick={() => dispatch({ type: "select", selection: null })}
+                    >
+                        Design settings
+                    </Button>
+                    <UndoRedo canUndo={canUndo} canRedo={canRedo} dispatch={dispatch} />
+                </div>
 
                 <Stack gap="xs">
                     <SectionLabel as="h2" className="font-bold h-auto">Selected part</SectionLabel>
@@ -86,14 +89,32 @@ export default function SelectedPart({ part, selection, dispatch, section }) {
                         <Text small as="h3" className="font-medium">Add to this section</Text>
                         <div className="grid grid-cols-3 gap-2">
                             <Button variant="secondary" onClick={() => dispatch({ type: "addShelf", section })}>+ shelf</Button>
+                            <Button variant="secondary" onClick={() => dispatch({ type: "addRod", section })}>+ rod</Button>
+                            <Button variant="secondary" onClick={() => dispatch({ type: "addDrawer", section })}>+ drawer</Button>
                         </div>
                     </Stack>
                 )}
 
                 {part && REMOVABLE.includes(part.type) && (
-                    <Button variant="secondary" color="error" onClick={() => dispatch({ type: "removePart", id: part.id })}>
-                        Remove {PART_LABELS[part.type].toLowerCase()}
-                    </Button>
+                    <Stack gap="sm">
+                        <Text small as="h3" className="font-medium">This {PART_LABELS[part.type].toLowerCase()}</Text>
+                        {section && COPYABLE.includes(part.type) && (
+                            <Button variant="secondary" onClick={() => dispatch({ type: "duplicate", id: part.id })}>Duplicate</Button>
+                        )}
+                        {(part.type === "shelf" || part.type === "drawer") && (
+                            <Button variant="secondary" disabled={!canSplit(part, "side")} onClick={() => dispatch({ type: "split", id: part.id, way: "side" })}>
+                                Split side by side
+                            </Button>
+                        )}
+                        {part.type === "drawer" && (
+                            <Button variant="secondary" disabled={!canSplit(part, "stack")} onClick={() => dispatch({ type: "split", id: part.id, way: "stack" })}>
+                                Split top and bottom
+                            </Button>
+                        )}
+                        <Button variant="secondary" color="error" onClick={() => dispatch({ type: "removePart", id: part.id })}>
+                            Remove {PART_LABELS[part.type].toLowerCase()}
+                        </Button>
+                    </Stack>
                 )}
             </Stack>
         </section>

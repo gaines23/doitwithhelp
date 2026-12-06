@@ -3,8 +3,7 @@ import { Button, Input, SectionLabel, Stack, Text } from '../../ui/ui';
 import { SPACES } from '../../spaces';
 import ClosetPanel from './Panels/ClosetPanel';
 import InchesInput from './InchesInput';
-import RedoRounded from '@mui/icons-material/RedoRounded';
-import UndoRounded from '@mui/icons-material/UndoRounded';
+import UndoRedo from './UndoRedo';
 
 const SAVE_MESSAGES = {
     saving: "Saving…",
@@ -23,14 +22,7 @@ export default function Editor({ design, saveStatus, onChange, updateIn, dispatc
         <section aria-label="Editor panel" className="max-w-sm mx-auto p-6 bg-page rounded-md">
             <div className="flex">
                 <SectionLabel className="font-bold my-auto h-max">Design Details</SectionLabel>
-                <div className="w-max ml-auto">
-                    <Button variant="secondary" size="small" aria-label="Undo" disabled={!canUndo} onClick={() => dispatch({ type: "undo" })}>
-                        <UndoRounded fontSize="small" />
-                    </Button>
-                    <Button variant="secondary" size="small" aria-label="Redo" disabled={!canRedo} onClick={() => dispatch({ type: "redo" })}>
-                        <RedoRounded fontSize="small" />
-                    </Button>
-                </div>
+                <UndoRedo canUndo={canUndo} canRedo={canRedo} dispatch={dispatch} />
             </div>
             <Text small muted role="status">{SAVE_MESSAGES[saveStatus] ?? ""}</Text>
             
