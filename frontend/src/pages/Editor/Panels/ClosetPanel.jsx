@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { Button, Checkbox, Dropdown, SectionLabel, Segmented, Stack, Text } from '../../../ui/ui'
 import { SPACES } from '../../../spaces'
 import { DOOR_OPTIONS, FINISHES } from '../../../ui/options';
-import { BALANCED_DEFAULTS, balanced, hanging } from '../../../engine';
+import { BALANCED_DEFAULTS, balanced, hanging, shelving } from '../../../engine';
 
-const LAYOUTS = {balanced, hanging};
-const NARROWEST = {balanced: 34, hanging: 17};
+const LAYOUTS = {balanced, hanging, shelving};
+const NARROWEST = {balanced: 34, hanging: 17, shelving: 29};
 
 // What to say when a layout does not fit, for each reason its template gives.
 function whyNot(reason, layout, label) {
