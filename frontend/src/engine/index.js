@@ -2,3 +2,4 @@
 export * from './schema.js'
 export * from './solve/balanced.js'
 export * from './geometry/sections.jsx'
+export * from './solve/hanging.jsx'

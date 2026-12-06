@@ -2,16 +2,20 @@ import { useEffect, useState } from 'react'
 import { Button, Checkbox, Dropdown, SectionLabel, Segmented, Stack, Text } from '../../../ui/ui'
 import { SPACES } from '../../../spaces'
 import { DOOR_OPTIONS, FINISHES } from '../../../ui/options';
-import { BALANCED_DEFAULTS, balanced } from '../../../engine';
+import { BALANCED_DEFAULTS, balanced, hanging } from '../../../engine';
 
-// What to say when the Balanced layout does not fit, for each reason the template gives.
-// The 34 in is where the template's tower and bay settings run out of room.
-const BALANCED_REASONS = {
-    "zone-incomplete": "Enter the width, height and depth first.",
-    "too-narrow": "This space is too narrow for the Balanced layout. It needs about 34 in.",
-    "too-low": `This space is too low for the Balanced layout. It needs ${BALANCED_DEFAULTS.minHeight} in.`,
-    "too-shallow": `This space is too shallow for the Balanced layout. Hanging clothes need ${BALANCED_DEFAULTS.minDepth} in.`,
-};
+const LAYOUTS = {balanced, hanging};
+const NARROWEST = {balanced: 34, hanging: 17};
+
+// What to say when a layout does not fit, for each reason its template gives.
+function whyNot(reason, layout, label) {
+    return {
+        "zone-incomplete": "Enter the width, height and depth first.",
+        "too-narrow": `This space is too narrow for the ${label} layout. It needs about ${NARROWEST[layout]} in.`,
+        "too-low": `This space is too low for the ${label} layout. It needs ${BALANCED_DEFAULTS.minHeight} in.`,
+        "too-shallow": `This space is too shallow for the ${label} layout. Hanging clothes need ${BALANCED_DEFAULTS.minDepth} in.`,
+    }[reason];
+}
 
 export default function ClosetPanel({ design, onChange, updateIn, dispatch }) {
     const [layout, setLayout] = useState("balanced");
@@ -20,16 +24,27 @@ export default function ClosetPanel({ design, onChange, updateIn, dispatch }) {
     const [busy, setBusy] = useState(false);
     const [reason, setReason] = useState(null);
 
+    const make = LAYOUTS[layout];
+    const label = SPACES.closet.layouts.find((x) => x.value === layout).label;
+
     // Says so as soon as the size is too small for the layout, without waiting for the button.
     // The zone is a new object after every size edit, so this runs once per edit.
     useEffect(() => {
         let current = true;
-        balanced(design.zone).then((result) => {
-            // A size that is still being filled in is not a problem until the button is pressed.
+        const check = make ? make(design.zone) : Promise.resolve({reason: null});
+        check.then((result) => {
             if (current) setReason(result.reason === "zone-incomplete" ? null : result.reason);
         });
-        return () => { current = false; };
-    }, [design.zone]);
+        return () => {current = false};
+    }, [design.zone, make]);
+
+    async function applyLayout() {
+        setBusy(true);
+        const result = await make(design.zone, {drawers});
+        setBusy(false);
+        setReason(result.reason);
+        if (!result.reason) onChange({target: {name: "parts", value: result.parts}});
+    }
 
     // Replaces the design's parts with the Balanced layout for its current size.
     async function applyBalanced() {
@@ -62,15 +77,17 @@ export default function ClosetPanel({ design, onChange, updateIn, dispatch }) {
                 }
             </Text>
 
-            <Checkbox 
-                label="Drawers"
-                hint="A toe kick and three drawers at the bottom. Off: shelves instead."
-                checked={drawers}
-                onChange={setDrawers}
-            />
+            {layout !== "hanging" &&
+                <Checkbox 
+                    label="Drawers"
+                    hint="A toe kick and three drawers at the bottom. Off: shelves instead."
+                    checked={drawers}
+                    onChange={setDrawers}
+                />
+            }
 
-            <Button onClick={applyBalanced} disabled={busy}>Use Balanced Layout</Button>
-            {reason && <Text small role="alert">{BALANCED_REASONS[reason]}</Text>}
+            <Button onClick={applyLayout} disabled={busy || !make}>Use {label} Layout</Button>
+            {reason && <Text small role="alert">{whyNot(reason, layout, label)}</Text>}
             <div className="flex">
                 <Button variant="secondary" className="w-1/2 mx-1" onClick={() => dispatch({type: "flip"})}>Flip</Button>
                 <Button variant="secondary" className="w-1/2 mx-1">Start over</Button>
