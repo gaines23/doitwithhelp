@@ -1,4 +1,4 @@
-import { BALANCED_DEFAULTS, roundHalfUp, toUnits } from "../../engine";
+import { BALANCED_DEFAULTS, roundHalfUp, sections, toUnits } from "../../engine";
 import { HANG_DROP } from '../../scene/clearance';
 import { ATTACH, T } from '../../scene/constants';
 
@@ -265,4 +265,38 @@ export function split(parts, id, way, height) {
 
     const at = parts.indexOf(part);
     return [...parts.slice(0, at), first, second, ...extra, ...parts.slice(at + 1)];
+}
+
+// Refits the parts when the zone's width changes from `from` to `to`. The open space
+// stretches or shrinks by one ratio and every panel and divider keeps its thickness, so
+// parts that met before still meet. A section squeezed under a bay's minimum width loses
+// its contents; its panels stay.
+export function refitWidth(parts, from, to) {
+    // The rigid spans, left to right. Boards that overlap count once.
+    const rigid = [];
+    const spans = parts.filter((p) => "x" in p).map((p) => [p.x, p.x + BOARD_T]).sort((m, n) => m[0] - n[0]);
+    for (const [a, b] of spans) {
+        const last = rigid[rigid.length - 1];
+        if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+        else rigid.push([a, b]);
+    }
+    const boards = rigid.reduce((sum, [a, b]) => sum + (b - a), 0);
+    if (from <= boards || to <= boards) return parts;   // no open space to scale
+
+    // Where x lands: the boards to its left keep their size, the open space is scaled.
+    const scale = (to - boards) / (from - boards);
+    const place = (x) => {
+        const hard = rigid.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(x, b) - a), 0);
+        return roundHalfUp(hard + (x - hard) * scale);
+    };
+    const next = parts.map((p) => ("x" in p ? { ...p, x: place(p.x) } : { ...p, x0: place(p.x0), x1: place(p.x1) }));
+
+    // Sections that have just become too narrow to use lose what is inside them.
+    const min = toUnits(S.bayMin);
+    const before = sections(parts, from, BOARD_T);
+    const after = sections(next, to, BOARD_T);
+    if (before.length !== after.length) return next;
+    const gone = after.filter((s, i) => s.x1 - s.x0 < min && before[i].x1 - before[i].x0 >= min);
+    const inside = (p, s) => ("x" in p ? p.x >= s.x0 && p.x + BOARD_T <= s.x1 : p.x0 >= s.x0 && p.x1 <= s.x1);
+    return next.filter((p) => p.type === "panel" || !gone.some((s) => inside(p, s)));
 }

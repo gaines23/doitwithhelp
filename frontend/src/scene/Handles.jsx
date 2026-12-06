@@ -94,14 +94,18 @@ function DragHandle({ axis, arrow, at, value, label, className, onMove, onDone, 
 // wherever a panel stands at that end. parts and selection are as stored, in 1/32 inch.
 export default function Handles({ parts, selection, H, dispatch, onHold }) {
     const part = selection?.kind === "part" ? parts.find((p) => p.id === selection.id) : null;
+    const panel = part?.type === "panel" ? part : null;
     const span = selection?.kind === "section" ? selection
+        // A panel is a span one board wide, from its left face to its right face.
+        : panel ? { x0: panel.x, x1: panel.x + toUnits(T), z: panel.z, d: panel.d }
         : part && "x0" in part && part.type !== "kick" ? part
         : null;
     if (!span) return null;
 
+
     const near = (u, v) => Math.abs(u - v) < toUnits(ATTACH);
-    const leftPanel = parts.find((p) => p.type === "panel" && near(p.x + toUnits(T), span.x0));
-    const rightPanel = parts.find((p) => p.type === "panel" && near(p.x, span.x1));
+    const leftPanel = panel ?? parts.find((p) => p.type === "panel" && near(p.x + toUnits(T), span.x0));
+    const rightPanel = panel ?? parts.find((p) => p.type === "panel" && near(p.x, span.x1));
     const edge = leftPanel ?? rightPanel;
 
     // Where the handles sit, in inches: at the part's height and front edge. A section has
@@ -131,7 +135,7 @@ export default function Handles({ parts, selection, H, dispatch, onHold }) {
                 <DragHandle
                     axis="x"
                     arrow="left"
-                    label="Drag to move the left side"
+                    label={panel ? "Drag to move this panel" : "Drag to move the left side"}
                     className="-translate-x-6 cursor-ew-resize"
                     at={[toInches(span.x0), y, z]}
                     value={leftPanel.x}
@@ -144,7 +148,7 @@ export default function Handles({ parts, selection, H, dispatch, onHold }) {
                 <DragHandle
                     axis="x"
                     arrow="right"
-                    label="Drag to move the right side"
+                    label={panel ? "Drag to move this panel" : "Drag to move the right side"}
                     className="translate-x-6 cursor-ew-resize"
                     at={[toInches(span.x1), y, z]}
                     value={rightPanel.x}

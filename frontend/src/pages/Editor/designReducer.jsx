@@ -1,5 +1,5 @@
 const DOC_KEYS = ["zone", "parts", "doors", "finish"];
-import { addDrawer, addRod, addShelf, duplicate, flip, movePanel, moveY, removePart, split } from "./edits";
+import { addDrawer, addRod, addShelf, duplicate, flip, movePanel, moveY, refitWidth, removePart, split } from "./edits";
 
 export const initialState = {design: null, past: [], future: [], group: null, selection: null};
 
@@ -27,8 +27,16 @@ export function designReducer(state, action) {
         case "commit": {
             if (!state.group) return state;
             const last = state.past[state.past.length - 1];
-            const same = JSON.stringify(last) === JSON.stringify(pick(state.design));
-            return {...state, past: same ? state.past.slice(0, -1) : state.past, group: null};
+            let design = state.design;
+            if (state.group === "zone.width") {
+                // The width the parts were last fitted to: the newest one in the history. A field
+                // that was emptied and left has no width, so look further back.
+                const from = state.past.findLast((doc) => doc.zone.width?.value)?.zone.width.value;
+                const to = design.zone.width?.value;
+                if (from && to && from !== to) design = { ...design, parts: refitWidth(design.parts, from, to) };
+            }
+            const same = JSON.stringify(last) === JSON.stringify(pick(design));
+            return { ...state, design, past: same ? state.past.slice(0, -1) : state.past, group: null };
         }
         case "undo": {
             if (state.past.length === 0) return state;
