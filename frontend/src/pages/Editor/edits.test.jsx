@@ -136,6 +136,30 @@ describe('addShelf', () => {
     const without = removePart(balanced, 'shelf-2')
     expect(addShelf(without, tower, H).id).toBe('shelf-6')
   })
+
+  it('puts a second shelf under a rod below the first, not on top of it', () => {
+    // The first goes to the whole inch just under the clothes, a little above the limit.
+    const first = addShelf(balanced, right, H)
+    const second = addShelf(first.parts, right, H)
+    expect(byId(first.parts, first.id).y).toBe(inches(36))
+    expect(byId(second.parts, second.id).y).toBe(inches(18))
+  })
+
+  it('never puts two shelves at one height, and returns the same parts and no id when no gap is left to halve', () => {
+    let parts = balanced
+    let refused = false
+    // 40 tries is more than a shelf every inch under 36 in. A fixed count, so this can't hang.
+    for (let i = 0; i < 40 && !refused; i++) {
+      const out = addShelf(parts, right, H)
+      refused = out.id === null
+      if (refused) expect(out.parts).toBe(parts)
+      parts = out.parts
+    }
+    expect(refused).toBe(true)
+    const heights = added(balanced, parts).map((p) => p.y)
+    expect(new Set(heights).size).toBe(heights.length)
+    expect(heights.length).toBeGreaterThan(5)
+  })
 })
 
 describe('addRod', () => {
@@ -148,6 +172,19 @@ describe('addRod', () => {
       parts = out.parts
     }
     expect(heights).toEqual([66, 54, 60])
+  })
+
+  it('returns the same parts and no id once every usual height has a rod, so none land on another', () => {
+    let parts = balanced
+    for (let i = 0; i < 3; i++) parts = addRod(parts, left, H).parts
+    expect(addRod(parts, left, H)).toEqual({ parts, id: null })
+    expect(addRod(parts, left, H).parts).toBe(parts)
+    expect(duplicate(parts, 'rod-1', H)).toEqual({ parts, id: null })
+  })
+
+  it('still puts a rod at the height asked for', () => {
+    const { parts, id } = addRod(balanced, left, H, inches(50))
+    expect(byId(parts, id).y).toBe(inches(50))
   })
 
   it('goes just under the top shelf when that height is free', () => {
@@ -259,6 +296,43 @@ describe('movePanel', () => {
     const selection = { kind: 'section', ...left }
     const moved = movePanel([...balanced, selection], 'panel-1', inches(26), W)
     expect(moved.at(-1)).toEqual({ kind: 'section', x0: 0, x1: inches(26) })
+  })
+
+  // Every part with two ends still has its left end left of its right end.
+  const rightWayRound = (parts) => parts.filter((p) => 'x0' in p).every((p) => p.x0 < p.x1)
+
+  it('stops 8 in short of the seam of a split shelf, from either side', () => {
+    const parts = split(balanced, 'shelf-2', 'side', H)
+    const [near, far] = parts.filter((p) => p.type === 'shelf' && p.y === byId(balanced, 'shelf-2').y)
+    const seam = near.x1
+
+    const fromLeft = movePanel(parts, 'panel-1', W, W)
+    expect(byId(fromLeft, 'panel-1').x).toBe(seam - inches(8) - BOARD_T)
+    expect(byId(fromLeft, near.id)).toMatchObject({ x0: seam - inches(8), x1: seam })
+    expect(rightWayRound(fromLeft)).toBe(true)
+
+    const fromRight = movePanel(parts, 'panel-2', 0, W)
+    expect(byId(fromRight, 'panel-2').x).toBe(seam + inches(8))
+    expect(byId(fromRight, far.id)).toMatchObject({ x0: seam, x1: seam + inches(8) })
+    expect(rightWayRound(fromRight)).toBe(true)
+  })
+
+  it('stops 8 in short of the divider of a split drawer', () => {
+    const parts = split(balanced, 'drawer-1', 'side', H)
+    const moved = movePanel(parts, 'panel-1', W, W)
+    const half = byId(moved, 'drawer-1')
+    expect(half.x1 - half.x0).toBe(inches(8))
+    expect(rightWayRound(moved)).toBe(true)
+  })
+
+  it('still moves away from a part that is already narrower than 8 in, but not toward it', () => {
+    // The tower squeezed to 16 in: half of a split drawer, beside the divider, is under 8 in.
+    const narrow = split(movePanel(balanced, 'panel-1', inches(31.5), W), 'drawer-1', 'side', H)
+    const half = byId(narrow, 'drawer-1')
+    expect(half.x1 - half.x0).toBeLessThan(inches(8))
+
+    expect(movePanel(narrow, 'panel-1', W, W)).toBe(narrow)
+    expect(byId(movePanel(narrow, 'panel-1', inches(28), W), 'panel-1').x).toBe(inches(28))
   })
 })
 

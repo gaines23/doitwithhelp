@@ -83,6 +83,7 @@ function topOf(parts, s, height) {
 
 // Adds a shelf across section s, in the middle of its largest open gap.
 // Returns { parts, id }: the new list, and the new shelf's id so it can be selected.
+// When the only place left is where a shelf already is, returns the same parts and no id.
 export function addShelf(parts, s, height) {
     let top = topOf(parts, s, height);
     let floor = 0;
@@ -94,7 +95,10 @@ export function addShelf(parts, s, height) {
     }
     top = Math.max(top, floor + 6 * INCH);   // a full section still gets a shelf, just above the floor
 
-    const edges = [floor, ...ys.filter((y) => y > floor && y < top).sort((a, b) => a - b), top];
+    // A shelf is placed to the whole inch, so one put at the top can sit a little above it.
+    // It still counts as a shelf that is there, or the next one would land on it.
+    const reach = Math.max(top, toInch(top));
+    const edges = [floor, ...ys.filter((y) => y > floor && y <= reach).sort((a, b) => a - b), top];
     let y = top;                             // no shelves yet: as high as it can go
     if (edges.length > 2) {
         let best = 0;
@@ -103,6 +107,8 @@ export function addShelf(parts, s, height) {
             if (gap > best) { best = gap; y = (edges[i] + edges[i + 1]) / 2; }
         }
     }
+
+    if (ys.includes(toInch(y))) return { parts, id: null };   // the gaps are too small to halve
 
     const like = parts.find((p) => p.type === "panel") ?? { z: 0, d: toUnits(S.boardD) };
     const shelf = {
@@ -115,13 +121,15 @@ export function addShelf(parts, s, height) {
 const ROD_APART = 6 * INCH;   // a new rod stays this far from the rods already there. TODO(verify)
 
 // Adds a rod across section s. With no y given, it takes the first of the usual heights
-// that is clear of the rods already there.
+// that is clear of the rods already there. When every one of them has a rod, returns the
+// same parts and no id.
 export function addRod(parts, s, height, y) {
     if (y === undefined) {
         const taken = inSection(parts, s).filter((p) => p.type === "rod").map((p) => p.y);
         const high = topOf(parts, s, height) + BOARD_T - toUnits(S.rodDrop);
         const tries = [high, toUnits(S.lowerRod), toUnits(66), toUnits(54)];
         y = tries.find((t) => taken.every((v) => Math.abs(v - t) > ROD_APART)) ?? toUnits(60);
+        if (taken.includes(y)) return { parts, id: null };
     }
     const like = parts.find((p) => p.type === "rod") ?? { z: toUnits(S.rodZ) };
     const rod = { id: nextId(parts, "rod"), type: "rod", x0: s.x0, x1: s.x1, y, z: like.z, contents: "mixed" };
@@ -180,7 +188,8 @@ export function duplicate(parts, id, height) {
 }
 
 // Moves a panel to x, kept a bay's width from the walls and the other panels, and takes
-// along every shelf, rod, drawer and kick that ends at one of its faces.
+// along every shelf, rod, drawer and kick that ends at one of its faces. Each of those keeps
+// a bay's width too, so the panel can't be pushed past the other end of half a split part.
 // Returns the same array when the panel does not move.
 export function movePanel(parts, id, x, width) {
     const panel = parts.find((p) => p.id === id && p.type === "panel");
@@ -193,13 +202,19 @@ export function movePanel(parts, id, x, width) {
         if (p.x < panel.x) lo = Math.max(lo, p.x + BOARD_T + gap);
         else hi = Math.min(hi, p.x - gap - BOARD_T);
     }
+    const left = panel.x;              // the panel's two faces before the move
+    const right = panel.x + BOARD_T;
+    const near = (u, v) => Math.abs(u - v) < toUnits(ATTACH);
+    for (const p of parts) {
+        if (!("x0" in p)) continue;
+        // One that is already narrower than a bay can't get narrower, but is not made wider.
+        if (near(p.x1, left)) lo = Math.max(lo, Math.min(left, p.x0 + gap));
+        if (near(p.x0, right)) hi = Math.min(hi, Math.max(left, p.x1 - gap - BOARD_T));
+    }
     if (hi < lo) return parts;
     const to = Math.max(lo, Math.min(hi, x));
     if (to === panel.x) return parts;
 
-    const left = panel.x;              // the panel's two faces before the move
-    const right = panel.x + BOARD_T;
-    const near = (u, v) => Math.abs(u - v) < toUnits(ATTACH);
     return parts.map((p) => {
         if (p === panel) return { ...p, x: to };
         if (!("x0" in p)) return p;

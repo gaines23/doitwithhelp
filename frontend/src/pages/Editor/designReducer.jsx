@@ -1,5 +1,6 @@
 const DOC_KEYS = ["zone", "parts", "doors", "finish"];
-import { addDrawer, addRod, addShelf, duplicate, flip, movePanel, moveY, refitWidth, removePart, split } from "./edits";
+import { BOARD_T, addDrawer, addRod, addShelf, duplicate, flip, movePanel, moveY, refitWidth, removePart, split } from "./edits";
+import { sections } from "../../engine";
 
 export const initialState = {design: null, past: [], future: [], group: null, selection: null};
 
@@ -12,6 +13,20 @@ function edit(state, design, group = null) {
     if (!changed) return { ...state, design };
     if (group && group === state.group) return { ...state, design };
     return { ...state, design, past: [...state.past, pick(state.design)], future: [], group };
+}
+
+// A selected section is stored by its edges, and an undo or a redo can move the panels
+// under it. Selects the section that is now where its middle was, or nothing.
+function reselect(state) {
+    const s = state.selection;
+    if (s?.kind !== "section") return state;
+    const width = state.design.zone.width?.value;
+    const middle = (s.x0 + s.x1) / 2;
+    const now = width
+        ? sections(state.design.parts, width, BOARD_T).find((bay) => bay.x0 <= middle && middle <= bay.x1)
+        : null;
+    if (now && now.x0 === s.x0 && now.x1 === s.x1) return state;
+    return { ...state, selection: now ? { kind: "section", x0: now.x0, x1: now.x1 } : null };
 }
 
 export function designReducer(state, action) {
@@ -40,24 +55,24 @@ export function designReducer(state, action) {
         }
         case "undo": {
             if (state.past.length === 0) return state;
-            return {
+            return reselect({
                 ...state,
                 design: {...state.design, ...state.past[state.past.length - 1]},
                 past: state.past.slice(0, -1),
                 future: [pick(state.design), ...state.future],
                 group: null,
-            }
+            });
         }
         case "redo": {
             if (state.future.length === 0) return state;
             const [next, ...future] = state.future;
-            return {
+            return reselect({
                 ...state,
                 design: {...state.design, ...next},
                 past: [...state.past, pick(state.design)],
                 future,
                 group: null,
-            }
+            });
         }
         case "flip": {
             const width = state.design.zone.width?.value;
@@ -94,7 +109,7 @@ export function designReducer(state, action) {
             if (!height) return state;
             const add = { addShelf, addRod, addDrawer }[action.type];
             const { parts, id } = add(state.design.parts, action.section, height);
-            if (parts === state.design.parts) return state;   // the drawer did not fit
+            if (parts === state.design.parts) return state;   // there was no room for it
             return { ...edit(state, { ...state.design, parts }), selection: { kind: "part", id } };
         }
         case "duplicate": {

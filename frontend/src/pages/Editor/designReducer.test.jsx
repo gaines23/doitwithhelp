@@ -121,6 +121,47 @@ describe('undo and redo', () => {
     const state = run(loaded(), { type: 'select', selection }, { type: 'flip' }, { type: 'undo' }, { type: 'redo' })
     expect(state.selection).toEqual(selection)
   })
+
+  it('moves a selected section back with its panel, so a part added next fits it', () => {
+    const dragged = run(
+      loaded(),
+      { type: 'select', selection: { kind: 'section', ...left } },
+      { type: 'movePanel', id: 'panel-1', x: inches(24), group: 'drag:panel-1' },
+      { type: 'commit' },
+    )
+    expect(dragged.selection).toEqual({ kind: 'section', x0: 0, x1: inches(24) })
+
+    const undone = designReducer(dragged, { type: 'undo' })
+    expect(undone.selection).toEqual({ kind: 'section', ...left })
+
+    const redone = designReducer(undone, { type: 'redo' })
+    expect(redone.selection).toEqual({ kind: 'section', x0: 0, x1: inches(24) })
+
+    // What the panel's "+ rod" button sends: the selected section.
+    const withRod = designReducer(undone, { type: 'addRod', section: undone.selection })
+    expect(byId(withRod, withRod.selection.id)).toMatchObject({ x0: left.x0, x1: left.x1 })
+  })
+
+  it('selects the section that is there now when an undo takes the panels away', () => {
+    const [, tower] = sections(balanced, W, BOARD_T)
+    const state = run(
+      loaded([]),
+      { type: 'set', name: 'parts', value: balanced },
+      { type: 'select', selection: { kind: 'section', ...tower } },
+      { type: 'undo' },
+    )
+    expect(state.design.parts).toEqual([])
+    expect(state.selection).toEqual({ kind: 'section', x0: 0, x1: W })
+  })
+
+  it('leaves the same selection object when the section has not moved', () => {
+    const selected = run(
+      loaded(),
+      { type: 'updatePart', id: 'shelf-2', changes: { contents: 'shoes' } },
+      { type: 'select', selection: { kind: 'section', ...left } },
+    )
+    expect(designReducer(selected, { type: 'undo' }).selection).toBe(selected.selection)
+  })
 })
 
 describe('selection', () => {
