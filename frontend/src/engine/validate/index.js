@@ -44,3 +44,9 @@ export function buildProblems(design, settings = CHECK_DEFAULTS) {
     ...clearanceProblems(items, s.hangMin, settings.hangMin),
   ]
 }
+
+// Whether a design with these problems can go on to the materials step.
+// Only errors stop it: a warning is something to look at, not something to fix.
+export function canBuild(problems) {
+  return problems.every((problem) => problem.severity !== 'error')
+}

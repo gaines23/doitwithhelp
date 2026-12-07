@@ -119,7 +119,10 @@ export default function EditorLayout() {
 
             <div className="w-full max-h-[48dvh] shrink-0 overflow-y-auto lg:max-w-sm lg:max-h-none">
                 <div className="w-full max-h-[48dvh] shrink-0 overflow-y-auto lg:max-w-sm lg:max-h-none">
-                    <Problems problems={problems} />
+                    <Problems 
+                        problems={problems}
+                        onSelect={(id) => dispatch({type: "select", selection: {kind: "part", id}})}
+                    />
                     {showSelected && (
                         <SelectedPart
                             part={part}

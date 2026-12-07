@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildProblems, CHECK_DEFAULTS } from './index.js'
+import { buildProblems, canBuild, CHECK_DEFAULTS } from './index.js'
 import { balanced } from '../solve/balanced.js'
 import { hanging } from '../solve/hanging.jsx'
 import { shelving } from '../solve/shelving.jsx'
@@ -61,5 +61,19 @@ describe('buildProblems', () => {
   it('skips a part type it does not know', () => {
     const parts = [{ id: 'hook-1', type: 'hook', x: -50, y: 9999 }]
     expect(buildProblems({ zone: zone(72, 96, 24), parts })).toEqual([])
+  })
+})
+
+describe('canBuild', () => {
+  const warning = { check: 'clearance', severity: 'warning', parts: ['rod-1'], message: '' }
+  const error = { check: 'overlap', severity: 'error', parts: ['rod-1', 'shelf-1'], message: '' }
+
+  it('lets a design with no problems, or only warnings, go on', () => {
+    expect(canBuild([])).toBe(true)
+    expect(canBuild([warning, warning])).toBe(true)
+  })
+
+  it('stops a design with an error', () => {
+    expect(canBuild([warning, error])).toBe(false)
   })
 })
