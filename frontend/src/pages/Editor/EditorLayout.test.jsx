@@ -28,7 +28,7 @@ function savedDesign(id, version, name, [width, height, depth]) {
     description: '',
     space: 'closet',
     step: 'design',
-    snapshot: '',
+    card_image: '',
     zone: { width: inches(width), height: inches(height), depth: inches(depth) },
     parts: [],
     updated_on: '2026-11-18T10:00:00Z',
@@ -47,9 +47,9 @@ function jsonResponse(status, body) {
   })
 }
 
-// Mirrors backend/accounts/views.py (me) and backend/designs/views.py: list, read, and the
-// PUT, which stores the design with version + 1 and answers with it, or answers 409 when
-// the version sent isn't the stored one. saveReady: a promise each PUT waits for before the
+// Mirrors backend/accounts/views.py (me) and backend/designs/views.py: list, read, the
+// snapshots list and save, and the PUT, which stores the design with version + 1 and answers
+// with it, or answers 409 when the version sent isn't the stored one. saveReady: a promise each PUT waits for before the
 // server stores it, like a save still on its way; reads answer at once with what's stored.
 // failSaves: every PUT fails the way fetch does when the connection is down.
 // Logout ends the session (204), and a PUT after that gets a 403, like Django's.
@@ -57,6 +57,7 @@ function jsonResponse(status, body) {
 function fakeBackend({ saveReady, failSaves } = {}) {
   const saves = []
   const stored = new Map([HALL, BEDROOM].map((design) => [design.id, design]))
+  const snapshots = []   // newest first, as the server lists them
   let loggedIn = true
 
   vi.stubGlobal('fetch', vi.fn(async (url, opts = {}) => {
@@ -75,6 +76,18 @@ function fakeBackend({ saveReady, failSaves } = {}) {
     const read = url.match(/^\/api\/designs\/(\d+)\/$/)
     if (read && method === 'GET' && stored.has(Number(read[1]))) {
       return jsonResponse(200, stored.get(Number(read[1])))
+    }
+    const copies = url.match(/^\/api\/designs\/(\d+)\/snapshots\/$/)
+    if (copies && stored.has(Number(copies[1]))) {
+      const design = Number(copies[1])
+      if (method === 'GET') {
+        return jsonResponse(200, { snapshots: snapshots.filter((snapshot) => snapshot.design === design) })
+      }
+      if (method === 'POST') {
+        const copy = { ...JSON.parse(opts.body), id: snapshots.length + 1, design, created_on: '2026-12-07T10:00:00Z' }
+        snapshots.unshift(copy)
+        return jsonResponse(201, copy)
+      }
     }
     const put = url.match(/^\/api\/designs\/(\d+)\/(\d+)\/$/)
     if (put && method === 'PUT') {
@@ -126,6 +139,48 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+})
+
+describe('saved copies', () => {
+  // The width in the newest PUT of design 1, in inches.
+  const savedWidth = () => {
+    const puts = fetch.mock.calls.filter(([url, opts = {}]) => opts.method === 'PUT' && url.startsWith('/api/designs/1/'))
+    return puts.length ? JSON.parse(puts.at(-1)[1].body).zone.width.value / 32 : null
+  }
+
+  it('restores a saved copy, autosaves the restored design, and undo brings the change back', async () => {
+    fakeBackend()
+    renderAt('/designs/1')
+    const width = await screen.findByLabelText('Width')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Save a copy' }))
+    const restore = await screen.findByRole('button', { name: 'Restore' })
+    // Saving a copy is not a save of the design.
+    expect(requests().filter((request) => request.startsWith('PUT'))).toEqual([])
+
+    fireEvent.change(width, { target: { value: '80' } })
+    fireEvent.blur(width)
+    await waitFor(() => expect(savedWidth()).toBe(80), { timeout: 3000 })
+
+    fireEvent.click(restore)
+    expect(width).toHaveValue('72')
+    await waitFor(() => expect(savedWidth()).toBe(72), { timeout: 3000 })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(width).toHaveValue('80')
+  })
+
+  it("shows each design's own copies", async () => {
+    fakeBackend()
+    renderAt('/designs/1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Save a copy' }))
+    await screen.findByRole('button', { name: 'Restore' })
+
+    await openFromSideMenu('Bedroom closet')
+    await waitFor(() => expect(nameField()).toHaveValue('Bedroom closet'))
+    expect(await screen.findByText('No saved copies yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull()
+  })
 })
 
 describe('opening another design from the side menu', () => {

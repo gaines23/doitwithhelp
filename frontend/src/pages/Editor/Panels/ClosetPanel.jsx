@@ -1,44 +1,85 @@
 import { useEffect, useState } from 'react'
-import { Button, Checkbox, Dropdown, SectionLabel, Segmented, Stack, Text } from '../../../ui/ui'
+import { Button, Checkbox, ConfirmDialog, Dropdown, SectionLabel, Segmented, Stack, Text } from '../../../ui/ui'
 import { SPACES } from '../../../spaces'
 import { DOOR_OPTIONS, FINISHES } from '../../../ui/options';
-import { BALANCED_DEFAULTS, balanced } from '../../../engine';
+import { BALANCED_DEFAULTS, balanced, hanging, shelving } from '../../../engine';
 
-// What to say when the Balanced layout does not fit, for each reason the template gives.
-// The 34 in is where the template's tower and bay settings run out of room.
-const BALANCED_REASONS = {
-    "zone-incomplete": "Enter the width, height and depth first.",
-    "too-narrow": "This space is too narrow for the Balanced layout. It needs about 34 in.",
-    "too-low": `This space is too low for the Balanced layout. It needs ${BALANCED_DEFAULTS.minHeight} in.`,
-    "too-shallow": `This space is too shallow for the Balanced layout. Hanging clothes need ${BALANCED_DEFAULTS.minDepth} in.`,
-};
+const LAYOUTS = {balanced, hanging, shelving};
+const NARROWEST = {balanced: 34, hanging: 17, shelving: 29};
 
-export default function ClosetPanel({ design, onChange, updateIn }) {
+// What to say when a layout does not fit, for each reason its template gives.
+function whyNot(reason, layout, label) {
+    return {
+        "zone-incomplete": "Enter the width, height and depth first.",
+        "too-narrow": `This space is too narrow for the ${label} layout. It needs about ${NARROWEST[layout]} in.`,
+        "too-low": `This space is too low for the ${label} layout. It needs ${BALANCED_DEFAULTS.minHeight} in.`,
+        "too-shallow": `This space is too shallow for the ${label} layout. Hanging clothes need ${BALANCED_DEFAULTS.minDepth} in.`,
+    }[reason];
+}
+
+export default function ClosetPanel({ design, onChange, updateIn, dispatch }) {
     const [layout, setLayout] = useState("balanced");
     const [drawers, setDrawers] = useState(true);
-    const [finish, setFinish] = useState("birch");
     const [busy, setBusy] = useState(false);
     const [reason, setReason] = useState(null);
+
+    const make = LAYOUTS[layout];
+    const label = SPACES.closet.layouts.find((x) => x.value === layout).label;
 
     // Says so as soon as the size is too small for the layout, without waiting for the button.
     // The zone is a new object after every size edit, so this runs once per edit.
     useEffect(() => {
         let current = true;
-        balanced(design.zone).then((result) => {
-            // A size that is still being filled in is not a problem until the button is pressed.
+        const check = make ? make(design.zone) : Promise.resolve({reason: null});
+        check.then((result) => {
             if (current) setReason(result.reason === "zone-incomplete" ? null : result.reason);
         });
-        return () => { current = false; };
-    }, [design.zone]);
+        return () => {current = false};
+    }, [design.zone, make]);
 
-    // Replaces the design's parts with the Balanced layout for its current size.
-    async function applyBalanced() {
+    const [asking, setAsking] = useState({open: false, title: "", parts: []});
+
+    async function isEdited() {
+        if (design.parts.length === 0) return false;
+        const now = JSON.stringify(design.parts);
+        for (const layoutFn of Object.values(LAYOUTS)) {
+            for (const withDrawers of [true, false]) {
+                const fresh = await layoutFn(design.zone, {drawers: withDrawers});
+                if (JSON.stringify(fresh.parts) === now) return false;
+            }
+        }
+        return true;
+    }
+
+    // Puts new parts in the design as one undo step, with nothing selected.
+    function replaceParts(parts) {
+        if (JSON.stringify(parts) === JSON.stringify(design.parts)) return;   // nothing would change
+        onChange({target: {name: "parts", value: parts}});
+        dispatch({type: "select", selection: null});
+    }
+
+    // Builds a layout for the current size and puts it in the design. Asks first when that
+    // would replace parts the user added or changed.
+    async function build(layoutFn, options, title) {
         setBusy(true);
-        const result = await balanced(design.zone, { drawers });
+        const result = await layoutFn(design.zone, options);
+        const edited = !result.reason && await isEdited();
         setBusy(false);
         setReason(result.reason);
-        if (!result.reason) onChange({ target: { name: "parts", value: result.parts } });
+        if (result.reason) return;
+        if (edited) setAsking({open: true, title, parts: result.parts});
+        else replaceParts(result.parts);
     }
+
+    const applyLayout = () => build(make, {drawers}, `Use the ${label} layout?`);
+
+    function startOver() {
+        setLayout("balanced");
+        setDrawers(true);
+        build(balanced,  {drawers: true}, "Start over?");
+    }
+
+    const closeAsking = () => setAsking((was) => ({...was, open: false}));
 
     const balance = "Double hanging on the left, a shelf tower in the middle, and full-length hanging on the right.";
     const hanging = "Two bays of rods: double hanging on the left and full-length on the right. Very little folding storage.";
@@ -62,18 +103,20 @@ export default function ClosetPanel({ design, onChange, updateIn }) {
                 }
             </Text>
 
-            <Checkbox 
-                label="Drawers"
-                hint="A toe kick and three drawers at the bottom. Off: shelves instead."
-                checked={drawers}
-                onChange={setDrawers}
-            />
+            {layout !== "hanging" &&
+                <Checkbox 
+                    label="Drawers"
+                    hint="A toe kick and three drawers at the bottom. Off: shelves instead."
+                    checked={drawers}
+                    onChange={setDrawers}
+                />
+            }
 
-            <Button onClick={applyBalanced} disabled={busy}>Use Balanced Layout</Button>
-            {reason && <Text small role="alert">{BALANCED_REASONS[reason]}</Text>}
+            <Button onClick={applyLayout} disabled={busy || !make}>Use {label} Layout</Button>
+            {reason && <Text small role="alert">{whyNot(reason, layout, label)}</Text>}
             <div className="flex">
-                <Button variant="secondary" className="w-1/2 mx-1">Flip</Button>
-                <Button variant="secondary" className="w-1/2 mx-1">Start over</Button>
+                <Button variant="secondary" className="w-1/2 mx-1" onClick={() => dispatch({type: "flip"})}>Flip</Button>
+                <Button variant="secondary" className="w-1/2 mx-1" onClick={startOver} disabled={busy}>Start over</Button>
             </div>
             <Text muted small>
                 Rod heights, shelf spacing, and clearances are starting values and are not verified yet.
@@ -100,8 +143,8 @@ export default function ClosetPanel({ design, onChange, updateIn }) {
             <Segmented 
                 label="Finish"
                 fullWidth
-                value={finish}
-                onChange={setFinish}
+                value={design.finish?.color ?? "birch"}
+                onChange={(color) => updateIn("finish", "color", color)}
                 options={FINISHES.map((x) => ({
                     value: x.value,
                     label: (
@@ -118,6 +161,16 @@ export default function ClosetPanel({ design, onChange, updateIn }) {
             />
 
             <Button>Layout settings</Button>
+
+            <ConfirmDialog
+                open={asking.open}
+                title={asking.title}
+                confirmLabel="Replace"
+                onConfirm={() => { replaceParts(asking.parts); closeAsking(); }}
+                onCancel={closeAsking}
+            >
+                <Text>This replaces every part in the design, including the ones you added or changed. Undo brings them back.</Text>
+            </ConfirmDialog>
         </Stack>
     )
 }

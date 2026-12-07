@@ -1,0 +1,348 @@
+// The editor's reducer: every edit is an action, and undo covers zone, parts, doors and finish.
+import { describe, expect, it } from 'vitest'
+
+import { designReducer, initialState } from './designReducer.jsx'
+import { BOARD_T } from './edits.jsx'
+import { sections } from '../../engine'
+import fixtures from '../../engine/fixtures/balanced.json'
+
+// The Balanced layout at 72 x 96 x 24 in with drawers.
+const balanced = fixtures.cases[0].parts
+const W = 72 * 32
+const inches = (n) => n * 32
+const size = (n) => ({ value: inches(n), source: 'entered' })
+const [left, , right] = sections(balanced, W, BOARD_T)
+
+// The state after a design loads. Pass parts to start from something other than Balanced.
+function loaded(parts = balanced) {
+  const design = {
+    id: 1,
+    version: 3,
+    name: 'Hall closet',
+    description: '',
+    zone: { width: size(72), height: size(96), depth: size(24) },
+    parts,
+    doors: {},
+    finish: {},
+  }
+  return designReducer(initialState, { type: 'loaded', design })
+}
+
+// Runs the actions in order.
+const run = (state, ...actions) => actions.reduce(designReducer, state)
+const byId = (state, id) => state.design.parts.find((p) => p.id === id)
+const setWidth = (n) => ({ type: 'setIn', section: 'zone', key: 'width', value: size(n), group: 'zone.width' })
+
+describe('loading', () => {
+  it('starts with no history and nothing selected', () => {
+    expect(loaded()).toMatchObject({ past: [], future: [], group: null, selection: null })
+  })
+
+  it('clears the history and the selection when another design loads', () => {
+    const state = run(loaded(), { type: 'flip' }, { type: 'select', selection: { kind: 'part', id: 'rod-1' } })
+    const next = designReducer(state, { type: 'loaded', design: { ...state.design, id: 2 } })
+    expect(next).toMatchObject({ past: [], future: [], selection: null })
+    expect(next.design.id).toBe(2)
+  })
+})
+
+describe('undo steps', () => {
+  it('adds a step for a change to the doors, and none for a change to the name', () => {
+    const named = designReducer(loaded(), { type: 'set', name: 'name', value: 'Coat closet' })
+    expect(named.design.name).toBe('Coat closet')
+    expect(named.past).toHaveLength(0)
+
+    const doors = designReducer(named, { type: 'setIn', section: 'doors', key: 'current', value: 'bifold' })
+    expect(doors.past).toHaveLength(1)
+  })
+
+  it('makes one step of the keys typed into one field', () => {
+    const state = run(loaded(), setWidth(9), setWidth(96), { type: 'commit' })
+    expect(state.design.zone.width.value).toBe(inches(96))
+    expect(state.past).toHaveLength(1)
+    expect(designReducer(state, { type: 'undo' }).design.zone.width.value).toBe(inches(72))
+  })
+
+  it('starts a new step once the field has been left', () => {
+    const state = run(loaded(), setWidth(96), { type: 'commit' }, setWidth(90), { type: 'commit' })
+    expect(state.past).toHaveLength(2)
+  })
+
+  it('drops a step that ended where it began, such as a typo that was put back', () => {
+    const state = run(loaded(), setWidth(7), setWidth(72), { type: 'commit' })
+    expect(state.past).toHaveLength(0)
+    expect(state.group).toBeNull()
+  })
+
+  it('makes each change without a group its own step', () => {
+    const doors = (value) => ({ type: 'setIn', section: 'doors', key: 'current', value })
+    expect(run(loaded(), doors('bifold'), doors('sliding')).past).toHaveLength(2)
+  })
+})
+
+describe('undo and redo', () => {
+  it('goes back and forward through the steps', () => {
+    const start = loaded()
+    const flipped = designReducer(start, { type: 'flip' })
+    const undone = designReducer(flipped, { type: 'undo' })
+    expect(undone.design.parts).toEqual(start.design.parts)
+    expect(undone.future).toHaveLength(1)
+
+    const redone = designReducer(undone, { type: 'redo' })
+    expect(redone.design.parts).toEqual(flipped.design.parts)
+    expect(redone).toMatchObject({ past: [expect.anything()], future: [] })
+  })
+
+  it('keeps a name typed since the step it undoes', () => {
+    const state = run(
+      loaded(),
+      { type: 'flip' },
+      { type: 'set', name: 'name', value: 'Coat closet' },
+      { type: 'undo' },
+    )
+    expect(state.design.name).toBe('Coat closet')
+    expect(state.design.parts).toEqual(balanced)
+    expect(state.design).toMatchObject({ id: 1, version: 3 })
+  })
+
+  it('clears redo when a new edit is made', () => {
+    const state = run(loaded(), { type: 'flip' }, { type: 'undo' }, { type: 'flip' })
+    expect(state.future).toHaveLength(0)
+  })
+
+  it('does nothing when there is nothing to undo or redo', () => {
+    const start = loaded()
+    expect(designReducer(start, { type: 'undo' })).toBe(start)
+    expect(designReducer(start, { type: 'redo' })).toBe(start)
+  })
+
+  it('keeps the selection', () => {
+    const selection = { kind: 'part', id: 'shelf-2' }
+    const state = run(loaded(), { type: 'select', selection }, { type: 'flip' }, { type: 'undo' }, { type: 'redo' })
+    expect(state.selection).toEqual(selection)
+  })
+
+  it('moves a selected section back with its panel, so a part added next fits it', () => {
+    const dragged = run(
+      loaded(),
+      { type: 'select', selection: { kind: 'section', ...left } },
+      { type: 'movePanel', id: 'panel-1', x: inches(24), group: 'drag:panel-1' },
+      { type: 'commit' },
+    )
+    expect(dragged.selection).toEqual({ kind: 'section', x0: 0, x1: inches(24) })
+
+    const undone = designReducer(dragged, { type: 'undo' })
+    expect(undone.selection).toEqual({ kind: 'section', ...left })
+
+    const redone = designReducer(undone, { type: 'redo' })
+    expect(redone.selection).toEqual({ kind: 'section', x0: 0, x1: inches(24) })
+
+    // What the panel's "+ rod" button sends: the selected section.
+    const withRod = designReducer(undone, { type: 'addRod', section: undone.selection })
+    expect(byId(withRod, withRod.selection.id)).toMatchObject({ x0: left.x0, x1: left.x1 })
+  })
+
+  it('selects the section that is there now when an undo takes the panels away', () => {
+    const [, tower] = sections(balanced, W, BOARD_T)
+    const state = run(
+      loaded([]),
+      { type: 'set', name: 'parts', value: balanced },
+      { type: 'select', selection: { kind: 'section', ...tower } },
+      { type: 'undo' },
+    )
+    expect(state.design.parts).toEqual([])
+    expect(state.selection).toEqual({ kind: 'section', x0: 0, x1: W })
+  })
+
+  it('leaves the same selection object when the section has not moved', () => {
+    const selected = run(
+      loaded(),
+      { type: 'updatePart', id: 'shelf-2', changes: { contents: 'shoes' } },
+      { type: 'select', selection: { kind: 'section', ...left } },
+    )
+    expect(designReducer(selected, { type: 'undo' }).selection).toBe(selected.selection)
+  })
+})
+
+describe('selection', () => {
+  it('is not an undo step', () => {
+    const state = designReducer(loaded(), { type: 'select', selection: { kind: 'part', id: 'rod-1' } })
+    expect(state.past).toHaveLength(0)
+  })
+
+  it('closes an open step, so the next move of the same part starts a new one', () => {
+    const move = (y) => ({ type: 'moveY', id: 'shelf-3', y: inches(y), group: 'move:shelf-3' })
+    const select = (id) => ({ type: 'select', selection: { kind: 'part', id } })
+    expect(run(loaded(), move(61), move(62)).past).toHaveLength(1)
+    expect(run(loaded(), move(61), select('rod-1'), select('shelf-3'), move(62)).past).toHaveLength(2)
+  })
+})
+
+describe('edits to parts', () => {
+  it('flip adds no step to a design with no parts', () => {
+    const empty = loaded([])
+    expect(designReducer(empty, { type: 'flip' })).toBe(empty)
+  })
+
+  it('updatePart changes one field of one part, and ignores an id that is not there', () => {
+    const state = designReducer(loaded(), { type: 'updatePart', id: 'shelf-2', changes: { contents: 'shoes' } })
+    expect(byId(state, 'shelf-2').contents).toBe('shoes')
+    expect(state.past).toHaveLength(1)
+
+    const start = loaded()
+    expect(designReducer(start, { type: 'updatePart', id: 'nothing', changes: { contents: 'shoes' } })).toBe(start)
+  })
+
+  it('moveY adds no step when the part is already at its limit', () => {
+    const state = designReducer(loaded(), { type: 'moveY', id: 'rod-3', y: inches(68), group: 'move:rod-3' })
+    expect(state.past).toHaveLength(0)
+    expect(state.design.parts).toBe(balanced)
+  })
+
+  it('removePart removes the part and clears the selection', () => {
+    const state = run(
+      loaded(),
+      { type: 'select', selection: { kind: 'part', id: 'shelf-2' } },
+      { type: 'removePart', id: 'shelf-2' },
+    )
+    expect(byId(state, 'shelf-2')).toBeUndefined()
+    expect(state.selection).toBeNull()
+    expect(byId(designReducer(state, { type: 'undo' }), 'shelf-2')).toBeDefined()
+  })
+
+  it('removePart leaves a panel alone', () => {
+    const start = loaded()
+    expect(designReducer(start, { type: 'removePart', id: 'panel-1' })).toBe(start)
+  })
+
+  it.each(['addShelf', 'addRod', 'addDrawer'])('%s adds to the section in one step and selects the new part', (type) => {
+    const state = designReducer(loaded(), { type, section: right })
+    expect(state.past).toHaveLength(1)
+    expect(state.selection.kind).toBe('part')
+    expect(byId(state, state.selection.id)).toMatchObject({ x0: right.x0, x1: right.x1 })
+    expect(designReducer(state, { type: 'undo' }).design.parts).toEqual(balanced)
+  })
+
+  it('addDrawer changes nothing when the drawer would not fit', () => {
+    let state = loaded()
+    for (let i = 0; i < 7; i++) state = designReducer(state, { type: 'addDrawer', section: right })
+    expect(designReducer(state, { type: 'addDrawer', section: right })).toBe(state)
+  })
+
+  it('duplicate selects the copy, and changes nothing for a panel', () => {
+    const state = designReducer(loaded(), { type: 'duplicate', id: 'shelf-2' })
+    expect(state.selection).toEqual({ kind: 'part', id: 'shelf-6' })
+
+    const start = loaded()
+    expect(designReducer(start, { type: 'duplicate', id: 'panel-1' })).toBe(start)
+  })
+
+  it('movePanel is one step for a whole drag, and a selected section follows the panel', () => {
+    const drag = (x) => ({ type: 'movePanel', id: 'panel-1', x: inches(x), group: 'drag:panel-1' })
+    const state = run(
+      loaded(),
+      { type: 'select', selection: { kind: 'section', ...left } },
+      drag(29),
+      drag(27),
+      drag(26),
+      { type: 'commit' },
+    )
+    expect(byId(state, 'panel-1').x).toBe(inches(26))
+    expect(state.selection).toEqual({ kind: 'section', x0: 0, x1: inches(26) })
+    expect(state.design.parts).toHaveLength(balanced.length)   // the selection is not left in the parts
+    expect(state.past).toHaveLength(1)
+  })
+
+  it('movePanel leaves a selected part selected', () => {
+    const selection = { kind: 'part', id: 'shelf-2' }
+    const state = run(
+      loaded(),
+      { type: 'select', selection },
+      { type: 'movePanel', id: 'panel-1', x: inches(26), group: 'drag:panel-1' },
+    )
+    expect(state.selection).toEqual(selection)
+    expect(byId(state, 'shelf-2').x0).toBe(inches(26) + BOARD_T)
+  })
+
+  it('split keeps the first half selected, and is one step', () => {
+    const selection = { kind: 'part', id: 'shelf-2' }
+    const state = run(loaded(), { type: 'select', selection }, { type: 'split', id: 'shelf-2', way: 'side' })
+    expect(state.selection).toEqual(selection)
+    expect(state.design.parts).toHaveLength(balanced.length + 2)
+    expect(designReducer(state, { type: 'undo' }).design.parts).toEqual(balanced)
+  })
+})
+
+describe('restoring a saved copy', () => {
+  // A copy as the server returns it: the four things undo covers, plus the row's own fields.
+  const copyOf = (state) => ({
+    id: 7,
+    design: 1,
+    created_on: '2026-12-07T10:00:00Z',
+    ...structuredClone({
+      zone: state.design.zone,
+      doors: state.design.doors,
+      finish: state.design.finish,
+      parts: state.design.parts,
+    }),
+  })
+
+  it('puts back the zone, doors, finish and parts in one undo step', () => {
+    const start = loaded()
+    const snapshot = copyOf(start)
+    const changed = run(
+      start,
+      { type: 'flip' },
+      { type: 'setIn', section: 'doors', key: 'current', value: 'bifold' },
+      { type: 'setIn', section: 'finish', key: 'color', value: 'white' },
+      setWidth(90),
+      { type: 'commit' },
+    )
+    const restored = designReducer(changed, { type: 'restore', snapshot })
+
+    expect(restored.design.parts).toEqual(balanced)
+    expect(restored.design).toMatchObject({ zone: start.design.zone, doors: {}, finish: {} })
+    expect(restored.past).toHaveLength(changed.past.length + 1)
+
+    const undone = designReducer(restored, { type: 'undo' })
+    expect(undone.design.zone.width.value).toBe(inches(90))
+    expect(undone.design.parts).toEqual(changed.design.parts)
+    expect(undone.design.finish).toEqual({ color: 'white' })
+  })
+
+  it('keeps the name, and the id and version the next save needs', () => {
+    const snapshot = copyOf(loaded())
+    const state = run(
+      loaded(),
+      { type: 'set', name: 'name', value: 'Coat closet' },
+      { type: 'restore', snapshot },
+    )
+    expect(state.design).toMatchObject({ id: 1, version: 3, name: 'Coat closet' })
+    expect(state.design).not.toHaveProperty('created_on')
+    expect(state.design).not.toHaveProperty('design')
+  })
+
+  it('does not refit the parts to the width again: the copy already fits its own width', () => {
+    const wide = run(loaded(), setWidth(90), { type: 'commit' })
+    const snapshot = copyOf(wide)
+    const restored = run(loaded(), { type: 'restore', snapshot })
+    expect(restored.design.zone.width.value).toBe(inches(90))
+    expect(restored.design.parts).toEqual(wide.design.parts)
+  })
+
+  it('selects nothing afterwards, since the selected part may not be in the copy', () => {
+    const snapshot = copyOf(loaded())
+    const state = run(
+      loaded(),
+      { type: 'addShelf', section: right },
+      { type: 'restore', snapshot },
+    )
+    expect(state.selection).toBeNull()
+  })
+
+  it('clears redo, like any other edit', () => {
+    const snapshot = copyOf(loaded())
+    const state = run(loaded(), { type: 'flip' }, { type: 'undo' }, { type: 'restore', snapshot })
+    expect(state.future).toHaveLength(0)
+  })
+})

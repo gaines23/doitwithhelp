@@ -17,6 +17,7 @@ function designOfSize([width, height, depth]) {
     description: '',
     space: 'closet',
     zone: { width: inches(width), height: inches(height), depth: inches(depth) },
+    parts: [],
   }
 }
 
@@ -24,7 +25,7 @@ function designOfSize([width, height, depth]) {
 function renderEditor(design, saveStatus = 'idle') {
   const panel = (d) => (
     <ThemeProvider theme={theme}>
-      <Editor design={d} saveStatus={saveStatus} onChange={() => {}} updateIn={() => {}} />
+      <Editor design={d} saveStatus={saveStatus} onChange={() => {}} updateIn={() => {}} dispatch={() => {}} />
     </ThemeProvider>
   )
   const view = render(panel(design))
@@ -37,7 +38,7 @@ function renderWithSpies(design) {
   const updateIn = vi.fn()
   render(
     <ThemeProvider theme={theme}>
-      <Editor design={design} saveStatus="idle" onChange={onChange} updateIn={updateIn} />
+      <Editor design={design} saveStatus="idle" onChange={onChange} updateIn={updateIn} dispatch={() => {}} />
     </ThemeProvider>,
   )
   return { onChange, updateIn }
@@ -56,7 +57,7 @@ function EditorWithState({ initial, onUpdate = () => {} }) {
     onUpdate(section, key, value)
     setDesign((prev) => ({ ...prev, [section]: { ...prev[section], [key]: value } }))
   }
-  return <Editor design={design} saveStatus="idle" onChange={onChange} updateIn={updateIn} />
+  return <Editor design={design} saveStatus="idle" onChange={onChange} updateIn={updateIn} dispatch={() => {}} />
 }
 
 function renderWithState(design) {
@@ -116,9 +117,10 @@ describe('Editor', () => {
     fireEvent.change(screen.getByLabelText('Depth'), { target: { value: '23.99' } })
 
     expect(updateIn.mock.calls).toEqual([
-      ['zone', 'width', { value: 2320, source: 'entered' }],
-      ['zone', 'height', { value: 3064, source: 'entered' }],
-      ['zone', 'depth', { value: 768, source: 'entered' }],
+      // The last value names the undo step, so the keys typed into one field are one undo.
+      ['zone', 'width', { value: 2320, source: 'entered' }, 'zone.width'],
+      ['zone', 'height', { value: 3064, source: 'entered' }, 'zone.height'],
+      ['zone', 'depth', { value: 768, source: 'entered' }, 'zone.depth'],
     ])
   })
 
@@ -287,5 +289,20 @@ describe('Editor', () => {
     // The message goes once the size is big enough again.
     rerenderWith(designOfSize([72, 96, 24]))
     await vi.waitFor(() => expect(screen.queryByText(/too narrow for the Balanced layout/)).toBeNull())
+  })
+
+  it('stores the finish that is picked', () => {
+    const { updateIn } = renderWithSpies(designOfSize([72, 96, 24]))
+    fireEvent.click(screen.getByRole('button', { name: 'White' }))
+    expect(updateIn).toHaveBeenCalledWith('finish', 'color', 'white')
+  })
+
+  it('shows the stored finish, and birch when none is stored', () => {
+    const { rerenderWith } = renderEditor(designOfSize([72, 96, 24]))
+    expect(screen.getByRole('button', { name: 'Birch' })).toHaveAttribute('aria-pressed', 'true')
+
+    rerenderWith({ ...designOfSize([72, 96, 24]), finish: { color: 'white' } })
+    expect(screen.getByRole('button', { name: 'White' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Birch' })).toHaveAttribute('aria-pressed', 'false')
   })
 })

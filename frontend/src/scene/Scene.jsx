@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { toInches } from '../engine';
+import { sections, toInches, toUnits } from '../engine';
 import { useEffect, useMemo, useState } from 'react';
 import { closetShell } from './shells/closet.jsx';
 import Room from './Room';
@@ -14,6 +14,8 @@ import { WALL_VIEWS } from './walls.jsx';
 import DoorSlidingOutlined from '@mui/icons-material/DoorSlidingOutlined';
 import PauseRounded from '@mui/icons-material/PauseRounded';
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
+import { T } from './constants';
+import Handles from './Handles.jsx';
 
 const SWAY_KEY = "diwh-scene-motion";   // where the Pause motion choice is remembered
 
@@ -37,7 +39,7 @@ function rememberSway(on) {
     }
 }
 
-export default function Scene({zone, parts, doors}) {
+export default function Scene({zone, parts, doors, finish, selection, onSelect, dispatch}) {
     const W = toInches(zone.width.value);
     const H = toInches(zone.height.value);
     const D = toInches(zone.depth.value);
@@ -46,6 +48,8 @@ export default function Scene({zone, parts, doors}) {
 
     const [materials] = useState(() => createMaterials());
     useEffect(() => () => materials.dispose(), [materials]);
+
+    const board = finish?.color === "white" ? materials.white : materials.birch;
 
     const [grabbing, setGrabbing] = useState(false);
 
@@ -62,7 +66,24 @@ export default function Scene({zone, parts, doors}) {
         rememberSway(!sway);
         setSway(!sway);
     };
-    
+
+    const bays = useMemo(
+        () => sections(parts, zone.width.value, toUnits(T)),
+        [parts, zone.width.value],
+    );
+
+    function pickSection(x, z) {
+        // Inside the closet: between the side walls and behind the door opening.
+        const inside = x > 0 && x < W && z < D + 0.5;
+        const u = toUnits(x);
+        const hit = inside && bays.find((s) => u >= s.x0 && u <= s.x1);
+        onSelect(hit ? { kind: "section", x0: hit.x0, x1: hit.x1 } : null);
+    }
+
+    // The selected shelf or rod gets a drag handle. held is true while it is being dragged,
+    // so the camera's idle motion waits.
+    const [held, setHeld] = useState(false);
+
     return (
         <div className="flex h-full flex-col">
             <div className="flex items-center gap-2 p-2">
@@ -98,15 +119,30 @@ export default function Scene({zone, parts, doors}) {
                     onPointerDown={() => setGrabbing(true)}
                     onPointerUp={() => setGrabbing(false)}
                     onPointerCancel={() => setGrabbing(false)}
+                    onPointerMissed={() => onSelect(null)}
                 >
                     <color attach="background" args={["#1c1b19"]} />
                     <Lights H={H} />
                     <Reflections />
 
                     <group position={[-W / 2, 0, -D]}>
-                        <Room shell={shell} materials={materials} walls={walls} />
-                        <Parts parts={parts} materials={materials} H={H} />
-                        
+                        <Room shell={shell} materials={materials} walls={walls} onPick={pickSection} />
+                        <Parts 
+                            parts={parts}
+                            materials={materials}
+                            H={H}
+                            selectedId={selection?.kind === "part" ? selection.id : null}
+                            onSelect={onSelect}
+                            board={board}
+                        />
+                        <Handles parts={parts} selection={selection} H={H} dispatch={dispatch} onHold={setHeld} />
+
+                        {selection?.kind === "section" && (
+                            <mesh position={[toInches(selection.x0 + selection.x1) / 2, H / 2, 0.05]}>
+                                <planeGeometry args={[toInches(selection.x1 - selection.x0), H]} />
+                                <meshBasicMaterial color="#77b0a3" transparent opacity={0.35} depthWrite={false} toneMapped={false} />
+                            </mesh>
+                        )}
                         { hasDoors &&
                             <Doors 
                                 type={doorType}
@@ -115,11 +151,12 @@ export default function Scene({zone, parts, doors}) {
                                 onToggle={() => setDoorsOpen((isOpen) => !isOpen)}
                                 materials={materials}
                                 onHover={setOverDoors}
+                                onPick={pickSection}
                             />
                         }
                     </group>
 
-                    <CameraRig W={W} H={H} D={D} sway={sway} />
+                    <CameraRig W={W} H={H} D={D} sway={sway} held={held} />
 
                 </Canvas>
             </div>

@@ -1,8 +1,7 @@
-// DIWH shared UI: thin wrappers over MUI so pages keep one small API.
-// Component looks live in ./theme.js (MUI overrides). Layout and the plain
-// containers below use Tailwind classes mapped to the same tokens.
-//
-// Suggested location: frontend/src/ui/ui.jsx
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
 
 import { useId, useState } from "react";
 import MuiButton from "@mui/material/Button";
@@ -421,5 +420,19 @@ export function Stack({ gap = "lg", className, style, ...rest }) {
       style={numeric ? { gap, ...style } : style}
       {...rest}
     />
+  );
+}
+
+export function ConfirmDialog({ open, title, children, confirmLabel = "OK", onConfirm, onCancel }) {
+  const titleId = useId();
+  return (
+    <Dialog open={open} onClose={onCancel} aria-labelledby={titleId}>
+      <DialogTitle id={titleId}>{title}</DialogTitle>
+      <DialogContent>{children}</DialogContent>
+      <DialogActions>
+        <Button variant="text" onClick={onCancel}>Cancel</Button>
+        <Button onClick={onConfirm}>{confirmLabel}</Button>
+      </DialogActions>
+    </Dialog>
   );
 }

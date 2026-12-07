@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Design
-from .serializers import DesignSer
+from .serializers import DesignSer, DesignSnapshotSer
 
 
 class DesignListView(APIView):
@@ -63,3 +63,20 @@ class DesignVersionView(APIView):
             ser.is_valid(raise_exception=True)
             ser.save()
             return Response(ser.data, status=status.HTTP_200_OK)
+
+class DesignSnapshotListView(APIView):
+    authentication_classes = (SessionAuthentication,)
+
+    def get(self, request, id):
+        design = get_object_or_404(Design, owner=request.user, deleted_on__isnull=True, id=id)
+        snapshots = design.snapshots.filter(deleted_on__isnull=True).order_by("-created_on")
+        ser = DesignSnapshotSer(snapshots, many=True).data
+        return Response({"snapshots": ser}, status=status.HTTP_200_OK)
+
+    def post(self, request, id):
+        design = get_object_or_404(Design, owner=request.user, deleted_on__isnull=True, id=id)
+        serializer = DesignSnapshotSer(data=request.data)
+        if serializer.is_valid():
+            obj = serializer.save(design=design)
+            return Response(DesignSnapshotSer(obj).data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST) 

@@ -44,3 +44,5 @@ export const getDesign = (id, signal) => request("GET", `/api/designs/${id}/`, u
 export const createDesign = (design) => request("POST", "/api/designs/", design);
 export const updateDesign = (id, version, changes) => request("PUT", `/api/designs/${id}/${version}/`, changes);
 export const deleteDesign = (id) => request("DELETE", `/api/designs/${id}/`);
+export const snapshots = async (id, signal) => (await request("GET", `/api/designs/${id}/snapshots/`, undefined, signal)).snapshots;
+export const createSnapshot = (id, copy) => request("POST", `/api/designs/${id}/snapshots/`, copy);

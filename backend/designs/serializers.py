@@ -1,7 +1,8 @@
 from rest_framework import serializers
 
 from .doors import validate_doors
-from .models import Design
+from .finish import validate_finish
+from .models import Design, DesignSnapshot
 from .zone import validate_zone
 
 
@@ -10,7 +11,7 @@ class DesignSer(serializers.ModelSerializer):
     version = serializers.IntegerField(read_only=True)
     created_on = serializers.DateTimeField(read_only=True)
     deleted_on = serializers.DateTimeField(read_only=True)
-    snapshot = serializers.CharField(read_only=True)  # set by snapshot capture, never by autosave
+    card_image = serializers.CharField(read_only=True) # set by the picture capture, never by autosave
 
     class Meta:
         model = Design
@@ -40,3 +41,24 @@ class DesignSer(serializers.ModelSerializer):
         if errors:
             raise serializers.ValidationError(dict(errors))
         return value
+
+    def validate_finish(self, value):
+        errors = validate_finish(value)
+        if errors and errors[0][0] == "":
+            raise serializers.ValidationError(errors[0][1])  # finish itself is not an object
+        if errors:
+            raise serializers.ValidationError(dict(errors))
+        return value
+
+# A snapshot is checked the same way as a design, so it can only hold what a design can.
+class DesignSnapshotSer(DesignSer):
+    design = serializers.PrimaryKeyRelatedField(read_only=True)
+    # All four must be sent: restoring a snapshot saved from an empty body would wipe the design.
+    zone = serializers.JSONField()
+    doors = serializers.JSONField()
+    finish = serializers.JSONField()
+    parts = serializers.JSONField()
+
+    class Meta:
+        model = DesignSnapshot
+        fields = ("id", "design", "zone", "doors", "finish", "parts", "schema_version", "created_on")

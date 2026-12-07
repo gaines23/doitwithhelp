@@ -1,21 +1,27 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { useOutletContext, useParams } from 'react-router'
 import * as api from '../../api'
 import { Spinner } from '../../ui/ui';
 import NotFound from '../NotFound';
 import { useAutosave, whenSaved } from './autosave';
 import Editor from './Editor';
+import SelectedPart from './Panels/SelectedPart';
 import Scene from '../../scene/Scene';
+import { designReducer, initialState } from './designReducer';
+import { sections } from '../../engine';
+import { BOARD_T } from './edits';
+import Snapshots from './Snapshots';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
 // editor panel and the design view, so both always read the same design.
 export default function EditorLayout() {
     const { id } = useParams();
-    const [design, setDesign] = useState(null);
     const [error, setError] = useState("");
     const [notFound, setNotFound] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const { setDesigns, addNotice } = useOutletContext();
+    const [state, dispatch] = useReducer(designReducer, initialState);
+    const { design } = state;
 
     // Keep Layout's list in step with the server: swap in the saved copy and move it to
     // the top, matching the list endpoint's newest-first (-updated_on) order.
@@ -38,7 +44,7 @@ export default function EditorLayout() {
         whenSaved(id)
             .then(() => api.getDesign(id, controller.signal))
             .then((list) => {
-                setDesign(list || null);
+                dispatch({type: "loaded", design: list || null});
                 setIsLoading(false);
             })
             .catch((err) => {
@@ -56,12 +62,12 @@ export default function EditorLayout() {
     // update singular values
     function handleChange(e) {
         const { name, value } = e.target;
-        setDesign((prev) => ({ ...prev, [name]: value }));
+        dispatch({type: "set", name, value});
     }
 
     // update nested JSON values
-    function updateIn(section, key, value) {
-        setDesign((prev) => ({ ...prev, [section]: { ...prev[section], [key]: value } }));
+    function updateIn(section, key, value, group) {
+        dispatch({type: "setIn", section, key, value, group});
     }
 
     // Inside Layout's <main>, so NotFound renders as a div: a page has one main landmark.
@@ -72,6 +78,16 @@ export default function EditorLayout() {
     const { width, height, depth } = design.zone;
     const hasSize = Boolean(width?.value && height?.value && depth?.value);
 
+    const { selection } = state;
+    const part = selection?.kind === "part" ? design.parts.find((p) => p.id === selection.id) : null;
+    // A selected part that no longer exists (after an undo, say) shows the editor panel.
+    const showSelected = selection?.kind === "section" || Boolean(part);
+
+    const bays = sections(design.parts, width?.value, BOARD_T);
+    const section = selection?.kind === "section" ? selection
+        : part && "x0" in part ? bays.find((s) => part.x0 >= s.x0 && part.x1 <= s.x1)
+        : null;
+
     return (
         // Fills the viewport minus Layout's p-4 (1rem top and bottom), and under md also minus
         // Layout's 3.5rem top bar, so the design view has a fixed height for the 3D canvas and
@@ -81,18 +97,44 @@ export default function EditorLayout() {
             {/* Design view: the 3D scene mounts here and reads the same design. */}
             <section aria-label="Design view" className="flex-1 min-w-0 min-h-0">
                 {hasSize
-                    ? <Scene zone={design.zone} parts={design.parts} doors={design.doors} />
+                    ? <Scene 
+                        zone={design.zone}
+                        parts={design.parts}
+                        doors={design.doors}
+                        selection={state.selection}
+                        onSelect={(selection) => dispatch({type: "select", selection })}
+                        dispatch={dispatch}
+                        finish={design.finish}
+                    />
                     : <p className="p-6">Enter width, height, and depth to see the design</p>
                 }
             </section>
 
             <div className="w-full max-h-[48dvh] shrink-0 overflow-y-auto lg:max-w-sm lg:max-h-none">
-                <Editor
-                    design={design}
-                    saveStatus={saveStatus}
-                    onChange={handleChange}
-                    updateIn={updateIn}
-                />
+                {showSelected && (
+                    <SelectedPart
+                        part={part}
+                        selection={selection}
+                        dispatch={dispatch}
+                        section={section}
+                        canUndo={state.past.length > 0}
+                        canRedo={state.future.length > 0}
+                    />
+                )}
+                {/* Hidden, not unmounted, while a part is selected: the layout picker and the
+                    Drawers checkbox live in ClosetPanel's state and would reset. */}
+                <div hidden={showSelected}>
+                    <Editor
+                        design={design}
+                        saveStatus={saveStatus}
+                        onChange={handleChange}
+                        updateIn={updateIn}
+                        dispatch={dispatch}
+                        canUndo={state.past.length > 0}
+                        canRedo={state.future.length > 0}
+                    />
+                    <Snapshots design={design} dispatch={dispatch} />
+                </div>
             </div>
         </div>
     )
