@@ -66,7 +66,7 @@ function Shelf({ part, parts, H, material, materials }) {
 
 const PART_COMPONENTS = { panel: Panel, shelf: Shelf, divider: Divider, kick: Kick, rod: Rod, drawer: Drawer };
 
-export default function Parts({ parts, materials, H, selectedId, onSelect }) {
+export default function Parts({ parts, materials, board, H, selectedId, onSelect }) {
     const inches = useMemo(() => parts.map(inInches), [parts]);
 
     return inches.map((x) => {
@@ -85,7 +85,7 @@ export default function Parts({ parts, materials, H, selectedId, onSelect }) {
                 <Part
                     part={x}
                     parts={inches}
-                    material={selected ? materials.highlight : materials.birch}
+                    material={selected ? materials.highlight : board}
                     materials={materials}
                     selected={selected}
                     H={H}

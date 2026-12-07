@@ -122,6 +122,10 @@ export function designReducer(state, action) {
             const parts = split(state.design.parts, action.id, action.way, height);
             return edit(state, { ...state.design, parts });
         }
+        case "restore": {
+            const {zone, doors, finish, parts} = action.snapshot;
+            return { ...edit(state, { ...state.design, zone, doors, finish, parts }), selection: null };
+        }
         default:
             return state;
     }

@@ -290,4 +290,19 @@ describe('Editor', () => {
     rerenderWith(designOfSize([72, 96, 24]))
     await vi.waitFor(() => expect(screen.queryByText(/too narrow for the Balanced layout/)).toBeNull())
   })
+
+  it('stores the finish that is picked', () => {
+    const { updateIn } = renderWithSpies(designOfSize([72, 96, 24]))
+    fireEvent.click(screen.getByRole('button', { name: 'White' }))
+    expect(updateIn).toHaveBeenCalledWith('finish', 'color', 'white')
+  })
+
+  it('shows the stored finish, and birch when none is stored', () => {
+    const { rerenderWith } = renderEditor(designOfSize([72, 96, 24]))
+    expect(screen.getByRole('button', { name: 'Birch' })).toHaveAttribute('aria-pressed', 'true')
+
+    rerenderWith({ ...designOfSize([72, 96, 24]), finish: { color: 'white' } })
+    expect(screen.getByRole('button', { name: 'White' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Birch' })).toHaveAttribute('aria-pressed', 'false')
+  })
 })

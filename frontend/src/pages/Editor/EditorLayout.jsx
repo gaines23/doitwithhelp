@@ -10,6 +10,7 @@ import Scene from '../../scene/Scene';
 import { designReducer, initialState } from './designReducer';
 import { sections } from '../../engine';
 import { BOARD_T } from './edits';
+import Snapshots from './Snapshots';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
 // editor panel and the design view, so both always read the same design.
@@ -103,6 +104,7 @@ export default function EditorLayout() {
                         selection={state.selection}
                         onSelect={(selection) => dispatch({type: "select", selection })}
                         dispatch={dispatch}
+                        finish={design.finish}
                     />
                     : <p className="p-6">Enter width, height, and depth to see the design</p>
                 }
@@ -119,8 +121,8 @@ export default function EditorLayout() {
                         canRedo={state.future.length > 0}
                     />
                 )}
-                {/* Hidden, not unmounted, while a part is selected: the layout picker, the Drawers
-                    checkbox and the finish live in ClosetPanel's state and would reset. */}
+                {/* Hidden, not unmounted, while a part is selected: the layout picker and the
+                    Drawers checkbox live in ClosetPanel's state and would reset. */}
                 <div hidden={showSelected}>
                     <Editor
                         design={design}
@@ -131,6 +133,7 @@ export default function EditorLayout() {
                         canUndo={state.past.length > 0}
                         canRedo={state.future.length > 0}
                     />
+                    <Snapshots design={design} dispatch={dispatch} />
                 </div>
             </div>
         </div>

@@ -10,7 +10,7 @@ function DesignCard({ design }) {
         <Stack gap="sm">
             <section className="flex items-center justify-center flex-1 min-w-0 bg-canvas rounded-md">
                 <div className="flex p-2">
-                    <img className="w-full h-auto"  src={design.snapshot || spaceImage(design.space)} alt="" />
+                    <img className="w-full h-auto" src={design.card_image || spaceImage(design.space)} alt="" />
                 </div>
             </section>
             <Stack className="bg-page w-full p-2 rounded-b-lg">
@@ -50,7 +50,7 @@ export default function WithDesigns() {
             <div className="flex flex-wrap w-full items-center gap-8 bg-page border-solid border border-line rounded-lg">
                 <section className="flex h-full items-center justify-center grow basis-full sm:basis-0 bg-canvas rounded-md">
                     <div className="flex p-5">
-                        <img src={recentDesigns[0].snapshot || spaceImage(recentDesigns[0].space)} alt="" />
+                        <img src={recentDesigns[0].card_image || spaceImage(recentDesigns[0].space)} alt="" />
                     </div>
                 </section>
 

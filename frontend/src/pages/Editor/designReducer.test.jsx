@@ -231,3 +231,77 @@ describe('edits to parts', () => {
     expect(designReducer(state, { type: 'undo' }).design.parts).toEqual(balanced)
   })
 })
+
+describe('restoring a saved copy', () => {
+  // A copy as the server returns it: the four things undo covers, plus the row's own fields.
+  const copyOf = (state) => ({
+    id: 7,
+    design: 1,
+    created_on: '2026-12-07T10:00:00Z',
+    ...structuredClone({
+      zone: state.design.zone,
+      doors: state.design.doors,
+      finish: state.design.finish,
+      parts: state.design.parts,
+    }),
+  })
+
+  it('puts back the zone, doors, finish and parts in one undo step', () => {
+    const start = loaded()
+    const snapshot = copyOf(start)
+    const changed = run(
+      start,
+      { type: 'flip' },
+      { type: 'setIn', section: 'doors', key: 'current', value: 'bifold' },
+      { type: 'setIn', section: 'finish', key: 'color', value: 'white' },
+      setWidth(90),
+      { type: 'commit' },
+    )
+    const restored = designReducer(changed, { type: 'restore', snapshot })
+
+    expect(restored.design.parts).toEqual(balanced)
+    expect(restored.design).toMatchObject({ zone: start.design.zone, doors: {}, finish: {} })
+    expect(restored.past).toHaveLength(changed.past.length + 1)
+
+    const undone = designReducer(restored, { type: 'undo' })
+    expect(undone.design.zone.width.value).toBe(inches(90))
+    expect(undone.design.parts).toEqual(changed.design.parts)
+    expect(undone.design.finish).toEqual({ color: 'white' })
+  })
+
+  it('keeps the name, and the id and version the next save needs', () => {
+    const snapshot = copyOf(loaded())
+    const state = run(
+      loaded(),
+      { type: 'set', name: 'name', value: 'Coat closet' },
+      { type: 'restore', snapshot },
+    )
+    expect(state.design).toMatchObject({ id: 1, version: 3, name: 'Coat closet' })
+    expect(state.design).not.toHaveProperty('created_on')
+    expect(state.design).not.toHaveProperty('design')
+  })
+
+  it('does not refit the parts to the width again: the copy already fits its own width', () => {
+    const wide = run(loaded(), setWidth(90), { type: 'commit' })
+    const snapshot = copyOf(wide)
+    const restored = run(loaded(), { type: 'restore', snapshot })
+    expect(restored.design.zone.width.value).toBe(inches(90))
+    expect(restored.design.parts).toEqual(wide.design.parts)
+  })
+
+  it('selects nothing afterwards, since the selected part may not be in the copy', () => {
+    const snapshot = copyOf(loaded())
+    const state = run(
+      loaded(),
+      { type: 'addShelf', section: right },
+      { type: 'restore', snapshot },
+    )
+    expect(state.selection).toBeNull()
+  })
+
+  it('clears redo, like any other edit', () => {
+    const snapshot = copyOf(loaded())
+    const state = run(loaded(), { type: 'flip' }, { type: 'undo' }, { type: 'restore', snapshot })
+    expect(state.future).toHaveLength(0)
+  })
+})

@@ -39,7 +39,7 @@ function rememberSway(on) {
     }
 }
 
-export default function Scene({zone, parts, doors, selection, onSelect, dispatch}) {
+export default function Scene({zone, parts, doors, finish, selection, onSelect, dispatch}) {
     const W = toInches(zone.width.value);
     const H = toInches(zone.height.value);
     const D = toInches(zone.depth.value);
@@ -48,6 +48,8 @@ export default function Scene({zone, parts, doors, selection, onSelect, dispatch
 
     const [materials] = useState(() => createMaterials());
     useEffect(() => () => materials.dispose(), [materials]);
+
+    const board = finish?.color === "white" ? materials.white : materials.birch;
 
     const [grabbing, setGrabbing] = useState(false);
 
@@ -131,6 +133,7 @@ export default function Scene({zone, parts, doors, selection, onSelect, dispatch
                             H={H}
                             selectedId={selection?.kind === "part" ? selection.id : null}
                             onSelect={onSelect}
+                            board={board}
                         />
                         <Handles parts={parts} selection={selection} H={H} dispatch={dispatch} onHold={setHeld} />
 

@@ -32,7 +32,7 @@ const SAVED = {
   description: '',
   space: 'closet',
   step: 'design',
-  snapshot: '',
+  card_image: '',
   updated_on: '2026-11-18T10:00:00Z',
 }
 

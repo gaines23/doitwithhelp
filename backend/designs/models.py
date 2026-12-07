@@ -43,11 +43,22 @@ class Design(models.Model):
     deleted_on = models.DateTimeField(blank=True, null=True)
     step = models.CharField(max_length=20, choices=Step.choices, default=Step.DESIGN)
     space = models.CharField(max_length=20, choices=Space.choices, default=Space.CLOSET)
-    # URL of a picture of this design's 3D build, taken when the user leaves the editor.
-    # Empty until the first snapshot; the frontend then shows spaceImage(design.space).
-    # Read-only in the API so an autosave can't overwrite it. Storage TBD (Milestone 3–4).
-    snapshot = models.CharField(max_length=500, blank=True, default="")
+    card_image = models.CharField(max_length=500, blank=True, default="")
 
     class Meta:
         db_table = "design"
         indexes = (models.Index(fields=["owner", "deleted_on"]),)
+
+# A copy of a design that the user saved on purpose, to go back to later.
+class DesignSnapshot(models.Model):
+    design = models.ForeignKey(Design, on_delete=models.CASCADE, related_name="snapshots")
+    zone = models.JSONField(default=dict, blank=True)
+    doors = models.JSONField(default=dict, blank=True)
+    finish = models.JSONField(default=dict, blank=True)
+    parts = models.JSONField(default=list, blank=True)
+    schema_version = models.IntegerField(default=1)
+    created_on = models.DateTimeField(auto_now_add=True)
+    deleted_on = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        db_table = "design_snapshot"

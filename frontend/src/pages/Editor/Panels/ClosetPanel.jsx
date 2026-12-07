@@ -20,7 +20,6 @@ function whyNot(reason, layout, label) {
 export default function ClosetPanel({ design, onChange, updateIn, dispatch }) {
     const [layout, setLayout] = useState("balanced");
     const [drawers, setDrawers] = useState(true);
-    const [finish, setFinish] = useState("birch");
     const [busy, setBusy] = useState(false);
     const [reason, setReason] = useState(null);
 
@@ -144,8 +143,8 @@ export default function ClosetPanel({ design, onChange, updateIn, dispatch }) {
             <Segmented 
                 label="Finish"
                 fullWidth
-                value={finish}
-                onChange={setFinish}
+                value={design.finish?.color ?? "birch"}
+                onChange={(color) => updateIn("finish", "color", color)}
                 options={FINISHES.map((x) => ({
                     value: x.value,
                     label: (
