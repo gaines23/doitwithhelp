@@ -1,8 +1,22 @@
-import { BALANCED_DEFAULTS, roundHalfUp, sections, toUnits } from "../../engine";
+import {
+    BALANCED_DEFAULTS, CHECK_DEFAULTS, box, boxesOverlap, buildProblems, overlapsZ, roundHalfUp, sections, toUnits,
+} from "../../engine";
 import { HANG_DROP } from '../../scene/clearance';
 import { ATTACH, T } from '../../scene/constants';
 
 export const BOARD_T = toUnits(T);
+
+// The sizes the buildability check gives a part, so an edit and the check agree on what overlaps.
+const SIZES = { boardT: toUnits(CHECK_DEFAULTS.boardT), rodR: toUnits(CHECK_DEFAULTS.rodR) };
+
+// Whether a part would share space with any of these parts.
+function hits(parts, part) {
+    const b = box(part, SIZES);
+    return parts.some((p) => {
+        const other = box(p, SIZES);
+        return other !== null && boxesOverlap(other, b);
+    });
+}
 
 export function flip(parts, width) {
     return parts.map((part) => {
@@ -26,24 +40,78 @@ function joined(parts, shelf) {
     return group;
 }
 
-// Moves a shelf or rod to height y, kept between its lowest height and the ceiling.
-// A split shelf moves as one: its other halves, and the dividers standing on the seams.
+// The halves a divider stands between: those with an end under the divider's middle.
+// Empty when the divider does not stand on one of these shelves' seams.
+function seamOf(divider, halves) {
+    if (divider.type !== "divider" || divider.y0 !== halves[0].y) return [];
+    const middle = divider.x + BOARD_T / 2;
+    return halves.filter((s) => middle === s.x0 || middle === s.x1);
+}
+
+// Whether a panel stands anywhere under the span from x0 to x1.
+const overPanel = (parts, span) => parts.some((p) => p.type === "panel" && p.x < span.x1 && p.x + BOARD_T > span.x0);
+
+// How far a shelf or rod may go: { low, high } for its y. It stops at the parts under and
+// over it, so it can't be moved into or past one, at the ceiling, and at the tops of the
+// panels that hold its ends. `group` is the part with the other halves of a split shelf.
+// A divider standing on a lower shelf does not stop a shelf: it is cut down instead, but
+// keeps an inch. A shelf with a divider of its own keeps an inch over it for the divider.
+function reach(parts, part, group, height) {
+    const isShelf = part.type === "shelf";
+    const boxes = group.map((g) => box(g, SIZES));
+    const bottom = boxes[0].y0;
+    const top = boxes[0].y1;
+    const own = isShelf && parts.some((p) => seamOf(p, group).length > 0) ? INCH : 0;
+    let low = -Infinity;       // where the part's underside may go
+    let high = height - own;   // and its top
+    for (const p of parts) {
+        if (group.includes(p) || seamOf(p, group).length > 0) continue;
+        const b = box(p, SIZES);
+        if (!b || !boxes.some((g) => overlapsX(g, b) && overlapsZ(g, b))) continue;
+        if (isShelf && p.type === "divider") {
+            if (b.y0 + INCH <= bottom) low = Math.max(low, b.y0 + INCH);
+        } else if (b.y1 <= bottom) low = Math.max(low, b.y1);
+        else if (b.y0 >= top) high = Math.min(high, b.y0 - own);
+    }
+    const x0 = Math.min(...group.map((g) => g.x0));
+    const x1 = Math.max(...group.map((g) => g.x1));
+    for (const p of parts) {
+        if (p.type === "panel" && (p.x + BOARD_T === x0 || p.x === x1)) high = Math.min(high, p.h);
+    }
+    return { low: Math.max(LOWEST[part.type], low + part.y - bottom), high: high - (top - part.y) };
+}
+
+// Cuts down a divider that reaches up into a shelf, so it stops at the shelf's underside.
+function cutUnder(parts, shelf) {
+    const under = shelf.y - BOARD_T;
+    const reaches = (p) => p.type === "divider" && p.x < shelf.x1 && p.x + BOARD_T > shelf.x0
+        && p.y0 < under && p.y0 + p.h > under;
+    return parts.some(reaches) ? parts.map((p) => (reaches(p) ? { ...p, h: under - p.y0 } : p)) : parts;
+}
+
+// Moves a shelf or rod to height y, as far as it can go: see reach.
+// A split shelf moves as one: its other halves, and the dividers standing on the seams,
+// which are made as tall as the room above the shelf allows, as when it was split.
 // Returns the same array when nothing moves, so no undo step is added.
 export function moveY(parts, id, y, height) {
     const part = parts.find((p) => p.id === id);
     if (!part || !(part.type in LOWEST)) return parts;
-    const to = Math.max(LOWEST[part.type], Math.min(height, y));
+    const halves = part.type === "shelf" ? joined(parts, part) : [part];
+    const { low, high } = reach(parts, part, halves, height);
+    const to = Math.max(low, Math.min(high, y));
     if (to === part.y) return parts;
     if (part.type !== "shelf") return parts.map((p) => (p === part ? { ...p, y: to } : p));
 
-    const halves = joined(parts, part);
-    const middle = (d) => d.x + BOARD_T / 2;
-    const onSeam = (d) => d.type === "divider" && d.y0 === part.y
-        && halves.some((s) => middle(d) === s.x0 || middle(d) === s.x1);
-    return parts.map((p) => {
+    let moved = parts.map((p) => {
         if (halves.includes(p)) return { ...p, y: to };
-        if (onSeam(p)) return { ...p, y0: to };
+        if (seamOf(p, halves).length > 0) return { ...p, y0: to };
         return p;
+    });
+    for (const s of halves) moved = cutUnder(moved, { ...s, y: to });
+    return moved.map((p, i) => {
+        const beside = seamOf(parts[i], halves);
+        if (beside.length === 0) return p;
+        return { ...p, h: Math.min(...beside.map((s) => dividerH(moved, { ...s, y: to }, height))) };
     });
 }
 
@@ -51,10 +119,46 @@ export function moveY(parts, id, y, height) {
 // so neither is removed by itself.
 export const REMOVABLE = ["shelf", "rod", "drawer", "divider"];
 
+// A split shelf is one board, so its halves go together, with the dividers on the seams.
+// A drawer takes more with it: see removeDrawer.
 export function removePart(parts, id) {
     const part = parts.find((p) => p.id === id);
     if (!part || !REMOVABLE.includes(part.type)) return parts;
-    return parts.filter((p) => p !== part);
+    if (part.type === "drawer") return removeDrawer(parts, part);
+    if (part.type !== "shelf") return parts.filter((p) => p !== part);
+    const halves = joined(parts, part);
+    return parts.filter((p) => !halves.includes(p) && seamOf(p, halves).length === 0);
+}
+
+// Whether a divider stands against the side of a drawer.
+const beside = (d, drawer) => d.type === "divider" && (d.x === drawer.x1 || d.x + BOARD_T === drawer.x0)
+    && d.y0 < drawer.y0 + drawer.h && drawer.y0 < d.y0 + d.h;
+
+// Removes a drawer. A divider left with no drawer beside it goes too. The drawers above
+// drop down onto what is left, with their dividers, so none is left over a gap. A toe
+// kick left with no drawer over it is removed.
+function removeDrawer(parts, drawer) {
+    const rest = parts.filter((p) => p !== drawer);
+    const drawers = rest.filter((p) => p.type === "drawer");
+    let next = rest.filter((p) => !(beside(p, drawer) && !drawers.some((q) => beside(p, q))));
+
+    // The drawers stacked over the removed one, from the lowest up.
+    const stack = [drawer];
+    for (const d of drawers.toSorted((a, b) => a.y0 - b.y0)) {
+        if (stack.some((under) => overlapsX(d, under) && d.y0 >= under.y0 + under.h)) stack.push(d);
+    }
+    for (const d of stack.slice(1)) {
+        const tops = next
+            .filter((p) => p !== d && ["kick", "shelf", "drawer"].includes(p.type) && overlapsX(p, d))
+            .map((p) => (p.type === "drawer" ? p.y0 + p.h : p.type === "kick" ? p.h : p.y))
+            .filter((top) => top <= d.y0);
+        const drop = tops.length > 0 ? d.y0 - Math.max(...tops) : 0;
+        if (drop === 0) continue;
+        next = next.map((p) => (p === d || beside(p, d) ? { ...p, y0: p.y0 - drop } : p));
+    }
+
+    return next.filter((p) => !(p.type === "kick" && overlapsX(p, drawer)
+        && !next.some((q) => q.type === "drawer" && overlapsX(q, p))));
 }
 
 const S = BALANCED_DEFAULTS;      // starting values, in inches. TODO(verify)
@@ -74,18 +178,25 @@ function nextId(parts, type) {
 }
 
 // The highest a new part may reach in section s: the underside of a shelf that runs past
-// the section (a top shelf), or where the Balanced layout would put one.
+// the section (a top shelf) or, with no such shelf, where the Balanced layout would put
+// one. Never higher than the panels at the section's sides, which have to hold the part's ends.
 function topOf(parts, s, height) {
     const over = inSection(parts, s).filter((p) => p.type === "shelf" && (p.x0 < s.x0 || p.x1 > s.x1));
-    if (over.length === 0) return Math.min(toUnits(S.topMax), height - toUnits(S.topClear));
-    return Math.min(...over.map((p) => p.y)) - BOARD_T;
+    const top = over.length > 0
+        ? Math.min(...over.map((p) => p.y)) - BOARD_T
+        : Math.min(toUnits(S.topMax), height - toUnits(S.topClear));
+    const sides = parts.filter((p) => p.type === "panel" && (p.x + BOARD_T === s.x0 || p.x === s.x1));
+    return Math.min(top, ...sides.map((p) => p.h));
 }
 
 // Adds a shelf across section s, in the middle of its largest open gap.
 // Returns { parts, id }: the new list, and the new shelf's id so it can be selected.
-// When the only place left is where a shelf already is, returns the same parts and no id.
+// When the only place left is where a shelf already is, or inside another part, returns
+// the same parts and no id.
+// A divider standing under the new shelf is cut down to stop at its underside.
 export function addShelf(parts, s, height) {
-    let top = topOf(parts, s, height);
+    const limit = topOf(parts, s, height);   // the top shelf or the panel tops: nothing goes past it
+    let top = limit;
     let floor = 0;
     const ys = [];
     for (const p of inSection(parts, s)) {
@@ -108,31 +219,38 @@ export function addShelf(parts, s, height) {
         }
     }
 
-    if (ys.includes(toInch(y))) return { parts, id: null };   // the gaps are too small to halve
+    // To the whole inch. That can round up into the room kept for clothes, but never past the limit.
+    const at = Math.min(toInch(y), Math.floor(limit / INCH) * INCH);
+    if (ys.includes(at)) return { parts, id: null };   // the gaps are too small to halve
 
     const like = parts.find((p) => p.type === "panel") ?? { z: 0, d: toUnits(S.boardD) };
     const shelf = {
         id: nextId(parts, "shelf"), type: "shelf",
-        x0: s.x0, x1: s.x1, y: toInch(y), z: like.z, d: like.d, contents: "folded",
+        x0: s.x0, x1: s.x1, y: at, z: like.z, d: like.d, contents: "folded",
     };
-    return { parts: [...parts, shelf], id: shelf.id };
+    const next = cutUnder(parts, shelf);
+    if (hits(next, shelf)) return { parts, id: null };
+    return { parts: [...next, shelf], id: shelf.id };
 }
 
 const ROD_APART = 6 * INCH;   // a new rod stays this far from the rods already there. TODO(verify)
 
 // Adds a rod across section s. With no y given, it takes the first of the usual heights
-// that is clear of the rods already there. When every one of them has a rod, returns the
-// same parts and no id.
+// that is clear of the rods already there and of every other part, so it never lands in a
+// shelf, a drawer or a divider, and is no higher than just under the top, so a low space
+// gets no rod above its panels. When no height is left, returns the same parts and no id.
 export function addRod(parts, s, height, y) {
+    const like = parts.find((p) => p.type === "rod") ?? { z: toUnits(S.rodZ) };
+    const at = (h) => ({ type: "rod", x0: s.x0, x1: s.x1, y: h, z: like.z });
     if (y === undefined) {
         const taken = inSection(parts, s).filter((p) => p.type === "rod").map((p) => p.y);
         const high = topOf(parts, s, height) + BOARD_T - toUnits(S.rodDrop);
         const tries = [high, toUnits(S.lowerRod), toUnits(66), toUnits(54)];
-        y = tries.find((t) => taken.every((v) => Math.abs(v - t) > ROD_APART)) ?? toUnits(60);
-        if (taken.includes(y)) return { parts, id: null };
+        const fits = (t) => t <= high && !hits(parts, at(t));
+        y = tries.find((t) => taken.every((v) => Math.abs(v - t) > ROD_APART) && fits(t)) ?? toUnits(60);
+        if (taken.includes(y) || !fits(y)) return { parts, id: null };
     }
-    const like = parts.find((p) => p.type === "rod") ?? { z: toUnits(S.rodZ) };
-    const rod = { id: nextId(parts, "rod"), type: "rod", x0: s.x0, x1: s.x1, y, z: like.z, contents: "mixed" };
+    const rod = { id: nextId(parts, "rod"), ...at(y), contents: "mixed" };
     return { parts: [...parts, rod], id: rod.id };
 }
 
@@ -141,8 +259,10 @@ const DRAWER_H = Math.floor((toUnits(S.stackTop) - BOARD_T - toUnits(S.kickH)) /
 const KICK_BACK = toUnits(1.625);   // a kick sits this far behind the drawer fronts. TODO(verify)
 
 // Adds a drawer to section s, on top of the drawers already there or on a new toe kick.
-// A shelf in its way moves up to sit on it. When it would not fit under the top, returns
-// the same parts and no id.
+// The lowest shelf in its way moves up to sit on it. Any other shelf in its way, or where
+// that shelf lands, is removed, so two shelves never end up in one place. When the drawer
+// would not fit under the top, or would land in another part such as a rod, or the shelf
+// would have no room left to sit on it, returns the same parts and no id.
 export function addDrawer(parts, s, height) {
     const here = inSection(parts, s);
     let y0 = toUnits(S.kickH);
@@ -150,25 +270,39 @@ export function addDrawer(parts, s, height) {
     for (const p of here) {
         if (p.type === "drawer" && p.y0 + p.h >= y0) { y0 = p.y0 + p.h; h = p.h; }
     }
-    if (y0 + h > topOf(parts, s, height)) return { parts, id: null };
+    const top = topOf(parts, s, height);
+    if (y0 + h > top) return { parts, id: null };
 
+    const hasKick = here.some((p) => p.type === "kick");
+    const from = hasKick ? y0 : 0;     // a new stack needs the space for its toe kick too
     const sitsOn = y0 + h + BOARD_T;   // the top surface of a shelf resting on the new drawer
-    const next = parts.map((p) => {
-        const inWay = p.type === "shelf" && p.x0 >= s.x0 && p.x1 <= s.x1 && p.y > y0 && p.y < sitsOn;
-        return inWay ? { ...p, y: sitsOn } : p;
-    });
+    const within = (p) => p.type === "shelf" && p.x0 >= s.x0 && p.x1 <= s.x1 && p.y > from;
+    const inWay = parts.filter((p) => within(p) && p.y < sitsOn);
+    if (inWay.length > 0 && sitsOn > top) return { parts, id: null };
+    let next = parts;
+    if (inWay.length > 0) {
+        const lowest = inWay.reduce((a, b) => (b.y < a.y ? b : a));
+        // A split shelf needs an inch over where it lands, for its divider.
+        const halves = joined(parts, lowest);
+        const over = parts.some((p) => seamOf(p, halves).length > 0) ? INCH : 0;
+        for (const p of parts) {
+            if (within(p) && p.y !== lowest.y && p.y < sitsOn + BOARD_T + over) next = removePart(next, p.id);
+        }
+        next = moveY(next, lowest.id, sitsOn, height);
+    }
 
     const like = parts.find((p) => p.type === "panel") ?? { z: 0, d: toUnits(S.boardD) };
-    if (!here.some((p) => p.type === "kick")) {
-        next.push({
+    if (!hasKick) {
+        next = [...next, {
             id: nextId(parts, "kick"), type: "kick",
             x0: s.x0, x1: s.x1, h: toUnits(S.kickH), z: like.z + like.d - BOARD_T - KICK_BACK,
-        });
+        }];
     }
     const drawer = {
         id: nextId(parts, "drawer"), type: "drawer",
         x0: s.x0, x1: s.x1, y0, h, z: like.z, d: like.d, contents: "folded",
     };
+    if (hits(next, drawer)) return { parts, id: null };
     return { parts: [...next, drawer], id: drawer.id };
 }
 
@@ -177,11 +311,19 @@ export const COPYABLE = ["shelf", "rod", "drawer"];
 const ADD = { shelf: addShelf, rod: addRod, drawer: addDrawer };
 
 // Adds another part like this one: the same span, depth and contents, placed where a new
-// part of its kind would go. Returns { parts, id }, or the same parts and no id.
+// part of its kind would go. Half of a split shelf is copied as the whole board, so both
+// ends of the copy are held. A shelf that passes over panels is not copied: a copy lower
+// down would run through them. Returns { parts, id }, or the same parts and no id.
 export function duplicate(parts, id, height) {
     const part = parts.find((p) => p.id === id);
     if (!part || !COPYABLE.includes(part.type)) return { parts, id: null };
-    const out = ADD[part.type](parts, part, height);   // the part's own x0 and x1 are the span
+    let span = part;   // the part's own x0 and x1
+    if (part.type === "shelf") {
+        const halves = joined(parts, part);
+        span = { x0: Math.min(...halves.map((s) => s.x0)), x1: Math.max(...halves.map((s) => s.x1)) };
+        if (overPanel(parts, span)) return { parts, id: null };
+    }
+    const out = ADD[part.type](parts, span, height);
     if (out.id === null) return out;
     const keep = Object.fromEntries(["z", "d", "contents"].filter((k) => k in part).map((k) => [k, part[k]]));
     return { id: out.id, parts: out.parts.map((p) => (p.id === out.id ? { ...p, ...keep } : p)) };
@@ -190,6 +332,7 @@ export function duplicate(parts, id, height) {
 // Moves a panel to x, kept a bay's width from the walls and the other panels, and takes
 // along every shelf, rod, drawer and kick that ends at one of its faces. Each of those keeps
 // a bay's width too, so the panel can't be pushed past the other end of half a split part.
+// A shelf lying on top of the panel is not held by its faces and stays where it is.
 // Returns the same array when the panel does not move.
 export function movePanel(parts, id, x, width) {
     const panel = parts.find((p) => p.id === id && p.type === "panel");
@@ -205,8 +348,9 @@ export function movePanel(parts, id, x, width) {
     const left = panel.x;              // the panel's two faces before the move
     const right = panel.x + BOARD_T;
     const near = (u, v) => Math.abs(u - v) < toUnits(ATTACH);
+    const fixed = (p) => !("x0" in p) || (p.type === "shelf" && p.y - BOARD_T >= panel.h);
     for (const p of parts) {
-        if (!("x0" in p)) continue;
+        if (fixed(p)) continue;
         // One that is already narrower than a bay can't get narrower, but is not made wider.
         if (near(p.x1, left)) lo = Math.max(lo, Math.min(left, p.x0 + gap));
         if (near(p.x0, right)) hi = Math.min(hi, Math.max(left, p.x1 - gap - BOARD_T));
@@ -217,7 +361,7 @@ export function movePanel(parts, id, x, width) {
 
     return parts.map((p) => {
         if (p === panel) return { ...p, x: to };
-        if (!("x0" in p)) return p;
+        if (fixed(p)) return p;
         const x1 = near(p.x1, left) ? to : p.x1;
         const x0 = near(p.x0, right) ? to + BOARD_T : p.x0;
         return x0 === p.x0 && x1 === p.x1 ? p : { ...p, x0, x1 };
@@ -236,18 +380,28 @@ export function canSplit(part, way) {
 }
 
 // The free height above a shelf: up to the next shelf over it, or the clothes of a rod.
-function clearAbove(parts, shelf, height) {
+// With solid set, clothes don't count: only the next shelf, a rod itself and the ceiling.
+function clearAbove(parts, shelf, height, solid = false) {
     let clear = height - shelf.y;
     for (const p of parts) {
         if (p === shelf || !("x0" in p) || !overlapsX(p, shelf)) continue;
         if (p.type === "shelf" && p.y > shelf.y) clear = Math.min(clear, p.y - BOARD_T - shelf.y);
-        if (p.type === "rod" && p.y > shelf.y) clear = Math.min(clear, p.y - toUnits(HANG_DROP + SHORT_HANG) - shelf.y);
+        // A divider may stand in the room kept for clothes, but not in the rod itself.
+        const under = solid ? SIZES.rodR : toUnits(HANG_DROP + SHORT_HANG);
+        if (p.type === "rod" && p.y > shelf.y) clear = Math.min(clear, p.y - under - shelf.y);
     }
     return clear;
 }
 
+// How tall a divider standing on a shelf is: the free height above the shelf, between 4 and
+// 14 in, but never up into the next shelf, a rod or the ceiling.
+function dividerH(parts, shelf, height) {
+    const h = Math.max(4 * INCH, Math.min(14 * INCH, clearAbove(parts, shelf, height)));
+    return Math.max(1, Math.min(h, clearAbove(parts, shelf, height, true)));
+}
+
 // Splits a shelf or drawer in two. The first half keeps the part's id. Side by side adds a
-// divider on the seam. Returns the same array when the part can't be split that way.
+// divider on the seam, when there is room for one. Returns the same array when the part can't be split that way.
 export function split(parts, id, way, height) {
     const part = parts.find((p) => p.id === id);
     if (!part || !canSplit(part, way)) return parts;
@@ -268,8 +422,10 @@ export function split(parts, id, way, height) {
             // The halves meet, and the divider stands on top of the seam.
             first = { ...part, x1: middle };
             second.x0 = middle;
-            const h = Math.max(4 * INCH, Math.min(14 * INCH, clearAbove(parts, part, height)));
-            extra.push({ ...divider, y0: part.y, h, z: part.z, d: part.d - HALF_INCH });
+            // With less than an inch over the shelf there is no room for a divider.
+            if (clearAbove(parts, part, height, true) >= INCH) {
+                extra.push({ ...divider, y0: part.y, h: dividerH(parts, part, height), z: part.z, d: part.d - HALF_INCH });
+            }
         }
     } else {
         const lower = Math.ceil(part.h / 2);   // an odd unit goes to the lower drawer
@@ -302,7 +458,9 @@ export function refitWidth(parts, from, to) {
     const scale = (to - boards) / (from - boards);
     const place = (x) => {
         const hard = rigid.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(x, b) - a), 0);
-        return roundHalfUp(hard + (x - hard) * scale);
+        // The boards are whole units, so only the open part is rounded: a part that ends at a
+        // board's face lands exactly on it again.
+        return hard + roundHalfUp((x - hard) * scale);
     };
     const next = parts.map((p) => ("x" in p ? { ...p, x: place(p.x) } : { ...p, x0: place(p.x0), x1: place(p.x1) }));
 
@@ -314,4 +472,89 @@ export function refitWidth(parts, from, to) {
     const gone = after.filter((s, i) => s.x1 - s.x0 < min && before[i].x1 - before[i].x0 >= min);
     const inside = (p, s) => ("x" in p ? p.x >= s.x0 && p.x + BOARD_T <= s.x1 : p.x0 >= s.x0 && p.x1 <= s.x1);
     return next.filter((p) => p.type === "panel" || !gone.some((s) => inside(p, s)));
+}
+
+// Refits the parts when the zone's height changes from `from` to `to`. The parts at the
+// top follow the ceiling the way the layouts place them: the top shelf, the panels under
+// it and the rods hung just under it move by as much as the top shelf's height changes,
+// which is nothing while both ceilings are above its reach. Everything else stays where
+// it is from the floor. Then whatever still reaches past the new top is squeezed under it.
+// Parts that no longer fit at all are left for dropUnbuildable.
+export function refitHeight(parts, from, to) {
+    const topAt = (h) => Math.min(toUnits(S.topMax), h - toUnits(S.topClear));
+    const was = topAt(from);
+    const by = topAt(to) - was;
+    const drop = toUnits(S.rodDrop);
+    let next = by === 0 ? parts : parts.map((p) => {
+        if (p.type === "panel" && p.h === was - BOARD_T) return { ...p, h: p.h + by };
+        if (p.type === "shelf" && p.y === was) return { ...p, y: p.y + by };
+        if (p.type === "divider" && p.y0 === was) return { ...p, y0: p.y0 + by };
+        if (p.type === "rod" && p.y === was - drop) return { ...p, y: p.y + by };
+        return p;
+    });
+
+    // Nothing goes through the ceiling, and no panel goes through a shelf lying on it.
+    next = next.map((p) => (p.type === "shelf" && p.y > to ? { ...p, y: to } : p));
+    next = next.map((p) => {
+        if (p.type !== "panel") return p;
+        const over = next.filter((q) => q.type === "shelf" && overPanel([p], q)).map((q) => q.y - BOARD_T);
+        const h = Math.min(p.h, to, ...over.filter((under) => under > 0));
+        return h === p.h ? p : { ...p, h };
+    });
+    // A rod that no longer fits under its top hangs just under it.
+    next = next.map((p) => {
+        if (p.type !== "rod") return p;
+        const top = topOf(next, p, to);
+        return p.y + SIZES.rodR > top ? { ...p, y: top + BOARD_T - drop } : p;
+    });
+    // A divider stops at the shelf over it, and at the ceiling.
+    for (const shelf of next.filter((p) => p.type === "shelf")) next = cutUnder(next, shelf);
+    next = next.map((p) => (p.type === "divider" && p.y0 < to && p.y0 + p.h > to ? { ...p, h: to - p.y0 } : p));
+
+    return next.every((p, i) => p === parts[i]) ? parts : next;
+}
+
+// Refits the parts when the zone's depth changes to `to`. Nothing changes while every
+// part still fits. A board that would stick out of the front is cut back to the new
+// depth, and a rod or a toe kick moves back with the fronts.
+export function refitDepth(parts, to) {
+    const next = parts.map((p) => {
+        const b = box(p, SIZES);
+        if (!b) return p;
+        if (p.type === "kick") {
+            const z = Math.max(0, to - BOARD_T - KICK_BACK);
+            return p.z > z ? { ...p, z } : p;
+        }
+        if (b.z1 <= to) return p;
+        if (p.type === "rod") return { ...p, z: to - SIZES.rodR };
+        return { ...p, d: Math.max(1, to - p.z) };
+    });
+    return next.every((p, i) => p === parts[i]) ? parts : next;
+}
+
+// The errors the buildability check finds in the design `after` that `before` did not have.
+// Each design is { zone, parts }. Warnings are left out: they never stop an edit.
+export function newErrors(before, after) {
+    const key = (p) => `${p.check}|${p.parts.join()}|${p.message}`;
+    const errors = (design) => buildProblems(design).filter((p) => p.severity === "error");
+    const had = new Set(errors(before).map(key));
+    return errors(after).filter((p) => !had.has(key(p)));
+}
+
+// The last step of a refit: removes parts until the design has no error that `before`
+// did not have. Of the parts in an error, the narrowest goes, so a divider goes before a
+// shelf and a shelf in one section before the top shelf. Panels and toe kicks are never
+// removed here, so an error only they can fix is left for the check to report.
+export function dropUnbuildable(before, design) {
+    const wide = (p) => ("x0" in p ? p.x1 - p.x0 : BOARD_T);
+    let parts = design.parts;
+    for (let i = design.parts.length; i > 0; i--) {
+        const [first] = newErrors(before, { ...design, parts });
+        if (!first) break;
+        const involved = parts.filter((p) => first.parts.includes(p.id) && REMOVABLE.includes(p.type));
+        if (involved.length === 0) break;
+        const victim = involved.reduce((a, b) => (wide(b) <= wide(a) ? b : a));
+        parts = removePart(parts, victim.id);
+    }
+    return parts;
 }

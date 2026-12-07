@@ -1,8 +1,13 @@
 const DOC_KEYS = ["zone", "parts", "doors", "finish"];
-import { BOARD_T, addDrawer, addRod, addShelf, duplicate, flip, movePanel, moveY, refitWidth, removePart, split } from "./edits";
+import {
+    BOARD_T, addDrawer, addRod, addShelf, dropUnbuildable, duplicate, flip, movePanel, moveY, newErrors,
+    refitDepth, refitHeight, refitWidth, removePart, split,
+} from "./edits";
 import { sections } from "../../engine";
 
-export const initialState = {design: null, past: [], future: [], group: null, selection: null};
+// notice is { id, key, message } after a typed part field was put back or corrected: the
+// part, the field and what to tell the user. It is cleared by the next change.
+export const initialState = {design: null, past: [], future: [], group: null, selection: null, notice: null};
 
 function pick(design) {
     return Object.fromEntries(DOC_KEYS.map((x) => [x, design[x]]));
@@ -29,7 +34,44 @@ function reselect(state) {
     return { ...state, selection: now ? { kind: "section", x0: now.x0, x1: now.x1 } : null };
 }
 
+// Whether these parts would leave the design with an error it does not have now. An edit
+// that would is not made: the edit functions stop short of other parts themselves, and
+// this catches what they miss.
+const breaks = (state, parts) => newErrors(state.design, { ...state.design, parts }).length > 0;
+
+// Closes a typed change to one field of a part. `last` is the design from before the typing.
+// The height of a shelf or rod and the position of a panel go through the same moves as a
+// drag, so they stop at the same places and take the same parts along. Any other field
+// keeps what was typed unless that leaves the design with an error it did not have: then
+// the part goes back to how it was.
+// Returns { design, notice }: notice says why the field no longer shows what was typed,
+// and is null when it does.
+function typedPart(last, design, id, key) {
+    const part = design.parts.find((p) => p.id === id);
+    const old = last.parts.find((p) => p.id === id);
+    if (!part || !old || part[key] === old[key]) return { design, notice: null };
+    const height = design.zone.height?.value;
+    const width = design.zone.width?.value;
+    let parts = design.parts;
+    if (key === "y" && height) parts = moveY(last.parts, id, part.y, height);
+    else if (key === "x" && part.type === "panel" && width) parts = movePanel(last.parts, id, part.x, width);
+
+    const [error] = newErrors({ ...design, ...last }, { ...design, parts });
+    if (error) {
+        const why = error.message[0].toLowerCase() + error.message.slice(1);
+        return { design: { ...design, parts: last.parts }, notice: { id, key, message: `Put back. With that value, ${why}` } };
+    }
+    const stopped = parts.find((p) => p.id === id)[key] !== part[key];
+    return { design: { ...design, parts }, notice: stopped ? { id, key, message: "Stopped where it still fits." } : null };
+}
+
 export function designReducer(state, action) {
+    const next = reduce(state, action);
+    // A notice about a typed value stays until the next change of any kind.
+    return state.notice && next !== state && next.notice === state.notice ? { ...next, notice: null } : next;
+}
+
+function reduce(state, action) {
     switch (action.type) {
         case "loaded":
             return {...initialState, design: action.design};
@@ -43,15 +85,30 @@ export function designReducer(state, action) {
             if (!state.group) return state;
             const last = state.past[state.past.length - 1];
             let design = state.design;
+            let notice = null;
             if (state.group === "zone.width") {
                 // The width the parts were last fitted to: the newest one in the history. A field
                 // that was emptied and left has no width, so look further back.
                 const from = state.past.findLast((doc) => doc.zone.width?.value)?.zone.width.value;
                 const to = design.zone.width?.value;
                 if (from && to && from !== to) design = { ...design, parts: refitWidth(design.parts, from, to) };
+            } else if (state.group === "zone.height" || state.group === "zone.depth") {
+                // As for the width: refit from the size the parts were last fitted to. Parts
+                // that can't be made to fit the new size are removed.
+                const dim = state.group.slice("zone.".length);
+                const fitted = state.past.findLast((doc) => doc.zone[dim]?.value);
+                const from = fitted?.zone[dim].value;
+                const to = design.zone[dim]?.value;
+                if (from && to && from !== to) {
+                    const parts = dim === "height" ? refitHeight(design.parts, from, to) : refitDepth(design.parts, to);
+                    design = { ...design, parts: dropUnbuildable(fitted, { ...design, parts }) };
+                }
+            } else if (last) {
+                const [id, key] = state.group.split(".");
+                if (key) ({ design, notice } = typedPart(last, design, id, key));
             }
             const same = JSON.stringify(last) === JSON.stringify(pick(design));
-            return { ...state, design, past: same ? state.past.slice(0, -1) : state.past, group: null };
+            return { ...state, design, past: same ? state.past.slice(0, -1) : state.past, group: null, notice };
         }
         case "undo": {
             if (state.past.length === 0) return state;
@@ -94,11 +151,14 @@ export function designReducer(state, action) {
             const height = state.design.zone.height?.value;
             if (!height) return state;
             const parts = moveY(state.design.parts, action.id, action.y, height);
+            if (parts === state.design.parts || breaks(state, parts)) return state;
             return edit(state, { ...state.design, parts }, action.group);
         }
         case "removePart": {
-            const parts = removePart(state.design.parts, action.id);
-            if (parts === state.design.parts) return state;
+            const removed = removePart(state.design.parts, action.id);
+            if (removed === state.design.parts) return state;
+            // What the removed part held up goes with it, such as a drawer that sat on a shelf.
+            const parts = dropUnbuildable(state.design, { ...state.design, parts: removed });
             // Nothing is selected afterwards, so the panel goes back to the design.
             return { ...edit(state, { ...state.design, parts }), selection: null };
         }
@@ -109,14 +169,14 @@ export function designReducer(state, action) {
             if (!height) return state;
             const add = { addShelf, addRod, addDrawer }[action.type];
             const { parts, id } = add(state.design.parts, action.section, height);
-            if (parts === state.design.parts) return state;   // there was no room for it
+            if (parts === state.design.parts || breaks(state, parts)) return state;   // there was no room for it
             return { ...edit(state, { ...state.design, parts }), selection: { kind: "part", id } };
         }
         case "duplicate": {
             const height = state.design.zone.height?.value;
             if (!height) return state;
             const { parts, id } = duplicate(state.design.parts, action.id, height);
-            if (parts === state.design.parts) return state;
+            if (parts === state.design.parts || breaks(state, parts)) return state;
             return { ...edit(state, { ...state.design, parts }), selection: { kind: "part", id } };
         }
         case "movePanel": {
@@ -128,6 +188,7 @@ export function designReducer(state, action) {
             const moved = movePanel(list, action.id, action.x, width);
             if (moved === list) return state;
             const parts = isSection ? moved.slice(0, -1) : moved;
+            if (breaks(state, parts)) return state;
             const selection = isSection ? moved.at(-1) : s;
             return { ...edit(state, { ...state.design, parts }, action.group), selection };
         }
@@ -135,6 +196,7 @@ export function designReducer(state, action) {
             const height = state.design.zone.height?.value;
             if (!height) return state;
             const parts = split(state.design.parts, action.id, action.way, height);
+            if (parts === state.design.parts || breaks(state, parts)) return state;
             return edit(state, { ...state.design, parts });
         }
         case "restore": {

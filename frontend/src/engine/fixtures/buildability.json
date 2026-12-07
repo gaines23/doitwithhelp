@@ -1,0 +1,261 @@
+{
+  "about": "Buildability check. Each case is a design in (zone and parts) and the problems the engine must return, in order. An empty list means the design can be built. Lengths are integers in 1/32 inch; every case but the last uses a 72 x 96 x 24 in space and the default settings (3/4 in boards, 0.65 in rod radius, 30 in of hanging room). The hanging room is the prototype's and is TODO(verify).",
+  "cases": [
+    {
+      "name": "overlap: parts that only touch do not overlap",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "shelf-2", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "overlap: a shelf at a rod's height",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 1280, "z": 352, "contents": "mixed" },
+          { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 960, "y": 1290, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "overlap", "severity": "error", "parts": ["rod-1", "shelf-1"], "message": "A rod and a shelf overlap." }
+      ]
+    },
+    {
+      "name": "overlap: two parts of the same type",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1160, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "overlap", "severity": "error", "parts": ["shelf-1", "shelf-2"], "message": "Two shelves overlap." }
+      ]
+    },
+    {
+      "name": "outside: a shelf deeper than the space",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 800, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "outside", "severity": "error", "parts": ["shelf-1"], "message": "A shelf sticks out past the front of the space." }
+      ]
+    },
+    {
+      "name": "outside: a shelf as deep as the space stays inside",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 768, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "outside: a rod centred on the ceiling",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "rod-1", "type": "rod", "x0": 0, "x1": 2304, "y": 3072, "z": 352, "contents": "mixed" }
+        ]
+      },
+      "problems": [
+        { "check": "outside", "severity": "error", "parts": ["rod-1"], "message": "A rod goes above the ceiling." }
+      ]
+    },
+    {
+      "name": "support: a split shelf with its halves at different heights",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1264, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "shelf-2", "type": "shelf", "x0": 1264, "x1": 1544, "y": 1344, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "support", "severity": "error", "parts": ["shelf-1"], "message": "The right end of a shelf isn't held by a panel, a divider or a wall." },
+        { "check": "support", "severity": "error", "parts": ["shelf-2"], "message": "The left end of a shelf isn't held by a panel, a divider or a wall." }
+      ]
+    },
+    {
+      "name": "support: a split shelf with its halves at the same height and a divider on the seam",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1264, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "shelf-2", "type": "shelf", "x0": 1264, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "divider-1", "type": "divider", "x": 1252, "y0": 1152, "h": 448, "z": 0, "d": 432 }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "support: a rod that stops short of the panel",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "rod-1", "type": "rod", "x0": 0, "x1": 900, "y": 2576, "z": 352, "contents": "mixed" }
+        ]
+      },
+      "problems": [
+        { "check": "support", "severity": "error", "parts": ["rod-1"], "message": "The right end of a rod isn't held by a panel, a divider or a wall." }
+      ]
+    },
+    {
+      "name": "support: a shelf end resting on top of a panel",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 984, "y": 2688, "z": 0, "d": 448, "contents": "bins" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "support: a shelf above the top of the panel it ends at",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 960, "y": 2800, "z": 0, "d": 448, "contents": "bins" }
+        ]
+      },
+      "problems": [
+        { "check": "support", "severity": "error", "parts": ["shelf-1"], "message": "The right end of a shelf isn't held by a panel, a divider or a wall." }
+      ]
+    },
+    {
+      "name": "base: a drawer stack on the floor with no toe kick reports its lowest drawer",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 0, "h": 320, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 320, "h": 320, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "base", "severity": "error", "parts": ["drawer-1"], "message": "A drawer has no toe kick, shelf or drawer under it." }
+      ]
+    },
+    {
+      "name": "base: a drawer stack on a toe kick",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 320, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 432, "h": 320, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "base: the bottom drawer removed, leaving the next one over a gap",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 432, "h": 320, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "base", "severity": "error", "parts": ["drawer-2"], "message": "A drawer has no toe kick, shelf or drawer under it." }
+      ]
+    },
+    {
+      "name": "base: a drawer sitting on a shelf",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 1152, "h": 320, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "clearance: a shelf 20 in under a rod",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 1280, "z": 352, "contents": "mixed" },
+          { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 960, "y": 640, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "clearance", "severity": "warning", "parts": ["rod-1", "shelf-1"], "message": "A rod has less than 30 in of hanging room under it." }
+      ]
+    },
+    {
+      "name": "clearance: a shelf exactly 30 in under a rod",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 1280, "z": 352, "contents": "mixed" },
+          { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 960, "y": 320, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "clearance: a rod 28 in above the floor",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 896, "z": 352, "contents": "mixed" }
+        ]
+      },
+      "problems": [
+        { "check": "clearance", "severity": "warning", "parts": ["rod-1"], "message": "A rod has less than 30 in of hanging room under it." }
+      ]
+    },
+    {
+      "name": "zone: no width yet, so the parts are not checked",
+      "design": {
+        "zone": { "width": { "value": null, "source": null }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1160, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "zone", "severity": "error", "parts": [], "message": "Enter the width, height and depth of the space." }
+      ]
+    }
+  ]
+}
