@@ -5,6 +5,9 @@ export function createMaterials() {
     const floorTexture = canvasTexture(1024, 1024, drawFloor, 7, 7);
     const woodTexture = canvasTexture(512, 512, drawWood);
     const louverTexture = canvasTexture(64, 512, drawLouver, 1, 3);
+    // The same wood, turned a quarter turn so the grain runs along a rod, not around it.
+    const dowelTexture = canvasTexture(256, 256, drawWood);
+    dowelTexture.rotation = Math.PI / 2;
     const materials = {
         floor: new MeshStandardMaterial({ map: floorTexture, roughness: 0.62 }),
         ceil: new MeshStandardMaterial({ color: "#f9f7f5", roughness: 0.95 }),
@@ -14,12 +17,15 @@ export function createMaterials() {
         birch: new MeshStandardMaterial({ map: woodTexture, roughness: 0.55 }),
         white: new MeshStandardMaterial({ color: "#fbfbf9", roughness: 0.4 }),
         metal: new MeshStandardMaterial({ color: "#e6e7e9", metalness: 1, roughness: 0.28 }),
+        dowel: new MeshStandardMaterial({ map: dowelTexture, roughness: 0.6 }),   // a wood rod
         cloth: ["#db9b85", "#77919f", "#f5f2ec", "#b8c4af", "#e6d16d", "#898c96",
         "#eee9e2", "#c48493", "#86adba", "#f8f6f3", "#62b0db", "#a19388"]
             .map((color) => new MeshStandardMaterial({ color, roughness: 1 })),
         bin: new MeshStandardMaterial({ color: "#e9e4db", roughness: 0.95}),
         door: new MeshStandardMaterial({ map: louverTexture, roughness: 0.6 }),
         highlight: new MeshStandardMaterial({ color: "#77b0a3", roughness: 0.5, emissive: "#5c9387", emissiveIntensity: 0.6 }),
+        problem: new MeshStandardMaterial({ color: "#d9837b", roughness: 0.5, emissive: "#b3261e", emissiveIntensity: 0.45 }),
+        caution: new MeshStandardMaterial({ color: "#e3c078", roughness: 0.5, emissive: "#b8892b", emissiveIntensity: 0.4 }),
     };
 
     return {
@@ -29,6 +35,7 @@ export function createMaterials() {
             Object.values(materials).flat().forEach((material) => material.dispose());
             woodTexture.dispose();
             louverTexture.dispose();
+            dowelTexture.dispose();
         }
     }
 }

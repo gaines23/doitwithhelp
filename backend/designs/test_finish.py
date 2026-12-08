@@ -6,7 +6,19 @@ from .finish import validate_finish
 from .models import Design
 
 
-@pytest.mark.parametrize("finish", [{}, {"color": ""}, {"color": "birch"}, {"color": "white"}])
+@pytest.mark.parametrize(
+    "finish",
+    [
+        {},
+        {"color": ""},
+        {"color": "birch"},
+        {"color": "white"},
+        {"rod": ""},
+        {"rod": "metal"},
+        {"rod": "wood"},
+        {"color": "white", "rod": "wood"},
+    ],
+)
 def test_finish_that_is_allowed(finish):
     assert validate_finish(finish) == []
 
@@ -21,6 +33,10 @@ def test_finish_that_is_allowed(finish):
         ({"color": None}, ["color"]),
         ({"color": "birch", "sheen": "matte"}, ["sheen"]),
         ({"colour": "white"}, ["colour"]),
+        ({"rod": "brass"}, ["rod"]),
+        ({"rod": None}, ["rod"]),
+        ({"rod": "birch"}, ["rod"]),  # a board colour is not a rod material
+        ({"color": "wood"}, ["color"]),  # and a rod material is not a board colour
     ],
 )
 def test_finish_that_is_not_allowed(finish, paths):
@@ -88,3 +104,31 @@ def test_put_saves_the_finish():
     design.refresh_from_db()
     assert design.finish == {"color": "white"}
     assert design.version == 2
+
+
+@pytest.mark.django_db
+def test_put_saves_the_rod_material_with_the_colour():
+    design, client = _design_and_client()
+
+    response = client.put(
+        f"/api/designs/{design.id}/{design.version}/",
+        {"finish": {"color": "white", "rod": "wood"}},
+        format="json",
+    )
+    assert response.status_code == 200
+
+    design.refresh_from_db()
+    assert design.finish == {"color": "white", "rod": "wood"}
+
+
+@pytest.mark.django_db
+def test_put_with_a_bad_rod_material_returns_400():
+    design, client = _design_and_client()
+
+    response = client.put(
+        f"/api/designs/{design.id}/{design.version}/",
+        {"finish": {"rod": "brass"}},
+        format="json",
+    )
+    assert response.status_code == 400
+    assert response.json() == {"finish": {"rod": "Must be one of metal, wood, or empty."}}

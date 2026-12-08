@@ -305,4 +305,23 @@ describe('Editor', () => {
     expect(screen.getByRole('button', { name: 'White' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Birch' })).toHaveAttribute('aria-pressed', 'false')
   })
+
+  it('stores the rod material that is picked', () => {
+    const { updateIn } = renderWithSpies(designOfSize([72, 96, 24]))
+    fireEvent.click(screen.getByRole('button', { name: 'Wood rods' }))
+    expect(updateIn).toHaveBeenCalledWith('finish', 'rod', 'wood')
+  })
+
+  it('shows the stored rod material, and metal when none is stored', () => {
+    const { rerenderWith } = renderEditor(designOfSize([72, 96, 24]))
+    expect(screen.getByRole('button', { name: 'Metal rods' })).toHaveAttribute('aria-pressed', 'true')
+
+    rerenderWith({ ...designOfSize([72, 96, 24]), finish: { rod: '' } })
+    expect(screen.getByRole('button', { name: 'Metal rods' })).toHaveAttribute('aria-pressed', 'true')
+
+    rerenderWith({ ...designOfSize([72, 96, 24]), finish: { color: 'white', rod: 'wood' } })
+    expect(screen.getByRole('button', { name: 'Wood rods' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Metal rods' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'White' })).toHaveAttribute('aria-pressed', 'true')
+  })
 })

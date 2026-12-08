@@ -39,7 +39,7 @@ function rememberSway(on) {
     }
 }
 
-export default function Scene({zone, parts, doors, finish, selection, onSelect, dispatch}) {
+export default function Scene({zone, parts, doors, finish, selection, onSelect, dispatch, flagged}) {
     const W = toInches(zone.width.value);
     const H = toInches(zone.height.value);
     const D = toInches(zone.depth.value);
@@ -50,6 +50,7 @@ export default function Scene({zone, parts, doors, finish, selection, onSelect, 
     useEffect(() => () => materials.dispose(), [materials]);
 
     const board = finish?.color === "white" ? materials.white : materials.birch;
+    const rodMaterial = finish?.rod === "wood" ? materials.dowel : materials.metal;   // every rod
 
     const [grabbing, setGrabbing] = useState(false);
 
@@ -88,7 +89,14 @@ export default function Scene({zone, parts, doors, finish, selection, onSelect, 
         <div className="flex h-full flex-col">
             <div className="flex items-center gap-2 p-2">
                 <div className="flex-2">
-                    <Segmented label="Walls" size="small" className="bg-page" value={walls} onChange={setWalls} options={WALL_VIEWS} />
+                    <Segmented 
+                        label="Walls" 
+                        size="small" 
+                        className="bg-page" 
+                        value={walls} 
+                        onChange={setWalls} 
+                        options={WALL_VIEWS} 
+                    />
                 </div>
                 <div className="flex-1">
                     <div className="w-max ml-auto">
@@ -134,6 +142,8 @@ export default function Scene({zone, parts, doors, finish, selection, onSelect, 
                             selectedId={selection?.kind === "part" ? selection.id : null}
                             onSelect={onSelect}
                             board={board}
+                            rodMaterial={rodMaterial}
+                            flagged={flagged}
                         />
                         <Handles parts={parts} selection={selection} H={H} dispatch={dispatch} onHold={setHeld} />
 

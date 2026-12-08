@@ -12,6 +12,13 @@ export const FINISHES = [
     { value: "white", label: "White", swatch: "#F6F5F2" },
 ];
 
+// What every rod in a design is made of. Stored as finish.rod; empty means metal.
+// Kept in step by hand with ROD_MATERIALS in backend/designs/finish.py.
+export const ROD_MATERIALS = [
+    { value: "metal", label: "Metal", swatch: "#C9CCD1" },
+    { value: "wood", label: "Wood", swatch: "#D8C29D" },
+];
+
 export const PART_LABELS = {
     panel: "Panel", shelf: "Shelf", rod: "Rod", drawer: "Drawer", divider: "Divider", kick: "Toe kick",
 };

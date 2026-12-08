@@ -36,14 +36,14 @@ function Kick({ part, material }) {
     return <Board size={[x1 - x0, h, T]} position={[(x0 + x1) / 2, h / 2, z + T / 2]} material={material} />;
 }
 
-function Rod({ part, parts, materials, selected }) {
+function Rod({ part, parts, materials, mark, rodMaterial }) {
     const { x0, x1, y, z } = part;
     return (
         <>
         <mesh
             position={[(x0 + x1) / 2, y, z]}
             rotation={[0, 0, Math.PI / 2]}
-            material={selected ? materials.highlight : materials.metal}
+            material={mark ?? rodMaterial}
             castShadow
             receiveShadow
         >
@@ -66,13 +66,19 @@ function Shelf({ part, parts, H, material, materials }) {
 
 const PART_COMPONENTS = { panel: Panel, shelf: Shelf, divider: Divider, kick: Kick, rod: Rod, drawer: Drawer };
 
-export default function Parts({ parts, materials, board, H, selectedId, onSelect }) {
+export default function Parts({ parts, materials, board, rodMaterial, H, selectedId, onSelect, flagged }) {
     const inches = useMemo(() => parts.map(inInches), [parts]);
 
     return inches.map((x) => {
         const Part = PART_COMPONENTS[x.type];
         if (!Part) return null;
         const selected = x.id === selectedId;
+
+        // Selected wins, then what the buildability check says about the part.
+        const mark = selected ? materials.highlight
+            : flagged?.get(x.id) === "error" ? materials.problem
+            : flagged?.get(x.id) === "warning" ? materials.caution
+            : null;
 
         function handleClick(event) {
             event.stopPropagation();                  // the nearest part only
@@ -85,7 +91,9 @@ export default function Parts({ parts, materials, board, H, selectedId, onSelect
                 <Part
                     part={x}
                     parts={inches}
-                    material={selected ? materials.highlight : board}
+                    material={mark ?? board}
+                    mark={mark}
+                    rodMaterial={rodMaterial}
                     materials={materials}
                     selected={selected}
                     H={H}

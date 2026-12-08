@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button, Checkbox, ConfirmDialog, Dropdown, SectionLabel, Segmented, Stack, Text } from '../../../ui/ui'
 import { SPACES } from '../../../spaces'
-import { DOOR_OPTIONS, FINISHES } from '../../../ui/options';
+import { DOOR_OPTIONS, FINISHES, ROD_MATERIALS } from '../../../ui/options';
 import { BALANCED_DEFAULTS, balanced, hanging, shelving } from '../../../engine';
 
 const LAYOUTS = {balanced, hanging, shelving};
@@ -155,6 +155,27 @@ export default function ClosetPanel({ design, onChange, updateIn, dispatch }) {
                                 style={{ background: x.swatch }}
                             />
                             {x.label}
+                        </span>
+                    )
+                }))}
+            />
+
+            {/* One choice for every rod in the design, stored beside the board colour. */}
+            <Segmented
+                label="Rods"
+                fullWidth
+                value={design.finish?.rod || "metal"}
+                onChange={(rod) => updateIn("finish", "rod", rod)}
+                options={ROD_MATERIALS.map((x) => ({
+                    value: x.value,
+                    label: (
+                        <span className="flex items-center gap-2">
+                            <span
+                                aria-hidden="true"
+                                className="size-3 rounded-xs border border-line-strong"
+                                style={{ background: x.swatch }}
+                            />
+                            {x.label} rods
                         </span>
                     )
                 }))}

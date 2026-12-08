@@ -30,6 +30,17 @@ export default function EditorLayout() {
     const parts = design?.parts;
     const problems = useMemo(() => (zone && parts ? buildProblems({ zone, parts }) : []), [zone, parts]);
 
+    // The parts the check has something to say about: id -> "error" or "warning". An error wins.
+    const flagged = useMemo(() => {
+        const map = new Map();
+        for (const problem of problems) {
+            for (const id of problem.parts) {
+                if (map.get(id) !== "error") map.set(id, problem.severity);
+            }
+        }
+        return map;
+    }, [problems]);
+
     // Keep Layout's list in step with the server: swap in the saved copy and move it to
     // the top, matching the list endpoint's newest-first (-updated_on) order.
     // A save that fails after the editor has closed gets a message from Layout, at the top of
@@ -112,6 +123,7 @@ export default function EditorLayout() {
                         onSelect={(selection) => dispatch({type: "select", selection })}
                         dispatch={dispatch}
                         finish={design.finish}
+                        flagged={flagged}
                     />
                     : <p className="p-6">Enter width, height, and depth to see the design</p>
                 }
