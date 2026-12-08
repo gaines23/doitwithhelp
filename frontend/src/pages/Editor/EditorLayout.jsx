@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useMemo, useReducer, useState } from 'react'
 import { useOutletContext, useParams } from 'react-router'
 import * as api from '../../api'
 import { Spinner } from '../../ui/ui';
@@ -8,9 +8,10 @@ import Editor from './Editor';
 import SelectedPart from './Panels/SelectedPart';
 import Scene from '../../scene/Scene';
 import { designReducer, initialState } from './designReducer';
-import { sections } from '../../engine';
+import { buildProblems, sections } from '../../engine';
 import { BOARD_T } from './edits';
 import Snapshots from './Snapshots';
+import Problems from './Problems';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
 // editor panel and the design view, so both always read the same design.
@@ -22,6 +23,23 @@ export default function EditorLayout() {
     const { setDesigns, addNotice } = useOutletContext();
     const [state, dispatch] = useReducer(designReducer, initialState);
     const { design } = state;
+
+    // The buildability check. zone and parts are new objects after every edit, so this runs
+    // once per edit. It sits above the early returns below: a hook can't come after a return.
+    const zone = design?.zone;
+    const parts = design?.parts;
+    const problems = useMemo(() => (zone && parts ? buildProblems({ zone, parts }) : []), [zone, parts]);
+
+    // The parts the check has something to say about: id -> "error" or "warning". An error wins.
+    const flagged = useMemo(() => {
+        const map = new Map();
+        for (const problem of problems) {
+            for (const id of problem.parts) {
+                if (map.get(id) !== "error") map.set(id, problem.severity);
+            }
+        }
+        return map;
+    }, [problems]);
 
     // Keep Layout's list in step with the server: swap in the saved copy and move it to
     // the top, matching the list endpoint's newest-first (-updated_on) order.
@@ -105,22 +123,31 @@ export default function EditorLayout() {
                         onSelect={(selection) => dispatch({type: "select", selection })}
                         dispatch={dispatch}
                         finish={design.finish}
+                        flagged={flagged}
                     />
                     : <p className="p-6">Enter width, height, and depth to see the design</p>
                 }
             </section>
 
             <div className="w-full max-h-[48dvh] shrink-0 overflow-y-auto lg:max-w-sm lg:max-h-none">
-                {showSelected && (
-                    <SelectedPart
-                        part={part}
-                        selection={selection}
-                        dispatch={dispatch}
-                        section={section}
-                        canUndo={state.past.length > 0}
-                        canRedo={state.future.length > 0}
+                <div className="w-full max-h-[48dvh] shrink-0 overflow-y-auto lg:max-w-sm lg:max-h-none">
+                    <Problems 
+                        problems={problems}
+                        onSelect={(id) => dispatch({type: "select", selection: {kind: "part", id}})}
                     />
-                )}
+                    {showSelected && (
+                        <SelectedPart
+                            part={part}
+                            selection={selection}
+                            dispatch={dispatch}
+                            section={section}
+                            notice={state.notice}
+                            canUndo={state.past.length > 0}
+                            canRedo={state.future.length > 0}
+                        />
+                    )}
+                </div>
+                
                 {/* Hidden, not unmounted, while a part is selected: the layout picker and the
                     Drawers checkbox live in ClosetPanel's state and would reset. */}
                 <div hidden={showSelected}>

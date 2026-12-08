@@ -8,8 +8,10 @@ import UndoRedo from '../UndoRedo';
 
 // The panel for the selected part or section. It takes the editor panel's place while
 // something is selected. EditorLayout looks the part up and passes it in; for a selected
-// section, part is null and selection holds the section's edges.
-export default function SelectedPart({ part, selection, dispatch, section, canUndo, canRedo }) {
+// section, part is null and selection holds the section's edges. notice, when it is about
+// one of this part's fields, takes the place of that field's hint: it says why the field
+// no longer shows what was typed.
+export default function SelectedPart({ part, selection, dispatch, section, notice, canUndo, canRedo }) {
     const span = part ?? selection;   // a section has x0 and x1 too
     const wide = "x0" in span ? `${toInches(span.x1 - span.x0)} in wide. ` : "";
     const contents = part && CONTENTS[part.type];
@@ -45,7 +47,7 @@ export default function SelectedPart({ part, selection, dispatch, section, canUn
                             <InchesInput
                                 key={`${part.id}.${field.key}`}
                                 label={field.label}
-                                hint={field.hint}
+                                hint={notice?.id === part.id && notice.key === field.key ? notice.message : field.hint}
                                 min={field.min ?? 1}
                                 required
                                 dimension={{ value: part[field.key], source: "entered" }}

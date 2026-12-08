@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  BOARD_T, addDrawer, addRod, addShelf, canSplit, duplicate, flip, movePanel, moveY, removePart, split,
+  BOARD_T, addDrawer, addRod, addShelf, canSplit, dropUnbuildable, duplicate, flip, movePanel, moveY,
+  refitDepth, refitHeight, removePart, split,
 } from './edits.jsx'
-import { sections } from '../../engine'
+import { buildProblems, hanging, sections } from '../../engine'
 import fixtures from '../../engine/fixtures/balanced.json'
 
 // The Balanced layout at 72 x 96 x 24 in with drawers: a tower between two hanging sections.
@@ -17,6 +18,12 @@ const inches = (n) => n * 32
 const byId = (parts, id) => parts.find((p) => p.id === id)
 // The parts in `after` that are not in `before`, by id.
 const added = (before, after) => after.filter((p) => !before.some((q) => q.id === p.id))
+// What the buildability check says can't be built, leaving out its warnings.
+const dim = (value) => ({ value, source: 'entered' })
+const zone = { width: dim(W), height: dim(H), depth: dim(24 * 32) }
+const errors = (parts, height = H) => (
+  buildProblems({ zone: { ...zone, height: dim(height) }, parts }).filter((p) => p.severity === 'error')
+)
 
 describe('flip', () => {
   it('gives back the same parts when done twice', () => {
@@ -45,9 +52,43 @@ describe('moveY', () => {
     expect(byId(moveY(balanced, 'shelf-3', inches(62), H), 'shelf-3').y).toBe(inches(62))
   })
 
-  it('stops a shelf at 4 in and at the ceiling', () => {
-    expect(byId(moveY(balanced, 'shelf-3', 0, H), 'shelf-3').y).toBe(inches(4))
-    expect(byId(moveY(balanced, 'shelf-3', inches(200), H), 'shelf-3').y).toBe(H)
+  it('stops a shelf on the shelf under it and under the shelf over it', () => {
+    // shelf-3 is at 60 in, between shelf-2 at 48 in and shelf-4 at 72 in.
+    const down = moveY(balanced, 'shelf-3', 0, H)
+    expect(byId(down, 'shelf-3').y).toBe(inches(48) + BOARD_T)
+    expect(errors(down)).toEqual([])
+    const up = moveY(balanced, 'shelf-3', inches(200), H)
+    expect(byId(up, 'shelf-3').y).toBe(inches(72) - BOARD_T)
+    expect(errors(up)).toEqual([])
+  })
+
+  it('stops a shelf at 4 in, and at the tops of the panels that hold it', () => {
+    const shelf = { id: 'shelf-9', type: 'shelf', x0: right.x0, x1: right.x1, y: inches(20), z: 0, d: inches(14), contents: 'folded' }
+    const parts = [...balanced.filter((p) => p.id !== 'rod-3'), shelf]
+    expect(byId(moveY(parts, 'shelf-9', 0, H), 'shelf-9').y).toBe(inches(4))
+    const up = moveY(parts, 'shelf-9', inches(200), H)
+    expect(byId(up, 'shelf-9').y).toBe(byId(balanced, 'panel-2').h)
+    expect(errors(up)).toEqual([])
+  })
+
+  it('stops the top shelf at the ceiling', () => {
+    expect(byId(moveY(balanced, 'shelf-5', inches(200), H), 'shelf-5').y).toBe(H)
+  })
+
+  it('stops a rod under the top shelf, and on the clothes rail under it', () => {
+    const up = moveY(balanced, 'rod-3', inches(200), H)
+    expect(byId(up, 'rod-3').y).toBe(byId(balanced, 'panel-2').h - 21)   // the rod's top against the shelf
+    expect(errors(up)).toEqual([])
+    const down = moveY(balanced, 'rod-1', 0, H)                          // rod-2 hangs under it at 40.5 in
+    expect(byId(down, 'rod-1').y).toBe(inches(40.5) + 42)
+    expect(errors(down)).toEqual([])
+  })
+
+  it('cuts down the divider of a split shelf when the shelf over it moves down', () => {
+    const halves = split(balanced, 'shelf-2', 'side', H)   // at 48 in, its divider up to shelf-3
+    const moved = moveY(halves, 'shelf-3', inches(55), H)
+    expect(byId(moved, 'divider-1').h).toBe(inches(55 - 48) - BOARD_T)
+    expect(errors(moved)).toEqual([])
   })
 
   it('stops a rod at 30 in', () => {
@@ -70,6 +111,26 @@ describe('moveY', () => {
     }
   })
 
+  it('makes the divider on the seam as tall as the room above the shelf allows, up to 14 in', () => {
+    const halves = split(balanced, 'shelf-2', 'side', H)   // at 48 in, under shelf-3 at 60 in
+    expect(byId(halves, 'divider-1').h).toBe(inches(11.25))
+
+    const up = moveY(halves, 'shelf-2', inches(52), H)
+    expect(byId(up, 'divider-1').h).toBe(inches(7.25))   // up to the underside of shelf-3
+    expect(errors(up)).toEqual([])
+
+    const down = moveY(up, 'shelf-6', inches(40), H)
+    expect(byId(down, 'divider-1').h).toBe(inches(14))
+    expect(errors(down)).toEqual([])
+  })
+
+  it('keeps a shelf that passes over panels on top of them', () => {
+    expect(moveY(balanced, 'shelf-5', inches(40), H)).toBe(balanced)   // the top shelf rests on both panels
+    const up = moveY(balanced, 'shelf-5', inches(90), H)
+    expect(byId(up, 'shelf-5').y).toBe(inches(90))
+    expect(byId(moveY(up, 'shelf-5', 0, H), 'shelf-5').y).toBe(inches(84))
+  })
+
   it('moves a shelf that is not split on its own', () => {
     const halves = split(balanced, 'shelf-2', 'side', H)
     const moved = moveY(halves, 'shelf-3', inches(62), H)
@@ -90,6 +151,59 @@ describe('removePart', () => {
       expect(after).toHaveLength(balanced.length - 1)
       expect(byId(after, id)).toBeUndefined()
     }
+  })
+
+  it('removes both halves of a split shelf and the divider on the seam', () => {
+    const halves = split(balanced, 'shelf-2', 'side', H)
+    for (const id of ['shelf-2', 'shelf-6']) {
+      const after = removePart(halves, id)
+      expect(after.map((p) => p.id)).toEqual(balanced.filter((p) => p.id !== 'shelf-2').map((p) => p.id))
+      expect(errors(after)).toEqual([])
+    }
+  })
+
+  it('drops the drawers above a removed drawer onto what is left', () => {
+    const after = removePart(balanced, 'drawer-1')
+    const second = byId(balanced, 'drawer-2')
+    expect(byId(after, 'drawer-2').y0).toBe(inches(3.5))                // onto the toe kick
+    expect(byId(after, 'drawer-3').y0).toBe(inches(3.5) + second.h)     // and the next onto it
+    expect(byId(after, 'shelf-1')).toBe(byId(balanced, 'shelf-1'))      // the shelf over the stack stays
+    expect(errors(after)).toEqual([])
+  })
+
+  it('removes the toe kick with the last drawer over it', () => {
+    let parts = balanced
+    for (const id of ['drawer-2', 'drawer-1']) parts = removePart(parts, id)
+    expect(byId(parts, 'kick-1')).toBeDefined()
+    parts = removePart(parts, 'drawer-3')
+    expect(parts.filter((p) => p.type === 'drawer' || p.type === 'kick')).toEqual([])
+    expect(errors(parts)).toEqual([])
+  })
+
+  it('keeps the divider of a split drawer until both halves are gone, and drops the drawers above then', () => {
+    const halves = split(balanced, 'drawer-1', 'side', H)   // drawer-1 and drawer-4, with divider-1 between
+    const one = removePart(halves, 'drawer-1')
+    expect(byId(one, 'divider-1')).toBeDefined()
+    expect(byId(one, 'drawer-2')).toBe(byId(halves, 'drawer-2'))   // still sits on the other half
+
+    const both = removePart(one, 'drawer-4')
+    expect(byId(both, 'divider-1')).toBeUndefined()
+    expect(byId(both, 'drawer-2').y0).toBe(inches(3.5))
+    expect(errors(both)).toEqual([])
+  })
+
+  it('moves the divider of a split drawer down with it', () => {
+    const halves = split(balanced, 'drawer-2', 'side', H)
+    const after = removePart(halves, 'drawer-1')
+    expect(byId(after, 'divider-1').y0).toBe(inches(3.5))
+    expect(errors(after)).toEqual([])
+  })
+
+  it("leaves the shelf when the divider on its seam is removed", () => {
+    const halves = split(balanced, 'shelf-2', 'side', H)
+    const after = removePart(halves, 'divider-1')
+    expect(after).toHaveLength(halves.length - 1)
+    expect(errors(after)).toEqual([])
   })
 
   it('returns the same array for a panel, a toe kick or an id that is not there', () => {
@@ -130,6 +244,32 @@ describe('addShelf', () => {
       { id: 'shelf-1', type: 'shelf', x0: 0, x1: W, y: inches(84), z: 0, d: inches(14), contents: 'folded' },
     ])
     expect(id).toBe('shelf-1')
+  })
+
+  it('cuts a divider standing under the new shelf down to its underside', () => {
+    // shelf-1 split at 36 in: its divider reaches shelf-2 at 48 in, and the new shelf lands at 42 in.
+    const halves = split(balanced, 'shelf-1', 'side', H)
+    const { parts, id } = addShelf(halves, tower, H)
+    expect(byId(parts, id).y).toBe(inches(42))
+    expect(byId(parts, 'divider-1').h).toBe(inches(42 - 36) - BOARD_T)
+    expect(errors(parts)).toEqual([])
+  })
+
+  it('stays under the tops of the panels beside it when there is no top shelf', () => {
+    const open = balanced.filter((p) => p.id !== 'shelf-5' && p.id !== 'rod-3')
+    const { parts, id } = addShelf(open, right, H)
+    expect(byId(parts, id).y).toBe(inches(83))   // the panels are 83 1/4 in high
+    expect(errors(parts)).toEqual([])
+  })
+
+  it('is never rounded up past the top shelf or the panel tops', async () => {
+    const low = 2710   // just under 84 3/4 in: the panels stop a little short of 72 in
+    const layout = await hanging({ ...zone, height: dim(low) })
+    const open = layout.parts.filter((p) => p.type !== 'rod')
+    const [bay] = sections(open, W, BOARD_T)
+    const { parts, id } = addShelf(open, bay, low)
+    expect(byId(parts, id).y).toBe(inches(71))
+    expect(errors(parts, low)).toEqual([])
   })
 
   it('gives the new shelf an id one past the highest in use', () => {
@@ -182,6 +322,24 @@ describe('addRod', () => {
     expect(duplicate(parts, 'rod-1', H)).toEqual({ parts, id: null })
   })
 
+  it('skips a height where the rod would land in another part', () => {
+    const shelf = { id: 'shelf-9', type: 'shelf', x0: left.x0, x1: left.x1, y: inches(81), z: 0, d: inches(14), contents: 'folded' }
+    const parts = [...balanced.filter((p) => p.id !== 'rod-1' && p.id !== 'rod-2'), shelf]
+    const out = addRod(parts, left, H)
+    expect(byId(out.parts, out.id).y).toBe(inches(40.5))   // 80.5 in is inside the shelf
+    expect(errors(out.parts)).toEqual([])
+  })
+
+  it('takes no height above just under the top, so a low space gets no rod over its panels', async () => {
+    const low = inches(66)   // the top shelf is at 54 in, with one rod under it in each section
+    const layout = await hanging({ ...zone, height: dim(low) })
+    const [bay] = sections(layout.parts, W, BOARD_T)
+    const one = addRod(layout.parts, bay, low)
+    expect(byId(one.parts, one.id).y).toBe(inches(40.5))
+    expect(errors(one.parts, low)).toEqual([])
+    expect(addRod(one.parts, bay, low)).toEqual({ parts: one.parts, id: null })   // 66, 54 and 60 in are too high
+  })
+
   it('still puts a rod at the height asked for', () => {
     const { parts, id } = addRod(balanced, left, H, inches(50))
     expect(byId(parts, id).y).toBe(inches(50))
@@ -219,19 +377,69 @@ describe('addDrawer', () => {
     expect(byId(parts, 'shelf-2')).toBe(byId(balanced, 'shelf-2'))   // clear of it: untouched
   })
 
-  it('returns the same parts and no id when the drawer would not fit under the top', () => {
-    let parts = balanced
+  it('keeps one shelf on the stack as drawers are added, removing the others in its way', () => {
+    const one = addDrawer(balanced, tower, H)
+    const two = addDrawer(one.parts, tower, H)
+    const drawer = byId(two.parts, two.id)
+    expect(byId(two.parts, 'shelf-1').y).toBe(drawer.y0 + drawer.h + BOARD_T)
+    expect(byId(two.parts, 'shelf-2')).toBeUndefined()                       // it was in the way too
+    expect(byId(two.parts, 'shelf-3')).toBe(byId(balanced, 'shelf-3'))       // clear of it: untouched
+    expect(errors(two.parts)).toEqual([])
+  })
+
+  it('moves a split shelf in its way as one, with its divider', () => {
+    const halves = split(balanced, 'shelf-1', 'side', H)
+    const { parts, id } = addDrawer(halves, tower, H)
+    const sitsOn = byId(parts, id).y0 + byId(parts, id).h + BOARD_T
+    expect(byId(parts, 'shelf-1').y).toBe(sitsOn)
+    expect(byId(parts, 'shelf-6').y).toBe(sitsOn)
+    expect(byId(parts, 'divider-1').y0).toBe(sitsOn)
+    expect(errors(parts)).toEqual([])
+  })
+
+  it('moves a shelf out of the way of a new toe kick too', () => {
+    const shelf = { id: 'shelf-9', type: 'shelf', x0: right.x0, x1: right.x1, y: inches(2), z: 0, d: inches(14), contents: 'folded' }
+    const { parts, id } = addDrawer([...balanced, shelf], right, H)
+    const drawer = byId(parts, id)
+    expect(byId(parts, 'shelf-9').y).toBe(drawer.y0 + drawer.h + BOARD_T)
+    expect(errors(parts)).toEqual([])
+  })
+
+  it('returns the same parts and no id when the shelf in its way would have no room to sit on it', () => {
+    // A tall drawer already there: one more fits under the top shelf, but a shelf on top of it does not.
+    const parts = [
+      ...balanced.filter((p) => !['shelf', 'drawer'].includes(p.type) || p.id === 'shelf-5'),
+      { id: 'drawer-1', type: 'drawer', x0: tower.x0, x1: tower.x1, y0: inches(3.5), h: 1270, z: 0, d: inches(14), contents: 'folded' },
+      { id: 'shelf-9', type: 'shelf', x0: tower.x0, x1: tower.x1, y: inches(60), z: 0, d: inches(14), contents: 'folded' },
+    ]
+    expect(addDrawer(parts, tower, H)).toEqual({ parts, id: null })
+    const open = parts.filter((p) => p.id !== 'shelf-9')
+    expect(addDrawer(open, tower, H).id).toBe('drawer-2')   // with the shelf gone, the drawer fits
+  })
+
+  // How many drawers go into the right section before one is refused.
+  const fill = (start) => {
+    let parts = start
     let count = 0
     for (;;) {
       const out = addDrawer(parts, right, H)
       if (out.id === null) {
         expect(out.parts).toBe(parts)
-        break
+        return { parts, count }
       }
       parts = out.parts
       count++
     }
-    expect(count).toBe(7)
+  }
+
+  it('returns the same parts and no id when the drawer would not fit under the top', () => {
+    expect(fill(balanced.filter((p) => p.id !== 'rod-3')).count).toBe(7)
+  })
+
+  it('returns the same parts and no id when the drawer would reach a rod', () => {
+    const { parts, count } = fill(balanced)   // rod-3 hangs at 68 in
+    expect(count).toBe(6)
+    expect(errors(parts)).toEqual([])
   })
 })
 
@@ -254,6 +462,17 @@ describe('duplicate', () => {
     const out = duplicate(balanced, 'drawer-1', H)
     const top = byId(balanced, 'drawer-3')
     expect(byId(out.parts, out.id)).toMatchObject({ id: 'drawer-4', y0: top.y0 + top.h })
+  })
+
+  it('copies half of a split shelf as the whole board, so both ends are held', () => {
+    const halves = split(balanced, 'shelf-2', 'side', H)
+    const out = duplicate(halves, 'shelf-6', H)
+    expect(byId(out.parts, out.id)).toMatchObject({ x0: tower.x0, x1: tower.x1 })
+    expect(errors(out.parts)).toEqual([])
+  })
+
+  it('returns the same parts and no id for a shelf that passes over panels', () => {
+    expect(duplicate(balanced, 'shelf-5', H)).toEqual({ parts: balanced, id: null })
   })
 
   it('returns the same parts and no id for a panel or an id that is not there', () => {
@@ -300,6 +519,15 @@ describe('movePanel', () => {
 
   // Every part with two ends still has its left end left of its right end.
   const rightWayRound = (parts) => parts.filter((p) => 'x0' in p).every((p) => p.x0 < p.x1)
+
+  it('leaves a shelf lying on top of the panel where it is, even with a seam over the panel', async () => {
+    const layout = await hanging(zone)   // one panel in the middle, under the top shelf
+    const halves = split(layout.parts, 'shelf-1', 'side', H)
+    const moved = movePanel(halves, 'panel-1', inches(30), W)
+    expect(byId(moved, 'panel-1').x).toBe(inches(30))
+    for (const id of ['shelf-1', 'shelf-2', 'divider-1']) expect(byId(moved, id)).toBe(byId(halves, id))
+    expect(errors(moved)).toEqual([])
+  })
 
   it('stops 8 in short of the seam of a split shelf, from either side', () => {
     const parts = split(balanced, 'shelf-2', 'side', H)
@@ -356,6 +584,14 @@ describe('split', () => {
     })
   })
 
+  it('keeps the divider of a shelf split just under a rod out of the rod', () => {
+    const shelf = { id: 'shelf-9', type: 'shelf', x0: left.x0, x1: left.x1, y: inches(38), z: 0, d: inches(14), contents: 'folded' }
+    const after = split([...balanced, shelf], 'shelf-9', 'side', H)   // rod-2 hangs at 40.5 in
+    const divider = after.find((p) => p.type === 'divider')
+    expect(divider.y0 + divider.h).toBe(inches(40.5) - 21)            // the rod's underside
+    expect(errors(after)).toEqual([])
+  })
+
   it('splits a drawer side by side with a divider between the two', () => {
     const after = split(balanced, 'drawer-1', 'side', H)
     const x = inches(39.5) - BOARD_T / 2
@@ -389,5 +625,57 @@ describe('split', () => {
 
     const stacked = split(balanced, 'drawer-1', 'stack', H)
     expect(split(stacked, 'drawer-1', 'stack', H)).toBe(stacked)   // 5.3 in high: too short
+  })
+})
+
+describe('refitHeight', () => {
+  const lower = inches(80)
+
+  it('moves the top shelf, the panels and the rod under the top shelf with the ceiling', () => {
+    const parts = refitHeight(balanced, H, lower)   // the top shelf goes from 84 in to 68 in
+    expect(byId(parts, 'shelf-5').y).toBe(inches(68))
+    expect(byId(parts, 'panel-1').h).toBe(inches(68) - BOARD_T)
+    expect(byId(parts, 'rod-1').y).toBe(inches(64.5))
+    expect(byId(parts, 'rod-2')).toBe(byId(balanced, 'rod-2'))       // from the floor: stays
+    expect(byId(parts, 'shelf-1')).toBe(byId(balanced, 'shelf-1'))
+  })
+
+  it('hangs a rod that no longer fits just under the top shelf', () => {
+    expect(byId(refitHeight(balanced, H, lower), 'rod-3').y).toBe(inches(64.5))   // it was at 68 in
+  })
+
+  it('leaves a part that no longer fits for dropUnbuildable, which removes it', () => {
+    const design = { zone: { ...zone, height: dim(lower) }, parts: refitHeight(balanced, H, lower) }
+    const parts = dropUnbuildable({ zone, parts: balanced }, design)
+    expect(byId(parts, 'shelf-4')).toBeUndefined()   // at 72 in, above the new top shelf
+    expect(parts).toHaveLength(balanced.length - 1)
+    expect(errors(parts, lower)).toEqual([])
+  })
+
+  it('returns the same array while the top shelf is within reach under both ceilings', () => {
+    expect(refitHeight(balanced, H, inches(120))).toBe(balanced)
+  })
+
+  it('goes back up with the ceiling', () => {
+    const low = refitHeight(balanced, H, lower)
+    const back = refitHeight(low, lower, H)
+    expect(byId(back, 'shelf-5').y).toBe(inches(84))
+    expect(byId(back, 'panel-1').h).toBe(inches(84) - BOARD_T)
+    expect(byId(back, 'rod-1').y).toBe(inches(80.5))
+  })
+})
+
+describe('refitDepth', () => {
+  it('returns the same array while every part still fits', () => {
+    expect(refitDepth(balanced, inches(30))).toBe(balanced)
+    expect(refitDepth(balanced, inches(14))).toBe(balanced)
+  })
+
+  it('cuts boards back to the new depth and moves rods and toe kicks back with them', () => {
+    const parts = refitDepth(balanced, inches(10))
+    for (const id of ['panel-1', 'shelf-1', 'shelf-5', 'drawer-1']) expect(byId(parts, id).d).toBe(inches(10))
+    expect(byId(parts, 'rod-1').z).toBe(inches(10) - 21)
+    expect(byId(parts, 'kick-1').z).toBe(inches(10) - BOARD_T - inches(1.625))
+    expect(buildProblems({ zone: { ...zone, depth: dim(inches(10)) }, parts }).filter((p) => p.severity === 'error')).toEqual([])
   })
 })

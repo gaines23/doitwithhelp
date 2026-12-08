@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { designReducer, initialState } from './designReducer.jsx'
 import { BOARD_T } from './edits.jsx'
-import { sections } from '../../engine'
+import { buildProblems, sections } from '../../engine'
 import fixtures from '../../engine/fixtures/balanced.json'
 
 // The Balanced layout at 72 x 96 x 24 in with drawers.
@@ -32,6 +32,12 @@ function loaded(parts = balanced) {
 const run = (state, ...actions) => actions.reduce(designReducer, state)
 const byId = (state, id) => state.design.parts.find((p) => p.id === id)
 const setWidth = (n) => ({ type: 'setIn', section: 'zone', key: 'width', value: size(n), group: 'zone.width' })
+const setZone = (key, n) => ({ type: 'setIn', section: 'zone', key, value: size(n), group: `zone.${key}` })
+// One key typed into a field of a part, as the selected-part panel sends it.
+const type = (id, key, value) => ({ type: 'updatePart', id, changes: { [key]: value }, group: `${id}.${key}` })
+const commit = { type: 'commit' }
+// What the buildability check says can't be built, leaving out its warnings.
+const errors = (state) => buildProblems(state.design).filter((p) => p.severity === 'error')
 
 describe('loading', () => {
   it('starts with no history and nothing selected', () => {
@@ -210,6 +216,16 @@ describe('edits to parts', () => {
     expect(byId(designReducer(state, { type: 'undo' }), 'shelf-2')).toBeDefined()
   })
 
+  it('removePart takes along a drawer that sat on the removed shelf', () => {
+    const shelf = byId(loaded(), 'shelf-2')
+    const drawer = { id: 'drawer-9', type: 'drawer', x0: shelf.x0, x1: shelf.x1, y0: shelf.y, h: inches(6), z: 0, d: inches(14), contents: 'folded' }
+    const state = designReducer(loaded([...balanced, drawer]), { type: 'removePart', id: 'shelf-2' })
+    expect(byId(state, 'shelf-2')).toBeUndefined()
+    expect(byId(state, 'drawer-9')).toBeUndefined()
+    expect(errors(state)).toEqual([])
+    expect(state.past).toHaveLength(1)
+  })
+
   it('removePart leaves a panel alone', () => {
     const start = loaded()
     expect(designReducer(start, { type: 'removePart', id: 'panel-1' })).toBe(start)
@@ -344,5 +360,81 @@ describe('restoring a saved copy', () => {
     const snapshot = copyOf(loaded())
     const state = run(loaded(), { type: 'flip' }, { type: 'undo' }, { type: 'restore', snapshot })
     expect(state.future).toHaveLength(0)
+  })
+})
+
+describe('a typed part field, when the field is left', () => {
+  it('keeps a value that leaves the design buildable', () => {
+    const state = run(loaded(), type('shelf-2', 'd', inches(12)), commit)
+    expect(byId(state, 'shelf-2').d).toBe(inches(12))
+    expect(state.past).toHaveLength(1)
+  })
+
+  it('goes back to how it was when the value would leave an error, with no undo step', () => {
+    // 3 in on the way to 30 in: the right end of the shelf no longer reaches its panel.
+    const state = run(loaded(), type('shelf-2', 'x1', inches(3)), commit)
+    expect(state.design.parts).toEqual(balanced)
+    expect(state.past).toHaveLength(0)
+  })
+
+  it('says why a value was put back, until the next change', () => {
+    const state = run(loaded(), type('shelf-2', 'd', inches(30)), commit)   // the space is 24 in deep
+    expect(byId(state, 'shelf-2').d).toBe(inches(14))
+    expect(state.notice).toEqual({
+      id: 'shelf-2', key: 'd', message: 'Put back. With that value, a shelf sticks out past the front of the space.',
+    })
+    expect(designReducer(state, commit).notice).toBe(state.notice)   // leaving a field with nothing typed
+    expect(designReducer(state, { type: 'flip' }).notice).toBeNull()
+    expect(designReducer(state, { type: 'select', selection: null }).notice).toBeNull()
+  })
+
+  it('says when a typed height or position stopped short, and nothing when the value was kept', () => {
+    const stopped = run(loaded(), type('shelf-3', 'y', inches(10)), commit)
+    expect(stopped.notice).toEqual({ id: 'shelf-3', key: 'y', message: 'Stopped where it still fits.' })
+    const kept = run(loaded(), type('shelf-3', 'y', inches(62)), commit)
+    expect(byId(kept, 'shelf-3').y).toBe(inches(62))
+    expect(kept.notice).toBeNull()
+  })
+
+  it('shows what is typed until then, so a value typed a key at a time is not undone half way', () => {
+    const state = run(loaded(), type('shelf-2', 'd', inches(1)))
+    expect(byId(state, 'shelf-2').d).toBe(inches(1))
+  })
+
+  it('moves a shelf to a typed height as a drag would: it stops at the shelf under it', () => {
+    const state = run(loaded(), type('shelf-3', 'y', inches(10)), commit)
+    expect(byId(state, 'shelf-3').y).toBe(inches(48) + BOARD_T)
+    expect(errors(state)).toEqual([])
+  })
+
+  it('moves a panel to a typed position as a drag would: the parts at its faces come along', () => {
+    const state = run(loaded(), type('panel-1', 'x', inches(26)), commit)
+    expect(byId(state, 'panel-1').x).toBe(inches(26))
+    expect(byId(state, 'rod-1').x1).toBe(inches(26))
+    expect(byId(state, 'shelf-1').x0).toBe(inches(26) + BOARD_T)
+    expect(errors(state)).toEqual([])
+    expect(state.past).toHaveLength(1)
+  })
+})
+
+describe('a change to the height or depth, when the field is left', () => {
+  it('refits the parts to a lower ceiling and removes what no longer fits, in one undo step', () => {
+    const state = run(loaded(), setZone('height', 8), setZone('height', 80), commit)
+    expect(byId(state, 'shelf-5').y).toBe(inches(68))
+    expect(byId(state, 'shelf-4')).toBeUndefined()
+    expect(errors(state)).toEqual([])
+    expect(state.past).toHaveLength(1)
+    expect(designReducer(state, { type: 'undo' }).design.parts).toBe(balanced)
+  })
+
+  it('cuts the parts back to a smaller depth', () => {
+    const state = run(loaded(), setZone('depth', 10), commit)
+    expect(byId(state, 'shelf-1').d).toBe(inches(10))
+    expect(errors(state)).toEqual([])
+  })
+
+  it('leaves the parts alone while they still fit', () => {
+    const state = run(loaded(), setZone('height', 108), commit, setZone('depth', 30), commit)
+    expect(state.design.parts).toBe(balanced)
   })
 })
