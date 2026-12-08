@@ -3,6 +3,7 @@ from rest_framework import serializers
 from .doors import validate_doors
 from .finish import validate_finish
 from .models import Design, DesignSnapshot
+from .tool_profile import validate_tool_profile
 from .zone import validate_zone
 
 
@@ -46,6 +47,14 @@ class DesignSer(serializers.ModelSerializer):
         errors = validate_finish(value)
         if errors and errors[0][0] == "":
             raise serializers.ValidationError(errors[0][1])  # finish itself is not an object
+        if errors:
+            raise serializers.ValidationError(dict(errors))
+        return value
+
+    def validate_tool_profile(self, value):
+        errors = validate_tool_profile(value)
+        if errors and errors[0][0] == "":
+            raise serializers.ValidationError(errors[0][1])  # the profile itself is not an object
         if errors:
             raise serializers.ValidationError(dict(errors))
         return value

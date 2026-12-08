@@ -10,9 +10,10 @@ export const BOARD_T = toUnits(T);
 const SIZES = { boardT: toUnits(CHECK_DEFAULTS.boardT), rodR: toUnits(CHECK_DEFAULTS.rodR) };
 
 // Whether a part would share space with any of these parts.
-function hits(parts, part) {
+// `obstacles` are boxes an obstacle keeps clear, in zone coordinates: it may not be in those either.
+function hits(parts, part, obstacles = []) {
     const b = box(part, SIZES);
-    return parts.some((p) => {
+    return obstacles.some((o) => boxesOverlap(o, b)) || parts.some((p) => {
         const other = box(p, SIZES);
         return other !== null && boxesOverlap(other, b);
     });
@@ -193,8 +194,9 @@ function topOf(parts, s, height) {
 // Returns { parts, id }: the new list, and the new shelf's id so it can be selected.
 // When the only place left is where a shelf already is, or inside another part, returns
 // the same parts and no id.
+// A gap whose middle is taken, by a part or by an obstacle, is passed over for the next largest.
 // A divider standing under the new shelf is cut down to stop at its underside.
-export function addShelf(parts, s, height) {
+export function addShelf(parts, s, height, obstacles = []) {
     const limit = topOf(parts, s, height);   // the top shelf or the panel tops: nothing goes past it
     let top = limit;
     let floor = 0;
@@ -210,27 +212,24 @@ export function addShelf(parts, s, height) {
     // It still counts as a shelf that is there, or the next one would land on it.
     const reach = Math.max(top, toInch(top));
     const edges = [floor, ...ys.filter((y) => y > floor && y <= reach).sort((a, b) => a - b), top];
-    let y = top;                             // no shelves yet: as high as it can go
-    if (edges.length > 2) {
-        let best = 0;
-        for (let i = 0; i < edges.length - 1; i++) {
-            const gap = edges[i + 1] - edges[i];
-            if (gap > best) { best = gap; y = (edges[i] + edges[i + 1]) / 2; }
-        }
-    }
-
-    // To the whole inch. That can round up into the room kept for clothes, but never past the limit.
-    const at = Math.min(toInch(y), Math.floor(limit / INCH) * INCH);
-    if (ys.includes(at)) return { parts, id: null };   // the gaps are too small to halve
+    // The middle of each gap, largest gap first. No shelves yet: as high as it can go.
+    const gaps = edges.slice(1).map((edge, i) => ({ size: edge - edges[i], y: (edge + edges[i]) / 2 }));
+    const open = gaps.filter((gap) => gap.size > 0).toSorted((a, b) => b.size - a.size);
+    const tries = edges.length > 2 ? open.map((gap) => gap.y) : [top];
 
     const like = parts.find((p) => p.type === "panel") ?? { z: 0, d: toUnits(S.boardD) };
-    const shelf = {
-        id: nextId(parts, "shelf"), type: "shelf",
-        x0: s.x0, x1: s.x1, y: at, z: like.z, d: like.d, contents: "folded",
-    };
-    const next = cutUnder(parts, shelf);
-    if (hits(next, shelf)) return { parts, id: null };
-    return { parts: [...next, shelf], id: shelf.id };
+    for (const y of tries) {
+        // To the whole inch. That can round up into the room kept for clothes, but never past the limit.
+        const at = Math.min(toInch(y), Math.floor(limit / INCH) * INCH);
+        if (ys.includes(at)) continue;   // the gap is too small to halve
+        const shelf = {
+            id: nextId(parts, "shelf"), type: "shelf",
+            x0: s.x0, x1: s.x1, y: at, z: like.z, d: like.d, contents: "folded",
+        };
+        const next = cutUnder(parts, shelf);
+        if (!hits(next, shelf, obstacles)) return { parts: [...next, shelf], id: shelf.id };
+    }
+    return { parts, id: null };
 }
 
 const ROD_APART = 6 * INCH;   // a new rod stays this far from the rods already there. TODO(verify)
@@ -239,14 +238,15 @@ const ROD_APART = 6 * INCH;   // a new rod stays this far from the rods already 
 // that is clear of the rods already there and of every other part, so it never lands in a
 // shelf, a drawer or a divider, and is no higher than just under the top, so a low space
 // gets no rod above its panels. When no height is left, returns the same parts and no id.
-export function addRod(parts, s, height, y) {
+// A height where the rod would be in an obstacle is not taken either.
+export function addRod(parts, s, height, obstacles = [], y) {
     const like = parts.find((p) => p.type === "rod") ?? { z: toUnits(S.rodZ) };
     const at = (h) => ({ type: "rod", x0: s.x0, x1: s.x1, y: h, z: like.z });
     if (y === undefined) {
         const taken = inSection(parts, s).filter((p) => p.type === "rod").map((p) => p.y);
         const high = topOf(parts, s, height) + BOARD_T - toUnits(S.rodDrop);
         const tries = [high, toUnits(S.lowerRod), toUnits(66), toUnits(54)];
-        const fits = (t) => t <= high && !hits(parts, at(t));
+        const fits = (t) => t <= high && !hits(parts, at(t), obstacles);
         y = tries.find((t) => taken.every((v) => Math.abs(v - t) > ROD_APART) && fits(t)) ?? toUnits(60);
         if (taken.includes(y) || !fits(y)) return { parts, id: null };
     }
@@ -262,8 +262,8 @@ const KICK_BACK = toUnits(1.625);   // a kick sits this far behind the drawer fr
 // The lowest shelf in its way moves up to sit on it. Any other shelf in its way, or where
 // that shelf lands, is removed, so two shelves never end up in one place. When the drawer
 // would not fit under the top, or would land in another part such as a rod, or the shelf
-// would have no room left to sit on it, returns the same parts and no id.
-export function addDrawer(parts, s, height) {
+// would have no room left to sit on it, or it would be in an obstacle, returns the same parts and no id.
+export function addDrawer(parts, s, height, obstacles = []) {
     const here = inSection(parts, s);
     let y0 = toUnits(S.kickH);
     let h = DRAWER_H;
@@ -302,7 +302,7 @@ export function addDrawer(parts, s, height) {
         id: nextId(parts, "drawer"), type: "drawer",
         x0: s.x0, x1: s.x1, y0, h, z: like.z, d: like.d, contents: "folded",
     };
-    if (hits(next, drawer)) return { parts, id: null };
+    if (hits(next, drawer, obstacles)) return { parts, id: null };
     return { parts: [...next, drawer], id: drawer.id };
 }
 
@@ -314,7 +314,7 @@ const ADD = { shelf: addShelf, rod: addRod, drawer: addDrawer };
 // part of its kind would go. Half of a split shelf is copied as the whole board, so both
 // ends of the copy are held. A shelf that passes over panels is not copied: a copy lower
 // down would run through them. Returns { parts, id }, or the same parts and no id.
-export function duplicate(parts, id, height) {
+export function duplicate(parts, id, height, obstacles = []) {
     const part = parts.find((p) => p.id === id);
     if (!part || !COPYABLE.includes(part.type)) return { parts, id: null };
     let span = part;   // the part's own x0 and x1
@@ -323,7 +323,7 @@ export function duplicate(parts, id, height) {
         span = { x0: Math.min(...halves.map((s) => s.x0)), x1: Math.max(...halves.map((s) => s.x1)) };
         if (overPanel(parts, span)) return { parts, id: null };
     }
-    const out = ADD[part.type](parts, span, height);
+    const out = ADD[part.type](parts, span, height, obstacles);
     if (out.id === null) return out;
     const keep = Object.fromEntries(["z", "d", "contents"].filter((k) => k in part).map((k) => [k, part[k]]));
     return { id: out.id, parts: out.parts.map((p) => (p.id === out.id ? { ...p, ...keep } : p)) };
@@ -534,9 +534,10 @@ export function refitDepth(parts, to) {
 
 // The errors the buildability check finds in the design `after` that `before` did not have.
 // Each design is { zone, parts }. Warnings are left out: they never stop an edit.
+// So is a drawer behind a door: it is reported, but no edit is refused and no part removed for it.
 export function newErrors(before, after) {
-    const key = (p) => `${p.check}|${p.parts.join()}|${p.message}`;
-    const errors = (design) => buildProblems(design).filter((p) => p.severity === "error");
+    const key = (p) => `${p.check}|${p.parts.join()}|${(p.obstacles ?? []).join()}|${p.message}`;
+    const errors = (design) => buildProblems(design).filter((p) => p.severity === "error" && p.check !== "door");
     const had = new Set(errors(before).map(key));
     return errors(after).filter((p) => !had.has(key(p)));
 }

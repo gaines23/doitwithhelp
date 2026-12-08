@@ -1,5 +1,5 @@
 {
-  "about": "Buildability check. Each case is a design in (zone and parts) and the problems the engine must return, in order. An empty list means the design can be built. Lengths are integers in 1/32 inch; every case but the last uses a 72 x 96 x 24 in space and the default settings (3/4 in boards, 0.65 in rod radius, 30 in of hanging room). The hanging room is the prototype's and is TODO(verify).",
+  "about": "Buildability check. Each case is a design in (zone and parts, with doors where the door check reads them and tool_profile where the tools check does) and the problems the engine must return, in order. An empty list means the design can be built. Lengths are integers in 1/32 inch; every case uses a 72 x 96 x 24 in space unless its name says otherwise, and the default settings (3/4 in boards, 0.65 in rod radius, 30 in of hanging room; for the door check a 3 3/4 in return wall where none is measured, sliding panels that stop 2 1/2 in short of the middle, bifold leaves that fold to 0.3 of a leaf's width plus 0.55 in, and a drawer that pulls out by its depth less 2 in; 1/2 in of slack between the opening and the width). The hanging room is the prototype's, the door numbers are what the 3D view draws, and all are TODO(verify).",
   "cases": [
     {
       "name": "overlap: parts that only touch do not overlap",
@@ -256,6 +256,730 @@
       "problems": [
         { "check": "zone", "severity": "error", "parts": [], "message": "Enter the width, height and depth of the space." }
       ]
+    },
+    {
+      "name": "obstacle: a shelf through an outlet on the back wall",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "obstacles": [
+            { "id": "outlet-1", "kind": "outlet", "source": "measured", "x0": 1100, "x1": 1200, "y0": 1120, "y1": 1160, "z0": 0, "z1": 16 }
+          ]
+        },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "obstacle", "severity": "error", "parts": ["shelf-1"], "message": "A shelf runs into the outlet.", "obstacles": ["outlet-1"] }
+      ]
+    },
+    {
+      "name": "obstacle: a shelf that only touches the top of an outlet",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "obstacles": [
+            { "id": "outlet-1", "kind": "outlet", "source": "measured", "x0": 1100, "x1": 1200, "y0": 1088, "y1": 1128, "z0": 0, "z1": 16 }
+          ]
+        },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "obstacle: a top shelf up in a soffit measured down from the ceiling and running wall to wall",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "obstacles": [
+            { "id": "soffit-1", "kind": "soffit", "source": "measured", "x0": 0, "x1": 32, "y0": 0, "y1": 384, "z0": 0, "z1": 384, "from": { "x": "both", "y": "ceiling" } }
+          ]
+        },
+        "parts": [
+          { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2720, "z": 0, "d": 448, "contents": "bins" }
+        ]
+      },
+      "problems": [
+        { "check": "obstacle", "severity": "error", "parts": ["shelf-1"], "message": "A shelf runs into the soffit.", "obstacles": ["soffit-1"] }
+      ]
+    },
+    {
+      "name": "obstacle: a top shelf that only touches the underside of a soffit",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "obstacles": [
+            { "id": "soffit-1", "kind": "soffit", "source": "measured", "x0": 0, "x1": 32, "y0": 0, "y1": 384, "z0": 0, "z1": 384, "from": { "x": "both", "y": "ceiling" } }
+          ]
+        },
+        "parts": [
+          { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "obstacle: a shelf and a rod in a pipe measured from the right wall and the front",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "obstacles": [
+            { "id": "pipe-1", "kind": "pipe", "source": "entered", "x0": 0, "x1": 96, "y0": 0, "y1": 32, "z0": 384, "z1": 480, "from": { "x": "right", "y": "both", "z": "front" } }
+          ]
+        },
+        "parts": [
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins" },
+          { "id": "rod-1", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed" }
+        ]
+      },
+      "problems": [
+        { "check": "obstacle", "severity": "error", "parts": ["shelf-1"], "message": "A shelf runs into the pipe.", "obstacles": ["pipe-1"] },
+        { "check": "obstacle", "severity": "error", "parts": ["rod-1"], "message": "A rod runs into the pipe.", "obstacles": ["pipe-1"] }
+      ]
+    },
+    {
+      "name": "obstacle: the same pipe in the front corner, clear of the parts",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "obstacles": [
+            { "id": "pipe-1", "kind": "pipe", "source": "entered", "x0": 0, "x1": 96, "y0": 0, "y1": 32, "z0": 0, "z1": 96, "from": { "x": "right", "y": "both", "z": "front" } }
+          ]
+        },
+        "parts": [
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins" },
+          { "id": "rod-1", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "obstacle: one shelf through two obstacles gives a problem for each",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "obstacles": [
+            { "id": "access-1", "kind": "access", "source": "measured", "x0": 1000, "x1": 1100, "y0": 1100, "y1": 1200, "z0": 0, "z1": 8 },
+            { "id": "other-1", "kind": "other", "source": "estimated", "x0": 1300, "x1": 1400, "y0": 1140, "y1": 1150, "z0": 100, "z1": 200 }
+          ]
+        },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "obstacle", "severity": "error", "parts": ["shelf-1"], "message": "A shelf runs into the access panel.", "obstacles": ["access-1"] },
+        { "check": "obstacle", "severity": "error", "parts": ["shelf-1"], "message": "A shelf runs into something you marked.", "obstacles": ["other-1"] }
+      ]
+    },
+    {
+      "name": "door: a drawer behind the middle of sliding doors, with both return walls measured",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "door", "severity": "error", "parts": ["drawer-1"], "message": "A drawer is behind the middle of the sliding doors and can't open all the way. Move it to one side, or plan different doors." }
+      ]
+    },
+    {
+      "name": "door: the same drawer with no return wall measured is only a warning",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "doors": { "current": "sliding" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "door", "severity": "warning", "parts": ["drawer-1"], "message": "A drawer is behind the middle of the sliding doors and can't open all the way. Move it to one side, or plan different doors. Measure the door opening to be sure." }
+      ]
+    },
+    {
+      "name": "door: sliding doors with one return wall measured and one typed in is still a warning",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "entered" } }
+        },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "door", "severity": "warning", "parts": ["drawer-1"], "message": "A drawer is behind the middle of the sliding doors and can't open all the way. Move it to one side, or plan different doors. Measure the door opening to be sure." }
+      ]
+    },
+    {
+      "name": "door: a drawer that just clears the left half of sliding doors",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 96, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1072, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 120, "x1": 1072, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 120, "x1": 1072, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "door: a drawer one unit into the middle of sliding doors",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 96, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1073, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 120, "x1": 1073, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 120, "x1": 1073, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "door", "severity": "error", "parts": ["drawer-1"], "message": "A drawer is behind the middle of the sliding doors and can't open all the way. Move it to one side, or plan different doors." }
+      ]
+    },
+    {
+      "name": "door: a drawer that just clears the right half of sliding doors",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 1208, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 2184, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 1232, "x1": 2184, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 1232, "x1": 2184, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "door: a drawer that stops at the front wall when fully open, in a 26 in deep space",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 832, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "door: a drawer behind a measured left return wall",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "current": "none" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 0, "x1": 960, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 0, "x1": 960, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "door", "severity": "error", "parts": ["drawer-1"], "message": "A drawer is behind the wall beside the door opening and can't open all the way. Move it toward the middle." }
+      ]
+    },
+    {
+      "name": "door: a drawer behind a right return wall that is only guessed, with no doors chosen",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" } }
+        },
+        "doors": {},
+        "parts": [
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 1568, "x1": 2304, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 1568, "x1": 2304, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "door", "severity": "warning", "parts": ["drawer-1"], "message": "A drawer is behind the wall beside the door opening and can't open all the way. Move it toward the middle. Measure the door opening to be sure." }
+      ]
+    },
+    {
+      "name": "door: no doors chosen and nothing known about the opening, so drawers are not checked",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "doors": { "current": "", "planned": "" },
+        "parts": [
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 1568, "x1": 2304, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 1568, "x1": 2304, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "door: a return wall measured as 0 is flush with the side wall",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 0, "source": "measured" } }
+        },
+        "doors": { "current": "hinged" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 0, "x1": 960, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 0, "x1": 960, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "door: a drawer across the whole space is behind both return walls",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "current": "pocket" },
+        "parts": [
+          { "id": "kick-1", "type": "kick", "x0": 0, "x1": 2304, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 0, "x1": 2304, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "door", "severity": "error", "parts": ["drawer-1"], "message": "A drawer is behind the wall beside the door opening and can't open all the way. Move it toward the middle." },
+        { "check": "door", "severity": "warning", "parts": ["drawer-1"], "message": "A drawer is behind the wall beside the door opening and can't open all the way. Move it toward the middle. Measure the door opening to be sure." }
+      ]
+    },
+    {
+      "name": "door: a drawer behind the folded leaves of bifold doors",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "planned": "bifold" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 176, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 200, "x1": 960, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 200, "x1": 960, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "door", "severity": "error", "parts": ["drawer-1"], "message": "A drawer is behind the folded bifold doors and can't open all the way. Move it toward the middle, or plan different doors." }
+      ]
+    },
+    {
+      "name": "door: the same drawer with no return wall measured is only a warning, for bifold doors too",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "doors": { "current": "bifold" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 176, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 200, "x1": 960, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 200, "x1": 960, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "door", "severity": "warning", "parts": ["drawer-1"], "message": "A drawer is behind the folded bifold doors and can't open all the way. Move it toward the middle, or plan different doors. Measure the door opening to be sure." }
+      ]
+    },
+    {
+      "name": "door: a drawer just clear of the folded leaves of bifold doors",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "planned": "bifold" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 269, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 293, "x1": 960, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 293, "x1": 960, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "door: a drawer behind the folded leaves on both sides gives one problem",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "planned": "bifold" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 176, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 2100, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 200, "x1": 2100, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 200, "x1": 2100, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "door", "severity": "error", "parts": ["drawer-1"], "message": "A drawer is behind the folded bifold doors and can't open all the way. Move it toward the middle, or plan different doors." }
+      ]
+    },
+    {
+      "name": "door: a drawer behind the left return wall is not reported again for the bifold leaves there",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "planned": "bifold" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 0, "x1": 960, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 0, "x1": 960, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "door", "severity": "error", "parts": ["drawer-1"], "message": "A drawer is behind the wall beside the door opening and can't open all the way. Move it toward the middle." }
+      ]
+    },
+    {
+      "name": "door: accordion doors leave the whole opening clear",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "planned": "accordion" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "door: planned doors replace the current ones",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "current": "sliding", "planned": "hinged" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "door: an empty planned type means the current doors stay",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "doors": { "current": "sliding", "planned": "" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "door", "severity": "error", "parts": ["drawer-1"], "message": "A drawer is behind the middle of the sliding doors and can't open all the way. Move it to one side, or plan different doors." }
+      ]
+    },
+    {
+      "name": "zone: the opening and the return walls add up to the width",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "width": { "value": 2064, "source": "measured" }, "height": { "value": 2560, "source": "measured" }, "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "parts": []
+      },
+      "problems": []
+    },
+    {
+      "name": "zone: the opening and the return walls half an inch short of the width",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "width": { "value": 2048, "source": "measured" }, "height": { "value": 2560, "source": "measured" }, "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "parts": []
+      },
+      "problems": []
+    },
+    {
+      "name": "zone: the opening and the return walls more than half an inch short of the width",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "width": { "value": 2047, "source": "measured" }, "height": { "value": 2560, "source": "measured" }, "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "parts": []
+      },
+      "problems": [
+        { "check": "zone", "severity": "warning", "parts": [], "message": "The opening and the two return walls don't add up to the width. Check those readings." }
+      ]
+    },
+    {
+      "name": "zone: the opening and the return walls more than half an inch over the width",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "width": { "value": 2081, "source": "measured" }, "height": { "value": 2560, "source": "measured" }, "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "parts": []
+      },
+      "problems": [
+        { "check": "zone", "severity": "warning", "parts": [], "message": "The opening and the two return walls don't add up to the width. Check those readings." }
+      ]
+    },
+    {
+      "name": "zone: an out-of-square space takes a sum up to half an inch over its widest reading",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "measured", "readings": { "top": 2304, "middle": 2320, "bottom": 2336 } }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "width": { "value": 2112, "source": "measured" }, "height": { "value": 2560, "source": "measured" }, "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "parts": []
+      },
+      "problems": []
+    },
+    {
+      "name": "zone: a sum further past the widest reading of an out-of-square space",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "measured", "readings": { "top": 2304, "middle": 2320, "bottom": 2336 } }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "width": { "value": 2113, "source": "measured" }, "height": { "value": 2560, "source": "measured" }, "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "parts": []
+      },
+      "problems": [
+        { "check": "zone", "severity": "warning", "parts": [], "message": "The opening and the two return walls don't add up to the width. Check those readings." }
+      ]
+    },
+    {
+      "name": "zone: with a reading missing, the sum is compared with the width alone",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered", "readings": { "top": 2336 } }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "width": { "value": 2096, "source": "measured" }, "height": { "value": 2560, "source": "measured" }, "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } }
+        },
+        "parts": []
+      },
+      "problems": [
+        { "check": "zone", "severity": "warning", "parts": [], "message": "The opening and the two return walls don't add up to the width. Check those readings." }
+      ]
+    },
+    {
+      "name": "zone: no opening width yet, so the sum is not checked",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "width": { "value": null, "source": null }, "left": { "value": 900, "source": "measured" }, "right": { "value": 900, "source": "measured" } }
+        },
+        "parts": []
+      },
+      "problems": []
+    },
+    {
+      "name": "zone: an outlet marked past the right wall",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "obstacles": [
+            { "id": "outlet-1", "kind": "outlet", "source": "measured", "x0": 2300, "x1": 2400, "y0": 384, "y1": 512, "z0": 0, "z1": 16 }
+          ]
+        },
+        "parts": []
+      },
+      "problems": [
+        { "check": "zone", "severity": "warning", "parts": [], "message": "The outlet is outside the space. Check where it is.", "obstacles": ["outlet-1"] }
+      ]
+    },
+    {
+      "name": "zone: an outlet in the wider part of an out-of-square space is not outside",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "measured", "readings": { "top": 2304, "middle": 2320, "bottom": 2336 } }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "obstacles": [
+            { "id": "outlet-1", "kind": "outlet", "source": "measured", "x0": 2300, "x1": 2336, "y0": 384, "y1": 512, "z0": 0, "z1": 16 }
+          ]
+        },
+        "parts": []
+      },
+      "problems": []
+    },
+    {
+      "name": "zone: two obstacles marked outside give a problem each",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "obstacles": [
+            { "id": "vent-1", "kind": "vent", "source": "measured", "x0": 0, "x1": 320, "y0": 3000, "y1": 3100, "z0": 0, "z1": 16 },
+            { "id": "light-1", "kind": "light", "source": "measured", "x0": 1000, "x1": 1300, "y0": 0, "y1": 96, "z0": 200, "z1": 500, "from": { "y": "ceiling" } },
+            { "id": "other-1", "kind": "other", "source": "estimated", "x0": 0, "x1": 96, "y0": 0, "y1": 96, "z0": 0, "z1": 800, "from": { "x": "right", "z": "front" } }
+          ]
+        },
+        "parts": []
+      },
+      "problems": [
+        { "check": "zone", "severity": "warning", "parts": [], "message": "The vent is outside the space. Check where it is.", "obstacles": ["vent-1"] },
+        { "check": "zone", "severity": "warning", "parts": [], "message": "Something you marked is outside the space. Check where it is.", "obstacles": ["other-1"] }
+      ]
+    },
+    {
+      "name": "order: obstacle, door and zone problems come after the first five checks, in that order",
+      "design": {
+        "zone": {
+          "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" },
+          "opening": { "width": { "value": 2000, "source": "measured" }, "height": { "value": 2560, "source": "measured" }, "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } },
+          "obstacles": [
+            { "id": "outlet-1", "kind": "outlet", "source": "measured", "x0": 1100, "x1": 1200, "y0": 384, "y1": 512, "z0": 0, "z1": 16 },
+            { "id": "vent-1", "kind": "vent", "source": "measured", "x0": 2400, "x1": 2500, "y0": 2800, "y1": 2900, "z0": 0, "z1": 16 }
+          ]
+        },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 896, "z": 352, "contents": "mixed" }
+        ]
+      },
+      "problems": [
+        { "check": "clearance", "severity": "warning", "parts": ["rod-1"], "message": "A rod has less than 30 in of hanging room under it." },
+        { "check": "obstacle", "severity": "error", "parts": ["drawer-1"], "message": "A drawer runs into the outlet.", "obstacles": ["outlet-1"] },
+        { "check": "door", "severity": "error", "parts": ["drawer-1"], "message": "A drawer is behind the middle of the sliding doors and can't open all the way. Move it to one side, or plan different doors." },
+        { "check": "zone", "severity": "warning", "parts": [], "message": "The opening and the two return walls don't add up to the width. Check those readings." },
+        { "check": "zone", "severity": "warning", "parts": [], "message": "The vent is outside the space. Check where it is.", "obstacles": ["vent-1"] }
+      ]
+    },
+    {
+      "name": "tools: drawers, store cuts and no saw or jig",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "tool_profile": { "tools": ["drill", "level"], "cutting": "store", "experience": "kits" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 320, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 432, "h": 320, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "tools", "severity": "warning", "parts": ["drawer-1", "drawer-2"], "message": "Drawer boxes are more than your tool answers cover yet. They need parts you cut yourself, and you chose store cuts. They need a circular saw, a saw guide and a pocket-hole jig." }
+      ]
+    },
+    {
+      "name": "tools: every question answered I don't know yet",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "tool_profile": { "tools": "unknown", "cutting": "unknown", "experience": "unknown" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 320, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 432, "h": 320, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "tools", "severity": "warning", "parts": ["drawer-1", "drawer-2"], "message": "Drawer boxes are more than your tool answers cover yet. They need parts you cut yourself. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig." }
+      ]
+    },
+    {
+      "name": "tools: a saw, a guide and a jig, cutting it yourself, can build the drawers",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "tool_profile": { "tools": ["circular_saw", "saw_guide", "pocket_hole_jig"], "cutting": "self", "experience": "kits" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 320, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 432, "h": 320, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "tools: no question answered yet, so the drawers are not checked",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "tool_profile": {},
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 320, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 432, "h": 320, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "tools: one question still to answer, so the drawers are not checked",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "tool_profile": { "tools": ["drill"], "cutting": "store" },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 320, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 432, "h": 320, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": []
     }
   ]
 }

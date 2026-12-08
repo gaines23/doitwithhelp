@@ -1,0 +1,579 @@
+{
+  "about": "Measuring. Four lists of cases, one per function in engine/measure. withReading: a dimension name and a dimension in (left out when the zone has none yet), then steps of [reading key, units] applied in turn, where null units clears the reading, and the dimension that must come out. asMeasured: a single-reading field in and out. unmeasured: a zone and the required list in (left out for the default of width, height and depth), and the paths still to measure, in order; isMeasured is true exactly when that list is empty. partChanges: two parts lists in, and what was removed, added and changed. Lengths are integers in 1/32 inch; most cases use a 72 x 96 x 24 in space (2304 x 3072 x 768).",
+  "withReading": [
+    {
+      "name": "the first reading for a size the zone does not have yet",
+      "dim": "width",
+      "steps": [["top", 2310]],
+      "result": { "value": null, "source": null, "readings": { "top": 2310 } }
+    },
+    {
+      "name": "the first reading for a size stored as null",
+      "dim": "width",
+      "dimension": null,
+      "steps": [["top", 2310]],
+      "result": { "value": null, "source": null, "readings": { "top": 2310 } }
+    },
+    {
+      "name": "the first reading for a size not entered yet",
+      "dim": "depth",
+      "dimension": { "value": null, "source": null },
+      "steps": [["left", 770]],
+      "result": { "value": null, "source": null, "readings": { "left": 770 } }
+    },
+    {
+      "name": "a reading on an entered size leaves the size alone until all are in",
+      "dim": "width",
+      "dimension": { "value": 2304, "source": "entered" },
+      "steps": [["top", 2310], ["middle", 2300]],
+      "result": { "value": 2304, "source": "entered", "readings": { "top": 2310, "middle": 2300 } }
+    },
+    {
+      "name": "a reading on an estimated size leaves it estimated until all are in",
+      "dim": "height",
+      "dimension": { "value": 3072, "source": "estimated" },
+      "steps": [["left", 3070]],
+      "result": { "value": 3072, "source": "estimated", "readings": { "left": 3070 } }
+    },
+    {
+      "name": "the last reading makes the size the smallest reading, measured",
+      "dim": "width",
+      "dimension": { "value": 2304, "source": "entered", "readings": { "top": 2310, "middle": 2300 } },
+      "steps": [["bottom", 2306]],
+      "result": { "value": 2300, "source": "measured", "readings": { "top": 2310, "middle": 2300, "bottom": 2306 } }
+    },
+    {
+      "name": "width: three readings from nothing",
+      "dim": "width",
+      "steps": [["bottom", 2306], ["top", 2310], ["middle", 2300]],
+      "result": { "value": 2300, "source": "measured", "readings": { "bottom": 2306, "top": 2310, "middle": 2300 } }
+    },
+    {
+      "name": "height: two readings from an estimate",
+      "dim": "height",
+      "dimension": { "value": 3040, "source": "estimated" },
+      "steps": [["left", 3072], ["right", 3068]],
+      "result": { "value": 3068, "source": "measured", "readings": { "left": 3072, "right": 3068 } }
+    },
+    {
+      "name": "depth: two equal readings",
+      "dim": "depth",
+      "dimension": { "value": 760, "source": "entered" },
+      "steps": [["right", 768], ["left", 768]],
+      "result": { "value": 768, "source": "measured", "readings": { "right": 768, "left": 768 } }
+    },
+    {
+      "name": "a reading stored as null counts as empty",
+      "dim": "width",
+      "dimension": { "value": 2304, "source": "entered", "readings": { "top": null, "middle": 2300, "bottom": 2306 } },
+      "steps": [["top", 2310]],
+      "result": { "value": 2300, "source": "measured", "readings": { "top": 2310, "middle": 2300, "bottom": 2306 } }
+    },
+    {
+      "name": "changing the smallest reading of a measured size moves the size",
+      "dim": "width",
+      "dimension": { "value": 2300, "source": "measured", "readings": { "top": 2310, "middle": 2300, "bottom": 2306 } },
+      "steps": [["middle", 2312]],
+      "result": { "value": 2306, "source": "measured", "readings": { "top": 2310, "middle": 2312, "bottom": 2306 } }
+    },
+    {
+      "name": "clearing a reading from a measured size: the smallest of the rest, as entered",
+      "dim": "width",
+      "dimension": { "value": 2300, "source": "measured", "readings": { "top": 2310, "middle": 2300, "bottom": 2306 } },
+      "steps": [["middle", null]],
+      "result": { "value": 2306, "source": "entered", "readings": { "top": 2310, "bottom": 2306 } }
+    },
+    {
+      "name": "clearing a reading that was not the smallest still stops it being measured",
+      "dim": "height",
+      "dimension": { "value": 3068, "source": "measured", "readings": { "left": 3072, "right": 3068 } },
+      "steps": [["left", null]],
+      "result": { "value": 3068, "source": "entered", "readings": { "right": 3068 } }
+    },
+    {
+      "name": "every reading in, one set to a tiny value while typing, then cleared: the tiny size is not kept",
+      "dim": "width",
+      "dimension": { "value": 2300, "source": "measured", "readings": { "top": 2310, "middle": 2300, "bottom": 2306 } },
+      "steps": [["middle", 1], ["middle", null]],
+      "result": { "value": 2306, "source": "entered", "readings": { "top": 2310, "bottom": 2306 } }
+    },
+    {
+      "name": "one reading empty on an entered size, set to a tiny value, then cleared: back where it was",
+      "dim": "height",
+      "dimension": { "value": 3070, "source": "entered", "readings": { "left": 3070 } },
+      "steps": [["right", 3], ["right", null]],
+      "result": { "value": 3070, "source": "entered", "readings": { "left": 3070 } }
+    },
+    {
+      "name": "a typed size that was not a reading is not brought back after the same two steps",
+      "dim": "height",
+      "dimension": { "value": 3072, "source": "entered", "readings": { "left": 3070 } },
+      "steps": [["right", 3], ["right", null]],
+      "result": { "value": 3070, "source": "entered", "readings": { "left": 3070 } }
+    },
+    {
+      "name": "clearing a reading from an entered size keeps the size",
+      "dim": "width",
+      "dimension": { "value": 2304, "source": "entered", "readings": { "top": 2310, "middle": 2300 } },
+      "steps": [["top", null]],
+      "result": { "value": 2304, "source": "entered", "readings": { "middle": 2300 } }
+    },
+    {
+      "name": "clearing the only reading removes the readings object too",
+      "dim": "height",
+      "dimension": { "value": 3072, "source": "entered", "readings": { "left": 3070 } },
+      "steps": [["left", null]],
+      "result": { "value": 3072, "source": "entered" }
+    },
+    {
+      "name": "clearing the only reading of a size not entered yet",
+      "dim": "depth",
+      "dimension": { "value": null, "source": null, "readings": { "left": 770 } },
+      "steps": [["left", null]],
+      "result": { "value": null, "source": null }
+    },
+    {
+      "name": "measured with one reading stored (not a valid zone): clearing it leaves the size, as entered",
+      "dim": "height",
+      "dimension": { "value": 3072, "source": "measured", "readings": { "left": 3072 } },
+      "steps": [["left", null]],
+      "result": { "value": 3072, "source": "entered" }
+    },
+    {
+      "name": "measured with no readings stored (not a valid zone): a first reading leaves the size, as entered",
+      "dim": "width",
+      "dimension": { "value": 2304, "source": "measured" },
+      "steps": [["top", 2310]],
+      "result": { "value": 2304, "source": "entered", "readings": { "top": 2310 } }
+    },
+    {
+      "name": "clearing a reading that is already empty changes nothing",
+      "dim": "width",
+      "dimension": { "value": 2304, "source": "entered", "readings": { "top": 2310 } },
+      "steps": [["middle", null]],
+      "result": { "value": 2304, "source": "entered", "readings": { "top": 2310 } }
+    },
+    {
+      "name": "the same reading again changes nothing",
+      "dim": "width",
+      "dimension": { "value": 2300, "source": "measured", "readings": { "top": 2310, "middle": 2300, "bottom": 2306 } },
+      "steps": [["middle", 2300]],
+      "result": { "value": 2300, "source": "measured", "readings": { "top": 2310, "middle": 2300, "bottom": 2306 } }
+    },
+    {
+      "name": "a key that is not a reading of this dimension changes nothing",
+      "dim": "width",
+      "dimension": { "value": 2304, "source": "entered" },
+      "steps": [["left", 2310]],
+      "result": { "value": 2304, "source": "entered" }
+    },
+    {
+      "name": "a name that is not a dimension changes nothing",
+      "dim": "length",
+      "dimension": { "value": 2304, "source": "entered" },
+      "steps": [["top", 2310]],
+      "result": { "value": 2304, "source": "entered" }
+    },
+    {
+      "name": "an unknown key on a size the zone does not have yet gives an empty size",
+      "dim": "height",
+      "steps": [["top", 3072]],
+      "result": { "value": null, "source": null }
+    }
+  ],
+  "asMeasured": [
+    {
+      "name": "an entered size becomes measured",
+      "dimension": { "value": 120, "source": "entered" },
+      "result": { "value": 120, "source": "measured" }
+    },
+    {
+      "name": "an entered 0 is a real reading",
+      "dimension": { "value": 0, "source": "entered" },
+      "result": { "value": 0, "source": "measured" }
+    },
+    {
+      "name": "an estimate stays an estimate",
+      "dimension": { "value": 120, "source": "estimated" },
+      "result": { "value": 120, "source": "estimated" }
+    },
+    {
+      "name": "a measured size stays as it is",
+      "dimension": { "value": 120, "source": "measured" },
+      "result": { "value": 120, "source": "measured" }
+    },
+    {
+      "name": "a size not entered yet stays empty",
+      "dimension": { "value": null, "source": null },
+      "result": { "value": null, "source": null }
+    },
+    {
+      "name": "entered with no value (not a valid zone) is not made measured",
+      "dimension": { "value": null, "source": "entered" },
+      "result": { "value": null, "source": "entered" }
+    },
+    {
+      "name": "a field stored as null stays null",
+      "dimension": null,
+      "result": null
+    }
+  ],
+  "unmeasured": [
+    {
+      "name": "an empty zone needs every reading",
+      "zone": {},
+      "paths": ["width.top", "width.middle", "width.bottom", "height.left", "height.right", "depth.left", "depth.right"]
+    },
+    {
+      "name": "a zone that is null needs every reading",
+      "zone": null,
+      "paths": ["width.top", "width.middle", "width.bottom", "height.left", "height.right", "depth.left", "depth.right"]
+    },
+    {
+      "name": "all three sizes measured",
+      "zone": {
+        "width": { "value": 2300, "source": "measured", "readings": { "top": 2310, "middle": 2300, "bottom": 2306 } },
+        "height": { "value": 3068, "source": "measured", "readings": { "left": 3072, "right": 3068 } },
+        "depth": { "value": 768, "source": "measured", "readings": { "left": 768, "right": 770 } }
+      },
+      "paths": []
+    },
+    {
+      "name": "entered and estimated sizes with no readings need them all",
+      "zone": {
+        "width": { "value": 2304, "source": "entered" },
+        "height": { "value": 3072, "source": "estimated" },
+        "depth": { "value": null, "source": null }
+      },
+      "paths": ["width.top", "width.middle", "width.bottom", "height.left", "height.right", "depth.left", "depth.right"]
+    },
+    {
+      "name": "only the readings not taken yet are listed",
+      "zone": {
+        "width": { "value": 2304, "source": "entered", "readings": { "top": 2310, "bottom": 2306 } },
+        "height": { "value": 3068, "source": "measured", "readings": { "left": 3072, "right": 3068 } },
+        "depth": { "value": 768, "source": "estimated", "readings": { "right": 770 } }
+      },
+      "paths": ["width.middle", "depth.left"]
+    },
+    {
+      "name": "a reading stored as null is still to take",
+      "zone": {
+        "width": { "value": 2304, "source": "entered", "readings": { "top": 2310, "middle": null, "bottom": 2306 } }
+      },
+      "required": ["width"],
+      "paths": ["width.middle"]
+    },
+    {
+      "name": "every reading in but the size is entered: all of them are listed",
+      "zone": {
+        "width": { "value": 2304, "source": "entered", "readings": { "top": 2310, "middle": 2300, "bottom": 2306 } }
+      },
+      "required": ["width"],
+      "paths": ["width.top", "width.middle", "width.bottom"]
+    },
+    {
+      "name": "paths come in the order of required",
+      "zone": {},
+      "required": ["depth", "width"],
+      "paths": ["depth.left", "depth.right", "width.top", "width.middle", "width.bottom"]
+    },
+    {
+      "name": "nothing required and no obstacles: nothing to measure",
+      "zone": {},
+      "required": [],
+      "paths": []
+    },
+    {
+      "name": "single-reading fields: missing, entered and estimated are still to measure",
+      "zone": {
+        "opening": {
+          "width": { "value": 1920, "source": "entered" },
+          "left": { "value": 192, "source": "measured" },
+          "right": { "value": 192, "source": "estimated" }
+        }
+      },
+      "required": ["opening.width", "opening.height", "opening.left", "opening.right", "baseboard.height"],
+      "paths": ["opening.width", "opening.height", "opening.right", "baseboard.height"]
+    },
+    {
+      "name": "a measured 0 is a real reading: flush returns and no baseboard",
+      "zone": {
+        "opening": { "left": { "value": 0, "source": "measured" }, "right": { "value": 0, "source": "measured" } },
+        "baseboard": { "height": { "value": 0, "source": "measured" }, "thickness": { "value": 0, "source": "measured" } }
+      },
+      "required": ["opening.left", "opening.right", "baseboard.height", "baseboard.thickness"],
+      "paths": []
+    },
+    {
+      "name": "an entered 0 is still to measure",
+      "zone": { "baseboard": { "height": { "value": 0, "source": "entered" } } },
+      "required": ["baseboard.height"],
+      "paths": ["baseboard.height"]
+    },
+    {
+      "name": "a single-reading field with no value is still to measure",
+      "zone": { "opening": { "height": { "value": null, "source": null } } },
+      "required": ["opening.height"],
+      "paths": ["opening.height"]
+    },
+    {
+      "name": "obstacles required and not asked yet",
+      "zone": {},
+      "required": ["obstacles"],
+      "paths": ["obstacles"]
+    },
+    {
+      "name": "obstacles required and answered with none",
+      "zone": { "obstacles": [] },
+      "required": ["obstacles"],
+      "paths": []
+    },
+    {
+      "name": "obstacles not required and not asked yet",
+      "zone": {},
+      "required": [],
+      "paths": []
+    },
+    {
+      "name": "obstacles come last, wherever they are in required",
+      "zone": {},
+      "required": ["obstacles", "height", "opening.left"],
+      "paths": ["height.left", "height.right", "opening.left", "obstacles"]
+    },
+    {
+      "name": "an obstacle that is not measured is listed even when obstacles are not required",
+      "zone": {
+        "obstacles": [
+          { "id": "outlet-1", "kind": "outlet", "source": "entered", "x0": 320, "x1": 416, "y0": 384, "y1": 528, "z0": 0, "z1": 16 },
+          { "id": "vent-1", "kind": "vent", "source": "measured", "x0": 960, "x1": 1344, "y0": 2880, "y1": 3008, "z0": 0, "z1": 16 },
+          { "id": "pipe-1", "kind": "pipe", "source": "estimated", "x0": 0, "x1": 96, "y0": 0, "y1": 3072, "z0": 0, "z1": 96, "from": { "y": "both" } }
+        ]
+      },
+      "required": [],
+      "paths": ["obstacles.outlet-1", "obstacles.pipe-1"]
+    },
+    {
+      "name": "a measured obstacle marked past a wall is listed, one inside is not",
+      "zone": {
+        "width": { "value": 2304, "source": "measured", "readings": { "top": 2304, "middle": 2304, "bottom": 2304 } },
+        "height": { "value": 3072, "source": "measured", "readings": { "left": 3072, "right": 3072 } },
+        "depth": { "value": 768, "source": "measured", "readings": { "left": 768, "right": 768 } },
+        "obstacles": [
+          { "id": "outlet-1", "kind": "outlet", "source": "measured", "x0": 2240, "x1": 2336, "y0": 384, "y1": 528, "z0": 0, "z1": 16 },
+          { "id": "switch-1", "kind": "switch", "source": "measured", "x0": 64, "x1": 160, "y0": 1440, "y1": 1584, "z0": 0, "z1": 16, "from": { "x": "right" } },
+          { "id": "soffit-1", "kind": "soffit", "source": "measured", "x0": 0, "x1": 9999, "y0": 0, "y1": 384, "z0": 0, "z1": 384, "from": { "x": "both", "y": "ceiling" } },
+          { "id": "light-1", "kind": "light", "source": "measured", "x0": 960, "x1": 1344, "y0": 0, "y1": 96, "z0": 0, "z1": 800, "from": { "y": "ceiling", "z": "front" } }
+        ]
+      },
+      "required": ["width", "height", "depth", "obstacles"],
+      "paths": ["obstacles.outlet-1", "obstacles.light-1"]
+    },
+    {
+      "name": "an obstacle that is both unmeasured and outside is listed once",
+      "zone": {
+        "width": { "value": 2304, "source": "measured", "readings": { "top": 2304, "middle": 2304, "bottom": 2304 } },
+        "height": { "value": 3072, "source": "measured", "readings": { "left": 3072, "right": 3072 } },
+        "depth": { "value": 768, "source": "measured", "readings": { "left": 768, "right": 768 } },
+        "obstacles": [
+          { "id": "outlet-1", "kind": "outlet", "source": "entered", "x0": 2240, "x1": 2336, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }
+        ]
+      },
+      "paths": ["obstacles.outlet-1"]
+    },
+    {
+      "name": "an obstacle in the wider part of an out-of-square space is not outside",
+      "zone": {
+        "width": { "value": 2304, "source": "measured", "readings": { "top": 2336, "middle": 2304, "bottom": 2310 } },
+        "height": { "value": 3072, "source": "measured", "readings": { "left": 3072, "right": 3072 } },
+        "depth": { "value": 768, "source": "measured", "readings": { "left": 768, "right": 768 } },
+        "obstacles": [
+          { "id": "window-1", "kind": "window", "source": "measured", "x0": 1920, "x1": 2330, "y0": 1920, "y1": 2880, "z0": 0, "z1": 16 }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "name": "everything the measure step asks for, measured",
+      "zone": {
+        "width": { "value": 2300, "source": "measured", "readings": { "top": 2310, "middle": 2300, "bottom": 2306 } },
+        "height": { "value": 3068, "source": "measured", "readings": { "left": 3072, "right": 3068 } },
+        "depth": { "value": 768, "source": "measured", "readings": { "left": 768, "right": 770 } },
+        "opening": {
+          "width": { "value": 1920, "source": "measured" },
+          "height": { "value": 2560, "source": "measured" },
+          "left": { "value": 190, "source": "measured" },
+          "right": { "value": 190, "source": "measured" }
+        },
+        "baseboard": { "height": { "value": 112, "source": "measured" }, "thickness": { "value": 16, "source": "measured" } },
+        "obstacles": [
+          { "id": "outlet-1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 416, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }
+        ]
+      },
+      "required": ["width", "height", "depth", "opening.width", "opening.height", "opening.left", "opening.right", "baseboard.height", "baseboard.thickness", "obstacles"],
+      "paths": []
+    }
+  ],
+  "partChanges": [
+    {
+      "name": "two empty lists",
+      "before": [],
+      "after": [],
+      "changes": { "removed": [], "added": [], "changed": [] }
+    },
+    {
+      "name": "the same parts: nothing changed",
+      "before": [
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+        { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed" }
+      ],
+      "after": [
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+        { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed" }
+      ],
+      "changes": { "removed": [], "added": [], "changed": [] }
+    },
+    {
+      "name": "the same parts in another order: nothing changed",
+      "before": [
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+        { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed" }
+      ],
+      "after": [
+        { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed" },
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 }
+      ],
+      "changes": { "removed": [], "added": [], "changed": [] }
+    },
+    {
+      "name": "a narrower width squeezed a rod and a shelf",
+      "before": [
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+        { "id": "rod-1", "type": "rod", "x0": 984, "x1": 2304, "y": 2576, "z": 352, "contents": "mixed" },
+        { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins" }
+      ],
+      "after": [
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+        { "id": "rod-1", "type": "rod", "x0": 984, "x1": 2300, "y": 2576, "z": 352, "contents": "mixed" },
+        { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2300, "y": 2688, "z": 0, "d": 448, "contents": "bins" }
+      ],
+      "changes": {
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "id": "rod-1",
+            "before": { "id": "rod-1", "type": "rod", "x0": 984, "x1": 2304, "y": 2576, "z": 352, "contents": "mixed" },
+            "after": { "id": "rod-1", "type": "rod", "x0": 984, "x1": 2300, "y": 2576, "z": 352, "contents": "mixed" },
+            "keys": ["x1"]
+          },
+          {
+            "id": "shelf-1",
+            "before": { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins" },
+            "after": { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2300, "y": 2688, "z": 0, "d": 448, "contents": "bins" },
+            "keys": ["x1"]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a shallower depth changed two fields of one part, in the order the part stores them",
+      "before": [{ "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 64, "d": 448, "contents": "bins" }],
+      "after": [{ "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 400, "contents": "bins" }],
+      "changes": {
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "id": "shelf-1",
+            "before": { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 64, "d": 448, "contents": "bins" },
+            "after": { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 400, "contents": "bins" },
+            "keys": ["z", "d"]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a part that no longer fits was removed",
+      "before": [
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+        { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 96, "h": 256, "z": 0, "d": 448, "contents": "folded" }
+      ],
+      "after": [{ "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 }],
+      "changes": {
+        "removed": [{ "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 96, "h": 256, "z": 0, "d": 448, "contents": "folded" }],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "name": "a part was added",
+      "before": [{ "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 }],
+      "after": [
+        { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 96, "z": 424 },
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 }
+      ],
+      "changes": {
+        "removed": [],
+        "added": [{ "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 96, "z": 424 }],
+        "changed": []
+      }
+    },
+    {
+      "name": "removed and changed follow the order of before, added the order of after",
+      "before": [
+        { "id": "shelf-3", "type": "shelf", "x0": 0, "x1": 960, "y": 1920, "z": 0, "d": 448, "contents": "folded" },
+        { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 960, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+        { "id": "shelf-2", "type": "shelf", "x0": 0, "x1": 960, "y": 1536, "z": 0, "d": 448, "contents": "folded" },
+        { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed" }
+      ],
+      "after": [
+        { "id": "rod-3", "type": "rod", "x0": 0, "x1": 900, "y": 1280, "z": 352, "contents": "short" },
+        { "id": "shelf-2", "type": "shelf", "x0": 0, "x1": 900, "y": 1536, "z": 0, "d": 448, "contents": "folded" },
+        { "id": "rod-2", "type": "rod", "x0": 0, "x1": 900, "y": 2576, "z": 352, "contents": "long" },
+        { "id": "shelf-3", "type": "shelf", "x0": 0, "x1": 900, "y": 1920, "z": 0, "d": 448, "contents": "shoes" }
+      ],
+      "changes": {
+        "removed": [
+          { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 960, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed" }
+        ],
+        "added": [
+          { "id": "rod-3", "type": "rod", "x0": 0, "x1": 900, "y": 1280, "z": 352, "contents": "short" },
+          { "id": "rod-2", "type": "rod", "x0": 0, "x1": 900, "y": 2576, "z": 352, "contents": "long" }
+        ],
+        "changed": [
+          {
+            "id": "shelf-3",
+            "before": { "id": "shelf-3", "type": "shelf", "x0": 0, "x1": 960, "y": 1920, "z": 0, "d": 448, "contents": "folded" },
+            "after": { "id": "shelf-3", "type": "shelf", "x0": 0, "x1": 900, "y": 1920, "z": 0, "d": 448, "contents": "shoes" },
+            "keys": ["x1", "contents"]
+          },
+          {
+            "id": "shelf-2",
+            "before": { "id": "shelf-2", "type": "shelf", "x0": 0, "x1": 960, "y": 1536, "z": 0, "d": 448, "contents": "folded" },
+            "after": { "id": "shelf-2", "type": "shelf", "x0": 0, "x1": 900, "y": 1536, "z": 0, "d": 448, "contents": "folded" },
+            "keys": ["x1"]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a field that only one side has counts as changed, after the fields of before",
+      "before": [{ "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352 }],
+      "after": [{ "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2560, "z": 352, "contents": "mixed" }],
+      "changes": {
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "id": "rod-1",
+            "before": { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352 },
+            "after": { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2560, "z": 352, "contents": "mixed" },
+            "keys": ["y", "contents"]
+          }
+        ]
+      }
+    }
+  ]
+}

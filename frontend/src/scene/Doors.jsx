@@ -186,7 +186,7 @@ export default function Doors({ type, opening, open, onToggle, onHover, material
     return (
         <group
             onPointerOver={() => onHover(true)}
-            onPointerOut={() => onHover(false)}wq
+            onPointerOut={() => onHover(false)}
         >
             <Door opening={opening} open={open} onToggle={onToggle} material={materials.door} />
         </group>
