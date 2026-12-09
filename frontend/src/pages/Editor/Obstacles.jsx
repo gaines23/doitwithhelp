@@ -1,5 +1,5 @@
 import { Button, Card, Checkbox, Dropdown, SectionLabel, Text } from '../../ui/ui';
-import { OBSTACLE_KINDS, toUnits, validateZone } from '../../engine';
+import { OBSTACLE_KINDS, OBSTACLE_SIDES, toUnits, validateZone } from '../../engine';
 import InchesInput from './InchesInput';
 import { KIND_LABELS, obstacleTitle } from './obstacleNames';
 
@@ -11,15 +11,29 @@ const STARTS = {
     other: { x0: 0, x1: 4, y0: 12, y1: 16, z0: 0, z1: 1 },   // TODO(verify): a guess, not a real size
 };
 
-// The tape numbers of one obstacle. Each is along one axis: "at" is how far the obstacle
-// starts from the wall, "size" is how big it is.
-const TAPE_FIELDS = [
-    { axis: "x", part: "at", label: "From the left wall", min: 0 },
-    { axis: "y", part: "at", label: "Up from the floor", min: 0 },
-    { axis: "x", part: "size", label: "Width", min: 1 },
-    { axis: "y", part: "size", label: "Height", min: 1 },
-    { axis: "z", part: "size", label: "Sticks out", min: 1 },
+// The three directions an obstacle is measured in. title names the picker, size the size
+// field. pick is what each wall is called in the picker, and at is the label of the
+// distance field when measuring from that wall. The walls themselves, and their order,
+// come from the engine's OBSTACLE_SIDES.
+const AXES = [
+    {
+        axis: "x", title: "Side to side, measured from", size: "Size side to side",
+        pick: { left: "The left wall", right: "The right wall", both: "Wall to wall" },
+        at: { left: "From the left wall", right: "From the right wall" },
+    },
+    {
+        axis: "y", title: "Up and down, measured from", size: "Size up and down",
+        pick: { floor: "The floor", ceiling: "The ceiling", both: "Floor to ceiling" },
+        at: { floor: "From the floor", ceiling: "From the ceiling" },
+    },
+    {
+        axis: "z", title: "Front to back, measured from", size: "Size front to back",
+        pick: { back: "The back wall", front: "The front", both: "Back to front" },
+        at: { back: "From the back wall", front: "From the front" },
+    },
 ];
+// The two tape numbers in each direction: [part, the smallest it can be].
+const PARTS = [["at", 0], ["size", 1]];
 
 // One tape number of an obstacle, in stored units.
 function tape(o, axis, part) {
@@ -37,6 +51,16 @@ function withTape(o, axis, part, units) {
     return { ...o, [near]: at, [far]: at + size, source };
 }
 
+// The wall an obstacle is measured from in one direction. The engine's first is the default.
+const sideOf = (o, axis) => o.from?.[axis] ?? OBSTACLE_SIDES[axis][0];
+
+// The obstacle measured from another wall in one direction. Its numbers stay as typed, so
+// a measured one goes back to "entered" until it is ticked again.
+function withSide(o, axis, side) {
+    const source = o.source === "measured" ? "entered" : o.source;
+    return { ...o, from: { ...o.from, [axis]: side }, source };
+}
+
 // "o3": one past the highest number an obstacle in this design has used.
 function nextId(obstacles) {
     const used = obstacles.map((o) => Number.parseInt(o.id.slice(1), 10) || 0);
@@ -45,7 +69,7 @@ function nextId(obstacles) {
 
 // The things in the space that parts have to keep clear of, such as an outlet. Each one is
 // stored complete in zone.obstacles: adding one stores its starting numbers at once.
-export default function Obstacles({ obstacles: stored, updateIn, onCommit }) {
+export default function Obstacles({ obstacles: stored, updateIn, onCommit, onMeasure }) {
     const obstacles = stored ?? [];
     // Stores the list, unless the engine's shape check refuses it: a save can't fail on it.
     const store = (list, group) => {
@@ -64,8 +88,9 @@ export default function Obstacles({ obstacles: stored, updateIn, onCommit }) {
         <>
             <SectionLabel className="font-bold h-auto">Mark what is in the way</SectionLabel>
             <Text muted small>
-                Anything on the back wall that the parts have to keep clear of, such as an outlet.
-                Measure to its left edge and its bottom edge.
+                Anything the parts have to keep clear of, such as an outlet. For each direction, pick
+                the wall you measured from, then type how far it is from that wall and its size in that
+                direction. Something on a wall is 0 from that wall.
             </Text>
             {obstacles.map((o) => (
                 <Card 
@@ -82,22 +107,38 @@ export default function Obstacles({ obstacles: stored, updateIn, onCommit }) {
                             Remove
                         </Button>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                        {TAPE_FIELDS.map(({ axis, part, label, min }) => (
-                            <InchesInput
-                                key={axis + part}
-                                label={label}
-                                min={min}
-                                required
-                                dimension={{ value: tape(o, axis, part) }}
-                                onChange={(typed) => store(
-                                    swap(withTape(o, axis, part, typed.value)),
-                                    `zone.obstacles.${o.id}.${axis}.${part}`,
+                    {AXES.map(({ axis, title, size, pick, at }) => {
+                        const side = sideOf(o, axis);
+                        return (
+                            <div key={axis} className="flex flex-col gap-2 mt-2">
+                                <Dropdown
+                                    label={title}
+                                    value={side}
+                                    options={OBSTACLE_SIDES[axis].map((value) => ({ value, label: pick[value] }))}
+                                    onChange={(next) => store(swap(withSide(o, axis, next)))}
+                                />
+                                {side !== "both" && (
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {PARTS.map(([part, min]) => (
+                                            <InchesInput
+                                                key={side + part}
+                                                label={part === "at" ? at[side] : size}
+                                                min={min}
+                                                required
+                                                dimension={{ value: tape(o, axis, part) }}
+                                                onChange={(typed) => store(
+                                                    swap(withTape(o, axis, part, typed.value)),
+                                                    `zone.obstacles.${o.id}.${axis}.${part}`,
+                                                )}
+                                                onCommit={onCommit}
+                                            />
+                                        ))}
+                                    </div>
                                 )}
-                                onCommit={onCommit}
-                            />
-                        ))}
-                    </div>
+                            </div>
+                        );
+                    })}
+
                     <Checkbox
                         label="Measured with a tape"
                         checked={o.source === "measured"}
