@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { sections, toInches, toUnits } from '../engine';
+import { CHECK_DEFAULTS, openingRange, sections, toInches, toUnits } from '../engine';
 import { useEffect, useMemo, useState } from 'react';
 import { closetShell } from './shells/closet.jsx';
 import Room from './Room';
@@ -45,7 +45,14 @@ export default function Scene({zone, parts, doors, finish, selection, onSelect, 
     const H = toInches(zone.height.value);
     const D = toInches(zone.depth.value);
 
-    const shell = useMemo(() => closetShell({W, H, D}), [W,H,D]);
+    // The door opening as measured. A return wall not measured yet gets the engine's guess,
+    // the same one the door check uses, so the picture and the check agree.
+    const range = openingRange(zone, { returnGuess: toUnits(CHECK_DEFAULTS.returnGuess) });
+    const x0 = toInches(range.x0);
+    const x1 = toInches(range.x1);
+    const top = range.top === null ? null : toInches(range.top);
+
+    const shell = useMemo(() => closetShell({ W, H, D, x0, x1, top }), [W, H, D, x0, x1, top]);
 
     const [materials] = useState(() => createMaterials());
     useEffect(() => () => materials.dispose(), [materials]);

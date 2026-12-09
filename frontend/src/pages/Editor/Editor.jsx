@@ -6,6 +6,7 @@ import InchesInput from './InchesInput';
 import UndoRedo from './UndoRedo';
 import { ZONE_DIMENSIONS, unmeasured } from '../../engine';
 import Readings from './Readings';
+import Opening from './Opening';
 
 const SAVE_MESSAGES = {
     saving: "Saving…",
@@ -20,6 +21,8 @@ const SIZE_VIEWS = [
     { value: "measured", label: "Measured" },
 ];
 
+const OPENING = ["opening.left", "opening.right", "opening.width", "opening.height"];
+
 export default function Editor({ design, saveStatus, onChange, updateIn, dispatch, canUndo, canRedo, onMeasure }) {
     const space = SPACES[design.space] ?? {};
     // Closes the undo step a size field opened, when the field loses focus.
@@ -28,7 +31,8 @@ export default function Editor({ design, saveStatus, onChange, updateIn, dispatc
     const [sizeView, setSizeView] = useState(() =>
         ZONE_DIMENSIONS.some((dim) => design.zone[dim]?.readings) ? "measured" : "estimated");
 
-    const toMeasure = unmeasured(design.zone);
+    const hasOpening = space.label === "Closet";
+    const toMeasure = unmeasured(design.zone, hasOpening ? [...ZONE_DIMENSIONS, ...OPENING] : ZONE_DIMENSIONS);
 
     return (
         <section aria-label="Editor panel" className="max-w-sm mx-auto p-6 bg-page rounded-md">
@@ -90,9 +94,10 @@ export default function Editor({ design, saveStatus, onChange, updateIn, dispatc
                                 onMeasure={onMeasure}
                             />
                         ))}
+                        {hasOpening && <Opening opening={design.zone.opening} updateIn={updateIn} onCommit={commit} />}
                         <Text small role="status">
                             {toMeasure.length === 0
-                                ? "All three sizes are measured."
+                                ? "Everything is measured."
                                 : `Still to measure: ${toMeasure.map((path) => path.replace(".", " ")).join(", ")}`}
                         </Text>
                     </>

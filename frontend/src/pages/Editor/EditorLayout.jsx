@@ -30,7 +30,8 @@ export default function EditorLayout() {
     // once per edit. It sits above the early returns below: a hook can't come after a return.
     const zone = design?.zone;
     const parts = design?.parts;
-    const problems = useMemo(() => (zone && parts ? buildProblems({ zone, parts }) : []), [zone, parts]);
+    const doors = design?.doors;
+    const problems = useMemo(() => (zone && parts ? buildProblems({ zone, parts, doors }) : []), [zone, parts, doors]);
 
     // The parts the check has something to say about: id -> "error" or "warning". An error wins.
     const flagged = useMemo(() => {
