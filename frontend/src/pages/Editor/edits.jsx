@@ -217,7 +217,7 @@ export function addShelf(parts, s, height, obstacles = []) {
     const open = gaps.filter((gap) => gap.size > 0).toSorted((a, b) => b.size - a.size);
     const tries = edges.length > 2 ? open.map((gap) => gap.y) : [top];
 
-    const like = parts.find((p) => p.type === "panel") ?? { z: 0, d: toUnits(S.boardD) };
+    const like = s.like ?? parts.find((p) => p.type === "panel") ?? { z: 0, d: toUnits(S.boardD) };
     for (const y of tries) {
         // To the whole inch. That can round up into the room kept for clothes, but never past the limit.
         const at = Math.min(toInch(y), Math.floor(limit / INCH) * INCH);
@@ -240,7 +240,7 @@ const ROD_APART = 6 * INCH;   // a new rod stays this far from the rods already 
 // gets no rod above its panels. When no height is left, returns the same parts and no id.
 // A height where the rod would be in an obstacle is not taken either.
 export function addRod(parts, s, height, obstacles = [], y) {
-    const like = parts.find((p) => p.type === "rod") ?? { z: toUnits(S.rodZ) };
+    const like = s.like ?? parts.find((p) => p.type === "rod") ?? { z: toUnits(S.rodZ) };
     const at = (h) => ({ type: "rod", x0: s.x0, x1: s.x1, y: h, z: like.z });
     if (y === undefined) {
         const taken = inSection(parts, s).filter((p) => p.type === "rod").map((p) => p.y);
@@ -291,7 +291,7 @@ export function addDrawer(parts, s, height, obstacles = []) {
         next = moveY(next, lowest.id, sitsOn, height);
     }
 
-    const like = parts.find((p) => p.type === "panel") ?? { z: 0, d: toUnits(S.boardD) };
+    const like = s.like ?? parts.find((p) => p.type === "panel") ?? { z: 0, d: toUnits(S.boardD) };
     if (!hasKick) {
         next = [...next, {
             id: nextId(parts, "kick"), type: "kick",
@@ -323,7 +323,8 @@ export function duplicate(parts, id, height, obstacles = []) {
         span = { x0: Math.min(...halves.map((s) => s.x0)), x1: Math.max(...halves.map((s) => s.x1)) };
         if (overPanel(parts, span)) return { parts, id: null };
     }
-    const out = ADD[part.type](parts, span, height, obstacles);
+    // `like` is the part being copied: the copy is tried at its depth, not the usual one.
+    const out = ADD[part.type](parts, { x0: span.x0, x1: span.x1, like: part }, height, obstacles);
     if (out.id === null) return out;
     const keep = Object.fromEntries(["z", "d", "contents"].filter((k) => k in part).map((k) => [k, part[k]]));
     return { id: out.id, parts: out.parts.map((p) => (p.id === out.id ? { ...p, ...keep } : p)) };
@@ -550,10 +551,13 @@ export function dropUnbuildable(before, design) {
     const wide = (p) => ("x0" in p ? p.x1 - p.x0 : BOARD_T);
     let parts = design.parts;
     for (let i = design.parts.length; i > 0; i--) {
-        const [first] = newErrors(before, { ...design, parts });
-        if (!first) break;
-        const involved = parts.filter((p) => first.parts.includes(p.id) && REMOVABLE.includes(p.type));
-        if (involved.length === 0) break;
+        // The first new error with a part that can be removed. One about only a panel or a
+        // toe kick is passed over, so it does not hide the errors after it.
+        const removable = parts.filter((p) => REMOVABLE.includes(p.type));
+        const involved = newErrors(before, { ...design, parts })
+            .map((error) => removable.filter((p) => error.parts.includes(p.id)))
+            .find((list) => list.length > 0);
+        if (!involved) break;
         const victim = involved.reduce((a, b) => (wide(b) <= wide(a) ? b : a));
         parts = removePart(parts, victim.id);
     }

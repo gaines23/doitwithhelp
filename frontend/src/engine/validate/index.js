@@ -3,7 +3,7 @@ import { box } from '../geometry/boxes.js'
 import { BALANCED_DEFAULTS } from '../solve/balanced.js'
 import { baseProblems } from './base.js'
 import { clearanceProblems } from './clearance.js'
-import { doorProblems } from './door.js'
+import { doorProblems, drawerReach } from './door.js'
 import { obstacleProblems } from './obstacle.js'
 import { outsideProblems } from './outside.js'
 import { overlapProblems } from './overlap.js'
@@ -41,18 +41,11 @@ export const CHECK_DEFAULTS = {
 // Not checked yet: shelf span for the material, and carrying parts in through the door
 // opening.
 export function buildProblems(design, settings = CHECK_DEFAULTS) {
-  const W = design?.zone?.width?.value
-  const H = design?.zone?.height?.value
-  const D = design?.zone?.depth?.value
-  if (!(W > 0 && H > 0 && D > 0)) {
+  const ready = prepare(design, settings)
+  if (!ready) {
     return [{ check: 'zone', severity: 'error', parts: [], message: 'Enter the width, height and depth of the space.' }]
   }
-
-  // Every setting, converted from inches to stored units once. bifoldFold is a ratio,
-  // so the door check is given the setting itself.
-  const s = Object.fromEntries(Object.entries(settings).map(([key, inches]) => [key, toUnits(inches)]))
-  const zone = { W, H, D }
-  const items = (design.parts ?? []).map((part) => ({ part, box: box(part, s) })).filter((item) => item.box)
+  const { zone, s, items } = ready
 
   return [
     ...overlapProblems(items),
@@ -65,6 +58,34 @@ export function buildProblems(design, settings = CHECK_DEFAULTS) {
     ...toolProblems(items.map((item) => item.part), design.tool_profile),
     ...spaceProblems(design.zone, s.openingSlack),
   ]
+}
+
+// What the checks work from: the size of the space as { W, H, D }, the settings in stored
+// units and each part with its box. Null until the space has all three sizes.
+function prepare(design, settings) {
+  const W = design?.zone?.width?.value
+  const H = design?.zone?.height?.value
+  const D = design?.zone?.depth?.value
+  if (!(W > 0 && H > 0 && D > 0)) return null
+
+  // Every setting, converted from inches to stored units once. bifoldFold is a ratio,
+  // so the door check is given the setting itself.
+  const s = Object.fromEntries(Object.entries(settings).map(([key, inches]) => [key, toUnits(inches)]))
+  const items = (design.parts ?? []).map((part) => ({ part, box: box(part, s) })).filter((item) => item.box)
+  return { zone: { W, H, D }, s, items }
+}
+
+// How far each drawer can be pulled out, for the 3D view to open it: { [id]: { full, open } }
+// in stored units. `full` is how far it comes out with nothing in its way. `open` is how
+// far it gets, never more than `full`: a drawer the door check has a problem for stops at
+// the front of the space. It works as if the doors are open and out of the way. `design`
+// holds zone, parts and doors, as for buildProblems. Empty until the space has all three
+// sizes.
+export function drawerTravel(design, settings = CHECK_DEFAULTS) {
+  const ready = prepare(design, settings)
+  if (!ready) return {}
+  const reach = drawerReach(ready.items, design.zone, design.doors, ready.s, settings.bifoldFold)
+  return Object.fromEntries(reach.map(({ part, full, open }) => [part.id, { full, open }]))
 }
 
 // Whether a design with these problems can go on to the materials step.

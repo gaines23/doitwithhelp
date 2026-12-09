@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { designReducer, initialState } from './designReducer.jsx'
 import { BOARD_T } from './edits.jsx'
-import { buildProblems, sections } from '../../engine'
+import { buildProblems, sections, withReading } from '../../engine'
 import fixtures from '../../engine/fixtures/balanced.json'
 
 // The Balanced layout at 72 x 96 x 24 in with drawers.
@@ -436,6 +436,62 @@ describe('a change to the height or depth, when the field is left', () => {
   it('leaves the parts alone while they still fit', () => {
     const state = run(loaded(), setZone('height', 108), commit, setZone('depth', 30), commit)
     expect(state.design.parts).toBe(balanced)
+  })
+
+  it('removes the drawers a smaller depth leaves in an obstacle, also when the toe kick is in it', () => {
+    // Something on the floor at the front of the tower, measured from the front, so it moves
+    // back with the front wall. At 26 in deep it is clear of the drawers.
+    const obstacle = { id: 'thing-1', kind: 'other', source: 'measured', x0: 1100, x1: 1300, y0: 0, y1: 300, z0: 0, z1: 64, from: { z: 'front' } }
+    const { design } = loaded()
+    const start = designReducer(initialState, {
+      type: 'loaded', design: { ...design, zone: { ...design.zone, depth: size(26), obstacles: [obstacle] } },
+    })
+    expect(errors(start)).toEqual([])
+    const state = run(start, setZone('depth', 14), commit)
+    expect(state.design.parts.filter((p) => p.type === 'drawer')).toEqual([])
+    expect(state.design.parts.filter((p) => p.type === 'kick')).toEqual([])
+    expect(errors(state)).toEqual([])
+  })
+})
+
+describe('a tape reading, when the field is left', () => {
+  const reading = (state, key, units) => ({
+    type: 'setIn', section: 'zone', key: 'width', group: 'zone.width',
+    value: withReading('width', state.design.zone.width, key, units),
+  })
+  // Each key typed into a reading field stores a reading, as the size fields do.
+  const typed = (state, key, ...values) => values.reduce((s, units) => designReducer(s, reading(s, key, units)), state)
+
+  function measured() {
+    const first = typed(loaded(), 'top', inches(72))
+    const second = typed(first, 'middle', inches(71.5))
+    return designReducer(typed(second, 'bottom', inches(72.25)), commit)
+  }
+
+  it('makes the width the smallest reading, measured, and refits the parts in one undo step', () => {
+    const state = measured()
+    expect(state.design.zone.width).toMatchObject({ value: inches(71.5), source: 'measured' })
+    expect(errors(state)).toEqual([])
+    expect(state.past).toHaveLength(1)
+    expect(designReducer(state, { type: 'undo' }).design.parts).toBe(balanced)
+  })
+
+  it('leaves no undo step when a reading is cleared and typed again', () => {
+    const start = measured()
+    for (const key of ['top', 'middle', 'bottom']) {
+      const now = start.design.zone.width.readings[key]
+      const state = designReducer(typed(start, key, inches(7), null, inches(7), now), commit)
+      expect(state.design.zone.width).toEqual(start.design.zone.width)
+      expect(state.design.parts).toEqual(start.design.parts)
+      expect(state.past).toHaveLength(start.past.length)
+    }
+  })
+
+  it('keeps the undo step when a reading really changes', () => {
+    const start = measured()
+    const state = designReducer(typed(start, 'top', inches(71)), commit)
+    expect(state.design.zone.width.value).toBe(inches(71))
+    expect(state.past).toHaveLength(start.past.length + 1)
   })
 })
 

@@ -685,6 +685,18 @@ describe('refitDepth', () => {
 describe('adding a part beside an obstacle', () => {
   const onBackWall = (section, y0, y1) => ({ x0: section.x0 + 64, x1: section.x0 + 160, y0, y1, z0: 0, z1: 16 })
 
+  it('duplicate tries the copy at the depth of the part it copies', () => {
+    const deepAs = (d) => balanced.map((p) => (p.id === 'shelf-2' ? { ...p, d } : p))
+    // A pipe 11 to 13 in from the back wall: a 10 in deep shelf stops short of it.
+    const pipe = { x0: tower.x0 + 64, x1: tower.x0 + 128, y0: 0, y1: inches(80), z0: 352, z1: 416 }
+    const short = duplicate(deepAs(inches(10)), 'shelf-2', H, [pipe])
+    expect(byId(short.parts, short.id)).toMatchObject({ y: inches(42), d: inches(10) })
+    // Something 14 to 16 in from the back wall at 41 to 43 in up: a 17 in deep copy would be in it.
+    const box = { x0: tower.x0 + 64, x1: tower.x0 + 128, y0: inches(41), y1: inches(43), z0: 448, z1: 512 }
+    const long = duplicate(deepAs(inches(17)), 'shelf-2', H, [box])
+    expect(byId(long.parts, long.id)).toMatchObject({ y: inches(54), d: inches(17) })
+  })
+
   it('addShelf passes over a gap whose middle is in an obstacle, for the next largest', () => {
     const outlet = onBackWall(tower, inches(41), inches(43))   // a new shelf would go at 42 in
     const { parts, id } = addShelf(balanced, tower, H, [outlet])

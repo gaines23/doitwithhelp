@@ -13,6 +13,14 @@ function pick(design) {
     return Object.fromEntries(DOC_KEYS.map((x) => [x, design[x]]));
 }
 
+// JSON text with every object's keys in order, so two documents with the same values
+// compare equal however their keys were written. A reading cleared and typed again comes
+// back at the end of its object, and the database reorders keys too.
+function sorted(doc) {
+    const inOrder = (v) => Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]]));
+    return JSON.stringify(doc, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? inOrder(v) : v));
+}
+
 function edit(state, design, group = null) {
     const changed = DOC_KEYS.some((x) => design[x] !== state.design[x]);
     if (!changed) return { ...state, design };
@@ -115,7 +123,7 @@ function reduce(state, action) {
                 const [id, key] = state.group.split(".");
                 if (key) ({ design, notice } = typedPart(last, design, id, key));
             }
-            const same = JSON.stringify(last) === JSON.stringify(pick(design));
+            const same = sorted(last) === sorted(pick(design));
             return { ...state, design, past: same ? state.past.slice(0, -1) : state.past, group: null, notice };
         }
         case "undo": {

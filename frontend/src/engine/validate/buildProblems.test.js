@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { buildProblems, canBuild, CHECK_DEFAULTS } from './index.js'
+import { buildProblems, canBuild, CHECK_DEFAULTS, drawerTravel } from './index.js'
 import { DOOR_TYPES } from '../schema.js'
 import { balanced } from '../solve/balanced.js'
 import { hanging } from '../solve/hanging.jsx'
 import { shelving } from '../solve/shelving.jsx'
 import fixtures from '../fixtures/buildability.json'
+import travelFixtures from '../fixtures/drawer_travel.json'
 
 const zone = (w, h, d) => ({
   width: { value: w * 32, source: 'entered' },
@@ -228,6 +229,40 @@ describe('buildProblems: tool answers', () => {
   it('never stops the build: the tools problem is a warning', () => {
     const { design } = fixtures.cases.find((c) => c.name.startsWith('tools: every question'))
     expect(canBuild(buildProblems(design))).toBe(true)
+  })
+})
+
+describe('drawerTravel', () => {
+  for (const c of travelFixtures.cases) {
+    it(c.name, () => {
+      expect(drawerTravel(c.design)).toEqual(c.travel)
+    })
+  }
+
+  it('stops exactly the drawers the door check reports, for every layout and kind of door', async () => {
+    const measured = (value) => ({ value, source: 'measured' })
+    for (const layout of [balanced, shelving]) {
+      for (const [w, h, d] of [[48, 84, 22], [72, 96, 24], [72, 96, 26], [95.5, 108, 30]]) {
+        const { parts } = await layout(zone(w, h, d), { drawers: true })
+        for (const type of [...DOOR_TYPES, '']) {
+          for (const opening of [undefined, {}, { left: measured(0), right: measured(400) }]) {
+            const design = { zone: { ...zone(w, h, d), opening }, doors: { planned: type }, parts }
+            const travel = drawerTravel(design)
+            const stopped = Object.keys(travel).filter((id) => travel[id].open < travel[id].full)
+            const reported = buildProblems(design).filter((p) => p.check === 'door').flatMap((p) => p.parts)
+            expect(stopped).toEqual([...new Set(reported)])
+            expect(Object.keys(travel)).toEqual(parts.filter((p) => p.type === 'drawer').map((p) => p.id))
+          }
+        }
+      }
+    }
+  })
+
+  it('reads its sizes from the settings and leaves the design unchanged', () => {
+    const { design } = travelFixtures.cases.find((c) => c.name.startsWith('behind the middle of sliding doors: '))
+    const before = JSON.stringify(design)
+    expect(drawerTravel(design, { ...CHECK_DEFAULTS, drawerRearGap: 2 })).toEqual({ 'drawer-1': { full: 360, open: 320 } })
+    expect(JSON.stringify(design)).toBe(before)
   })
 })
 
