@@ -16,6 +16,7 @@ import PauseRounded from '@mui/icons-material/PauseRounded';
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
 import { T } from './constants';
 import Handles from './Handles.jsx';
+import MeasureGuide from './MeasureGuide.jsx';
 
 const SWAY_KEY = "diwh-scene-motion";   // where the Pause motion choice is remembered
 
@@ -39,7 +40,7 @@ function rememberSway(on) {
     }
 }
 
-export default function Scene({zone, parts, doors, finish, selection, onSelect, dispatch, flagged}) {
+export default function Scene({zone, parts, doors, finish, selection, onSelect, dispatch, flagged, measuring}) {
     const W = toInches(zone.width.value);
     const H = toInches(zone.height.value);
     const D = toInches(zone.depth.value);
@@ -146,6 +147,8 @@ export default function Scene({zone, parts, doors, finish, selection, onSelect, 
                             flagged={flagged}
                         />
                         <Handles parts={parts} selection={selection} H={H} dispatch={dispatch} onHold={setHeld} />
+
+                        <MeasureGuide reading={measuring} W={W} H={H} D={D} />
 
                         {selection?.kind === "section" && (
                             <mesh position={[toInches(selection.x0 + selection.x1) / 2, H / 2, 0.05]}>

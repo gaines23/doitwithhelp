@@ -4,7 +4,7 @@ import { SPACES } from '../../spaces';
 import ClosetPanel from './Panels/ClosetPanel';
 import InchesInput from './InchesInput';
 import UndoRedo from './UndoRedo';
-import { ZONE_DIMENSIONS } from '../../engine';
+import { ZONE_DIMENSIONS, unmeasured } from '../../engine';
 import Readings from './Readings';
 
 const SAVE_MESSAGES = {
@@ -20,13 +20,15 @@ const SIZE_VIEWS = [
     { value: "measured", label: "Measured" },
 ];
 
-export default function Editor({ design, saveStatus, onChange, updateIn, dispatch, canUndo, canRedo }) {
+export default function Editor({ design, saveStatus, onChange, updateIn, dispatch, canUndo, canRedo, onMeasure }) {
     const space = SPACES[design.space] ?? {};
     // Closes the undo step a size field opened, when the field loses focus.
     const commit = () => dispatch({ type: "commit" });
 
     const [sizeView, setSizeView] = useState(() =>
         ZONE_DIMENSIONS.some((dim) => design.zone[dim]?.readings) ? "measured" : "estimated");
+
+    const toMeasure = unmeasured(design.zone);
 
     return (
         <section aria-label="Editor panel" className="max-w-sm mx-auto p-6 bg-page rounded-md">
@@ -76,9 +78,25 @@ export default function Editor({ design, saveStatus, onChange, updateIn, dispatc
                     </div>
                 }
                 
-                {sizeView === "measured" && ZONE_DIMENSIONS.map((dim) => (
-                    <Readings key={dim} dim={dim} dimension={design.zone[dim]} updateIn={updateIn} onCommit={commit} />
-                ))}
+                {sizeView === "measured" && (
+                    <>
+                        {ZONE_DIMENSIONS.map((dim) => (
+                            <Readings 
+                                key={dim}
+                                dim={dim}
+                                dimension={design.zone[dim]}
+                                updateIn={updateIn}
+                                onCommit={commit}
+                                onMeasure={onMeasure}
+                            />
+                        ))}
+                        <Text small role="status">
+                            {toMeasure.length === 0
+                                ? "All three sizes are measured."
+                                : `Still to measure: ${toMeasure.map((path) => path.replace(".", " ")).join(", ")}`}
+                        </Text>
+                    </>
+                )}
 
                 {space.label === "Closet" && 
                     <ClosetPanel design={design} onChange={onChange} updateIn={updateIn} dispatch={dispatch}/>

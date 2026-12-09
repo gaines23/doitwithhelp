@@ -1,13 +1,13 @@
 import { SectionLabel, Text } from '../../ui/ui';
-import { READINGS, withReading } from '../../engine';
+import { READINGS, toInches, withReading } from '../../engine';
 import InchesInput from './InchesInput';
 
 // The tape readings for one size of the space: "width", "height" or "depth".
-export default function Readings({ dim, dimension, updateIn, onCommit }) {
+export default function Readings({ dim, dimension, updateIn, onCommit, onMeasure }) {
     return (
         <>
             <SectionLabel className="font-bold h-auto">Measure the {dim}</SectionLabel>
-            <div className="flex flex-row">
+            <div className="flex flex-row" onFocus={(e) => onMeasure?.(e.target.name)} onBlur={() => onMeasure?.(null)}>
                 {READINGS[dim].map((key) => (
                     <InchesInput
                         key={key}
@@ -21,10 +21,13 @@ export default function Readings({ dim, dimension, updateIn, onCommit }) {
                         )}
                         onCommit={onCommit}
                         className="mx-1"
+                        name={`${dim}.${key}`}
                     />
                 ))}
             </div>
-            <Text muted small>The {dim} is {dimension?.source === "measured" ? "measured" : "estimated"}</Text>
+            {dimension?.source === "measured" && (
+                <Text muted small>Using {toInches(dimension.value)} in, the smallest reading</Text>
+            )}
         </>
     );
 }
