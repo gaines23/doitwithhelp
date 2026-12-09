@@ -12,6 +12,7 @@ import { buildProblems, sections } from '../../engine';
 import { BOARD_T } from './edits';
 import Snapshots from './Snapshots';
 import Problems from './Problems';
+import Changes from './Changes';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
 // editor panel and the design view, so both always read the same design.
@@ -23,12 +24,14 @@ export default function EditorLayout() {
     const { setDesigns, addNotice } = useOutletContext();
     const [state, dispatch] = useReducer(designReducer, initialState);
     const { design } = state;
+    const [measuring, setMeasuring] = useState(null);
 
     // The buildability check. zone and parts are new objects after every edit, so this runs
     // once per edit. It sits above the early returns below: a hook can't come after a return.
     const zone = design?.zone;
     const parts = design?.parts;
-    const problems = useMemo(() => (zone && parts ? buildProblems({ zone, parts }) : []), [zone, parts]);
+    const doors = design?.doors;
+    const problems = useMemo(() => (zone && parts ? buildProblems({ zone, parts, doors }) : []), [zone, parts, doors]);
 
     // The parts the check has something to say about: id -> "error" or "warning". An error wins.
     const flagged = useMemo(() => {
@@ -124,6 +127,8 @@ export default function EditorLayout() {
                         dispatch={dispatch}
                         finish={design.finish}
                         flagged={flagged}
+                        measuring={measuring}
+                        onMeasure={setMeasuring}
                     />
                     : <p className="p-6">Enter width, height, and depth to see the design</p>
                 }
@@ -135,6 +140,7 @@ export default function EditorLayout() {
                         problems={problems}
                         onSelect={(id) => dispatch({type: "select", selection: {kind: "part", id}})}
                     />
+                    <Changes past={state.past} design={design} />
                     {showSelected && (
                         <SelectedPart
                             part={part}
@@ -159,6 +165,8 @@ export default function EditorLayout() {
                         dispatch={dispatch}
                         canUndo={state.past.length > 0}
                         canRedo={state.future.length > 0}
+                        measuring={measuring}
+                        onMeasure={setMeasuring}
                     />
                     <Snapshots design={design} dispatch={dispatch} />
                 </div>

@@ -23,11 +23,44 @@ export function toInches(units) {
 
 export const ZONE_DIMENSIONS = ['width', 'height', 'depth']
 export const ZONE_SOURCES = ['estimated', 'entered', 'measured']
-const ZONE_KEYS = [...ZONE_DIMENSIONS, 'obstacles', 'studs']
+const ZONE_KEYS = [...ZONE_DIMENSIONS, 'opening', 'baseboard', 'wall', 'obstacles', 'studs']
 const DIMENSION_KEYS = ['value', 'source']
+
+// The tape readings each size is worked out from. The size is the smallest of them.
+export const READINGS = {
+  width: ['top', 'middle', 'bottom'],
+  height: ['left', 'right'],
+  depth: ['left', 'right'],
+}
+// The door opening: its clear width and height, and the return wall on each side.
+export const OPENING_KEYS = ['width', 'height', 'left', 'right']
+export const BASEBOARD_KEYS = ['height', 'thickness']
+export const WALL_TYPES = ['drywall', 'plaster', 'masonry', 'unknown']
+export const OBSTACLE_KINDS = ['outlet', 'switch', 'vent', 'pipe', 'access', 'light', 'window', 'soffit', 'other']
+// The wall an obstacle was measured from on each axis. The first is the default.
+// 'both' means it runs wall to wall on that axis.
+export const OBSTACLE_SIDES = {
+  x: ['left', 'right', 'both'],
+  y: ['floor', 'ceiling', 'both'],
+  z: ['back', 'front', 'both'],
+}
+
+// The opening fields where 0 is a real reading: a return wall of 0 is flush with the
+// side wall. Every baseboard field allows 0, which means there is no baseboard.
+const OPENING_ZERO_KEYS = ['left', 'right']
+const WALL_KEYS = ['type']
+const OBSTACLE_AXES = Object.keys(OBSTACLE_SIDES)
+const OBSTACLE_KEYS = ['id', 'kind', 'source', 'x0', 'x1', 'y0', 'y1', 'z0', 'z1', 'from']
 
 function isPlainObject(x) {
   return x !== null && typeof x === 'object' && !Array.isArray(x)
+}
+
+// Every length, reading and coordinate is checked here: a whole number no larger than
+// 2^53 - 1, so it is the same number in JS and Python. A boolean or a string never
+// passes. Zero passes only where the caller says it is a real reading.
+function isWhole(x, allowZero = false) {
+  return Number.isSafeInteger(x) && (allowZero ? x >= 0 : x > 0)
 }
 
 // Returns a list of { path, message }. An empty list means the zone is valid.
@@ -41,13 +74,14 @@ export function validateZone(zone) {
   }
 
   for (const dim of ZONE_DIMENSIONS) {
-    if (dim in zone) errors.push(...validateDimension(dim, zone[dim]))
+    if (dim in zone) errors.push(...validateDimension(dim, zone[dim], { readingKeys: READINGS[dim] }))
   }
+  if ('opening' in zone) errors.push(...validateGroup('opening', zone.opening, OPENING_KEYS, OPENING_ZERO_KEYS))
+  if ('baseboard' in zone) errors.push(...validateGroup('baseboard', zone.baseboard, BASEBOARD_KEYS, BASEBOARD_KEYS))
+  if ('wall' in zone) errors.push(...validateWall(zone.wall))
+  if ('obstacles' in zone) errors.push(...validateObstacles(zone.obstacles))
 
-  // Obstacle and stud shapes are defined with the Check and measure step.
-  if ('obstacles' in zone && !Array.isArray(zone.obstacles)) {
-    errors.push({ path: 'obstacles', message: 'Must be a list.' })
-  }
+  // Stud positions get their shape with wall mounting. Until then studs is any object.
   if ('studs' in zone && !isPlainObject(zone.studs)) {
     errors.push({ path: 'studs', message: 'Must be an object.' })
   }
@@ -55,28 +89,163 @@ export function validateZone(zone) {
 }
 
 // { value, source }: value is a positive integer in 1/32" or null when not entered yet,
-// and source is null exactly when value is null.
-function validateDimension(dim, d) {
-  if (!isPlainObject(d)) return [{ path: dim, message: 'Must be an object with value and source.' }]
+// and source is null exactly when value is null. `readingKeys` names the tape readings
+// a size may carry; a field without them takes no `readings` key. `allowZero` is for
+// the fields where 0 is a real reading.
+function validateDimension(path, d, { readingKeys = null, allowZero = false } = {}) {
+  if (!isPlainObject(d)) return [{ path, message: 'Must be an object with value and source.' }]
 
+  const keys = readingKeys ? [...DIMENSION_KEYS, 'readings'] : DIMENSION_KEYS
   const errors = []
   for (const key of Object.keys(d)) {
-    if (!DIMENSION_KEYS.includes(key)) errors.push({ path: `${dim}.${key}`, message: 'Unknown field.' })
+    if (!keys.includes(key)) errors.push({ path: `${path}.${key}`, message: 'Unknown field.' })
   }
 
   const { value, source } = d
   if (!('value' in d)) {
-    errors.push({ path: `${dim}.value`, message: 'Required.' })
-  } else if (value !== null && !(Number.isInteger(value) && value > 0)) {
-    errors.push({ path: `${dim}.value`, message: 'Must be a positive whole number of 1/32 inch, or null.' })
+    errors.push({ path: `${path}.value`, message: 'Required.' })
+  } else if (value !== null && !isWhole(value, allowZero)) {
+    const message = allowZero
+      ? 'Must be a whole number of 1/32 inch, zero or more, or null.'
+      : 'Must be a positive whole number of 1/32 inch, or null.'
+    errors.push({ path: `${path}.value`, message })
   }
 
   if (!('source' in d)) {
-    errors.push({ path: `${dim}.source`, message: 'Required.' })
+    errors.push({ path: `${path}.source`, message: 'Required.' })
   } else if (value === null) {
-    if (source !== null) errors.push({ path: `${dim}.source`, message: 'Must be null when value is null.' })
+    if (source !== null) errors.push({ path: `${path}.source`, message: 'Must be null when value is null.' })
   } else if (!ZONE_SOURCES.includes(source)) {
-    errors.push({ path: `${dim}.source`, message: `Must be one of ${ZONE_SOURCES.join(', ')}.` })
+    errors.push({ path: `${path}.source`, message: `Must be one of ${ZONE_SOURCES.join(', ')}.` })
+  }
+
+  if (readingKeys && 'readings' in d) errors.push(...validateReadings(path, d.readings, readingKeys))
+
+  // Nothing estimated reaches a cut list, so a size may only be called measured when
+  // every reading is in and it is the smallest of them. This runs only on a dimension
+  // with no other error, so each reading is already a whole number or null.
+  if (readingKeys && errors.length === 0 && source === 'measured') {
+    const readings = readingKeys.map((key) => d.readings?.[key] ?? null)
+    if (readings.includes(null)) {
+      errors.push({ path: `${path}.source`, message: 'Must not be measured until every reading is in.' })
+    } else if (value !== Math.min(...readings)) {
+      errors.push({ path: `${path}.value`, message: 'Must be the smallest reading.' })
+    }
+  }
+  return errors
+}
+
+// The tape readings behind a size. Each is a positive integer in 1/32" or null, and a
+// missing key means the same as null.
+function validateReadings(path, readings, keys) {
+  if (!isPlainObject(readings)) return [{ path: `${path}.readings`, message: 'Must be an object.' }]
+
+  const errors = []
+  for (const [key, reading] of Object.entries(readings)) {
+    if (!keys.includes(key)) {
+      errors.push({ path: `${path}.readings.${key}`, message: 'Unknown field.' })
+    } else if (reading !== null && !isWhole(reading)) {
+      errors.push({ path: `${path}.readings.${key}`, message: 'Must be a positive whole number of 1/32 inch, or null.' })
+    }
+  }
+  return errors
+}
+
+// The opening or the baseboard: a set of single-reading fields, each optional and each
+// a { value, source } with no readings.
+function validateGroup(name, group, keys, zeroKeys) {
+  if (!isPlainObject(group)) return [{ path: name, message: 'Must be an object.' }]
+
+  const errors = []
+  for (const [key, field] of Object.entries(group)) {
+    if (!keys.includes(key)) {
+      errors.push({ path: `${name}.${key}`, message: 'Unknown field.' })
+    } else {
+      errors.push(...validateDimension(`${name}.${key}`, field, { allowZero: zeroKeys.includes(key) }))
+    }
+  }
+  return errors
+}
+
+// { type }: what the walls are made of. A missing type means not answered yet.
+function validateWall(wall) {
+  if (!isPlainObject(wall)) return [{ path: 'wall', message: 'Must be an object.' }]
+
+  const errors = []
+  for (const [key, value] of Object.entries(wall)) {
+    if (!WALL_KEYS.includes(key)) {
+      errors.push({ path: `wall.${key}`, message: 'Unknown field.' })
+    } else if (!WALL_TYPES.includes(value)) {
+      errors.push({ path: 'wall.type', message: `Must be one of ${WALL_TYPES.join(', ')}.` })
+    }
+  }
+  return errors
+}
+
+function validateObstacles(obstacles) {
+  if (!Array.isArray(obstacles)) return [{ path: 'obstacles', message: 'Must be a list.' }]
+
+  const errors = []
+  const ids = []
+  obstacles.forEach((obstacle, i) => errors.push(...validateObstacle(`obstacles.${i}`, obstacle, ids)))
+  return errors
+}
+
+// { id, kind, source, x0, x1, y0, y1, z0, z1, from? }: something in the space to keep
+// clear of. Each pair is a distance range from the wall named in `from` on that axis.
+// `ids` holds the ids of the obstacles before this one, and this one's is added to it.
+function validateObstacle(path, o, ids) {
+  if (!isPlainObject(o)) return [{ path, message: 'Must be an object.' }]
+
+  const errors = []
+  for (const key of Object.keys(o)) {
+    if (!OBSTACLE_KEYS.includes(key)) errors.push({ path: `${path}.${key}`, message: 'Unknown field.' })
+  }
+
+  // Only an id that is a real string is compared with the others.
+  if (typeof o.id !== 'string' || o.id === '') {
+    errors.push({ path: `${path}.id`, message: 'Must be a non-empty string.' })
+  } else if (ids.includes(o.id)) {
+    errors.push({ path: `${path}.id`, message: 'Must not repeat the id of another obstacle.' })
+  } else {
+    ids.push(o.id)
+  }
+
+  if (!OBSTACLE_KINDS.includes(o.kind)) {
+    errors.push({ path: `${path}.kind`, message: `Must be one of ${OBSTACLE_KINDS.join(', ')}.` })
+  }
+  if (!ZONE_SOURCES.includes(o.source)) {
+    errors.push({ path: `${path}.source`, message: `Must be one of ${ZONE_SOURCES.join(', ')}.` })
+  }
+
+  for (const axis of OBSTACLE_AXES) {
+    const [near, far] = [`${axis}0`, `${axis}1`]
+    for (const key of [near, far]) {
+      if (!isWhole(o[key], true)) {
+        errors.push({ path: `${path}.${key}`, message: 'Must be a whole number of 1/32 inch, zero or more.' })
+      }
+    }
+    // The two are compared only when both are whole numbers.
+    if (isWhole(o[near], true) && isWhole(o[far], true) && o[far] <= o[near]) {
+      errors.push({ path: `${path}.${far}`, message: `Must be more than ${near}.` })
+    }
+  }
+
+  if ('from' in o) errors.push(...validateFrom(`${path}.from`, o.from))
+  return errors
+}
+
+// { x?, y?, z? }: the wall an obstacle's numbers were measured from on each axis.
+function validateFrom(path, from) {
+  if (!isPlainObject(from)) return [{ path, message: 'Must be an object.' }]
+
+  const errors = []
+  for (const [axis, side] of Object.entries(from)) {
+    if (!OBSTACLE_AXES.includes(axis)) {
+      errors.push({ path: `${path}.${axis}`, message: 'Unknown field.' })
+    } else if (!OBSTACLE_SIDES[axis].includes(side)) {
+      errors.push({ path: `${path}.${axis}`, message: `Must be one of ${OBSTACLE_SIDES[axis].join(', ')}.` })
+    }
   }
   return errors
 }

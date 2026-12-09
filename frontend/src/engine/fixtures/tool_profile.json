@@ -1,0 +1,195 @@
+{
+  "about": "Tool profile shape contract. Each case is a tool profile and the paths that must be reported as errors. An empty errors list means the profile is valid. tools is a list with no repeats, or \"unknown\"; cutting and experience each take one of their answers. A missing key means not answered yet. Paths are dotted, e.g. \"tools.1\"; \"\" means the profile itself. Both engine/tools/index.js validateToolProfile and backend designs/tool_profile.py validate_tool_profile run every case.",
+  "cases": [
+    {
+      "name": "empty profile for a new design",
+      "profile": {},
+      "errors": []
+    },
+    {
+      "name": "every answer is I don't know yet",
+      "profile": { "tools": "unknown", "cutting": "unknown", "experience": "unknown" },
+      "errors": []
+    },
+    {
+      "name": "a full set of answers",
+      "profile": { "tools": ["drill", "level", "circular_saw"], "cutting": "self", "experience": "kits" },
+      "errors": []
+    },
+    {
+      "name": "all eight tools, in any order",
+      "profile": { "tools": ["router", "table_saw", "pocket_hole_jig", "saw_guide", "circular_saw", "stud_finder", "level", "drill"] },
+      "errors": []
+    },
+    {
+      "name": "owns no tools",
+      "profile": { "tools": [], "cutting": "store", "experience": "none" },
+      "errors": []
+    },
+    {
+      "name": "only the cutting question answered",
+      "profile": { "cutting": "store" },
+      "errors": []
+    },
+    {
+      "name": "only the experience question answered",
+      "profile": { "experience": "built" },
+      "errors": []
+    },
+    {
+      "name": "profile is a string",
+      "profile": "unknown",
+      "errors": [""]
+    },
+    {
+      "name": "profile is a list",
+      "profile": [],
+      "errors": [""]
+    },
+    {
+      "name": "profile is null",
+      "profile": null,
+      "errors": [""]
+    },
+    {
+      "name": "profile is a number",
+      "profile": 2,
+      "errors": [""]
+    },
+    {
+      "name": "unknown key",
+      "profile": { "wall": "drywall" },
+      "errors": ["wall"]
+    },
+    {
+      "name": "the grade is worked out, never stored",
+      "profile": { "tools": ["drill"], "level": 2, "name": "Confident" },
+      "errors": ["level", "name"]
+    },
+    {
+      "name": "tools is one tool, not a list",
+      "profile": { "tools": "drill" },
+      "errors": ["tools"]
+    },
+    {
+      "name": "tools is null",
+      "profile": { "tools": null },
+      "errors": ["tools"]
+    },
+    {
+      "name": "tools is an object",
+      "profile": { "tools": { "drill": true } },
+      "errors": ["tools"]
+    },
+    {
+      "name": "tools is an empty string",
+      "profile": { "tools": "" },
+      "errors": ["tools"]
+    },
+    {
+      "name": "tools is unknown in the wrong case",
+      "profile": { "tools": "Unknown" },
+      "errors": ["tools"]
+    },
+    {
+      "name": "a tool that is not on the list",
+      "profile": { "tools": ["drill", "jigsaw"] },
+      "errors": ["tools.1"]
+    },
+    {
+      "name": "a tool in the wrong case",
+      "profile": { "tools": ["Drill"] },
+      "errors": ["tools.0"]
+    },
+    {
+      "name": "a tool named with a space",
+      "profile": { "tools": ["level", "stud finder"] },
+      "errors": ["tools.1"]
+    },
+    {
+      "name": "unknown inside the list",
+      "profile": { "tools": ["drill", "unknown"] },
+      "errors": ["tools.1"]
+    },
+    {
+      "name": "tools that are not strings",
+      "profile": { "tools": [1, null, true, ["drill"], { "tool": "drill" }, "drill"] },
+      "errors": ["tools.0", "tools.1", "tools.2", "tools.3", "tools.4"]
+    },
+    {
+      "name": "a repeated tool: the later one is reported",
+      "profile": { "tools": ["drill", "level", "drill"] },
+      "errors": ["tools.2"]
+    },
+    {
+      "name": "a tool listed three times",
+      "profile": { "tools": ["router", "router", "router"] },
+      "errors": ["tools.1", "tools.2"]
+    },
+    {
+      "name": "a repeated unknown tool is reported as unknown each time",
+      "profile": { "tools": ["jigsaw", "drill", "jigsaw"] },
+      "errors": ["tools.0", "tools.2"]
+    },
+    {
+      "name": "unknown cutting answer",
+      "profile": { "cutting": "shop" },
+      "errors": ["cutting"]
+    },
+    {
+      "name": "cutting is null",
+      "profile": { "cutting": null },
+      "errors": ["cutting"]
+    },
+    {
+      "name": "cutting is an empty string",
+      "profile": { "cutting": "" },
+      "errors": ["cutting"]
+    },
+    {
+      "name": "cutting is a list",
+      "profile": { "cutting": ["self"] },
+      "errors": ["cutting"]
+    },
+    {
+      "name": "cutting is true",
+      "profile": { "cutting": true },
+      "errors": ["cutting"]
+    },
+    {
+      "name": "an experience answer given for cutting",
+      "profile": { "cutting": "none" },
+      "errors": ["cutting"]
+    },
+    {
+      "name": "unknown experience answer",
+      "profile": { "experience": "expert" },
+      "errors": ["experience"]
+    },
+    {
+      "name": "experience is a number",
+      "profile": { "experience": 2 },
+      "errors": ["experience"]
+    },
+    {
+      "name": "experience is null",
+      "profile": { "experience": null },
+      "errors": ["experience"]
+    },
+    {
+      "name": "experience is an empty string",
+      "profile": { "experience": "" },
+      "errors": ["experience"]
+    },
+    {
+      "name": "a cutting answer given for experience",
+      "profile": { "experience": "self" },
+      "errors": ["experience"]
+    },
+    {
+      "name": "several errors are all reported",
+      "profile": { "tools": ["drill", "saw", "drill"], "cutting": "me", "experience": "lots", "grade": 3 },
+      "errors": ["cutting", "experience", "grade", "tools.1", "tools.2"]
+    }
+  ]
+}

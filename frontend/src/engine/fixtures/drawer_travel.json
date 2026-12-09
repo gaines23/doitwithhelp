@@ -1,0 +1,126 @@
+{
+  "about": "How far each drawer can be pulled out. Each case is a design in (zone, parts and doors) and what drawerTravel must return: for each drawer, full is how far it comes out with nothing in its way and open is how far it gets, in 1/32 inch. Every case uses a 72 x 96 in space, 24 in deep unless its name says otherwise, and the default settings: a 14 in deep drawer comes out 12 in (its depth less the 3/4 in front and a 1 1/4 in gap behind the box), and a drawer the doors or a return wall stop gets as far as the front of the space. The numbers are what the 3D view draws and are TODO(verify).",
+  "cases": [
+    {
+      "name": "no doors chosen and nothing known about the opening: the drawer opens all the way",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "travel": { "drawer-1": { "full": 384, "open": 384 } }
+    },
+    {
+      "name": "behind the middle of sliding doors: it stops at the front of the space",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" }, "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } } },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "travel": { "drawer-1": { "full": 384, "open": 320 } }
+    },
+    {
+      "name": "to one side of sliding doors: it opens all the way",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" }, "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } } },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "kick-1", "type": "kick", "x0": 200, "x1": 1000, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 200, "x1": 1000, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "travel": { "drawer-1": { "full": 384, "open": 384 } }
+    },
+    {
+      "name": "behind a return wall that is only guessed, with no doors: it still stops",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "doors": { "planned": "none" },
+        "parts": [
+          { "id": "kick-1", "type": "kick", "x0": 0, "x1": 560, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 0, "x1": 560, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "travel": { "drawer-1": { "full": 384, "open": 320 } }
+    },
+    {
+      "name": "behind the middle of sliding doors in a 30 in deep space: it opens inside the space",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 960, "source": "entered" }, "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } } },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "travel": { "drawer-1": { "full": 384, "open": 384 } }
+    },
+    {
+      "name": "a 26 in deep space is just deep enough for the drawer to open inside it",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 832, "source": "entered" }, "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } } },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "travel": { "drawer-1": { "full": 384, "open": 384 } }
+    },
+    {
+      "name": "one unit less than 26 in deep: it stops one unit short",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 831, "source": "entered" }, "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } } },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "travel": { "drawer-1": { "full": 384, "open": 383 } }
+    },
+    {
+      "name": "a drawer that already sticks out past the front does not open",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" }, "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } } },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 800, "contents": "folded" }
+        ]
+      },
+      "travel": { "drawer-1": { "full": 736, "open": 0 } }
+    },
+    {
+      "name": "every drawer is listed, and no other part",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" }, "opening": { "left": { "value": 120, "source": "measured" }, "right": { "value": 120, "source": "measured" } } },
+        "doors": { "current": "sliding" },
+        "parts": [
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins" }
+        ]
+      },
+      "travel": { "drawer-1": { "full": 384, "open": 320 }, "drawer-2": { "full": 384, "open": 320 } }
+    },
+    {
+      "name": "no depth yet: nothing is worked out",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" } },
+        "doors": { "planned": "sliding" },
+        "parts": [
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 },
+          { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "travel": {}
+    }
+  ]
+}

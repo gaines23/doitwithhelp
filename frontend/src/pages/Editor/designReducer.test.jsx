@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { designReducer, initialState } from './designReducer.jsx'
 import { BOARD_T } from './edits.jsx'
-import { buildProblems, sections } from '../../engine'
+import { buildProblems, sections, withReading } from '../../engine'
 import fixtures from '../../engine/fixtures/balanced.json'
 
 // The Balanced layout at 72 x 96 x 24 in with drawers.
@@ -436,5 +436,164 @@ describe('a change to the height or depth, when the field is left', () => {
   it('leaves the parts alone while they still fit', () => {
     const state = run(loaded(), setZone('height', 108), commit, setZone('depth', 30), commit)
     expect(state.design.parts).toBe(balanced)
+  })
+
+  it('removes the drawers a smaller depth leaves in an obstacle, also when the toe kick is in it', () => {
+    // Something on the floor at the front of the tower, measured from the front, so it moves
+    // back with the front wall. At 26 in deep it is clear of the drawers.
+    const obstacle = { id: 'thing-1', kind: 'other', source: 'measured', x0: 1100, x1: 1300, y0: 0, y1: 300, z0: 0, z1: 64, from: { z: 'front' } }
+    const { design } = loaded()
+    const start = designReducer(initialState, {
+      type: 'loaded', design: { ...design, zone: { ...design.zone, depth: size(26), obstacles: [obstacle] } },
+    })
+    expect(errors(start)).toEqual([])
+    const state = run(start, setZone('depth', 14), commit)
+    expect(state.design.parts.filter((p) => p.type === 'drawer')).toEqual([])
+    expect(state.design.parts.filter((p) => p.type === 'kick')).toEqual([])
+    expect(errors(state)).toEqual([])
+  })
+})
+
+describe('a tape reading, when the field is left', () => {
+  const reading = (state, key, units) => ({
+    type: 'setIn', section: 'zone', key: 'width', group: 'zone.width',
+    value: withReading('width', state.design.zone.width, key, units),
+  })
+  // Each key typed into a reading field stores a reading, as the size fields do.
+  const typed = (state, key, ...values) => values.reduce((s, units) => designReducer(s, reading(s, key, units)), state)
+
+  function measured() {
+    const first = typed(loaded(), 'top', inches(72))
+    const second = typed(first, 'middle', inches(71.5))
+    return designReducer(typed(second, 'bottom', inches(72.25)), commit)
+  }
+
+  it('makes the width the smallest reading, measured, and refits the parts in one undo step', () => {
+    const state = measured()
+    expect(state.design.zone.width).toMatchObject({ value: inches(71.5), source: 'measured' })
+    expect(errors(state)).toEqual([])
+    expect(state.past).toHaveLength(1)
+    expect(designReducer(state, { type: 'undo' }).design.parts).toBe(balanced)
+  })
+
+  it('leaves no undo step when a reading is cleared and typed again', () => {
+    const start = measured()
+    for (const key of ['top', 'middle', 'bottom']) {
+      const now = start.design.zone.width.readings[key]
+      const state = designReducer(typed(start, key, inches(7), null, inches(7), now), commit)
+      expect(state.design.zone.width).toEqual(start.design.zone.width)
+      expect(state.design.parts).toEqual(start.design.parts)
+      expect(state.past).toHaveLength(start.past.length)
+    }
+  })
+
+  it('keeps the undo step when a reading really changes', () => {
+    const start = measured()
+    const state = designReducer(typed(start, 'top', inches(71)), commit)
+    expect(state.design.zone.width.value).toBe(inches(71))
+    expect(state.past).toHaveLength(start.past.length + 1)
+  })
+})
+
+describe('drawers behind a door', () => {
+  const measured = (value) => ({ value, source: 'measured' })
+  // Balanced with drawers and sliding doors on a measured opening. The drawers are behind
+  // the middle of the doors: in a 30 in deep space they open short of them, in 24 in they don't.
+  function behindDoors(depth) {
+    const { design } = loaded()
+    const zone = { ...design.zone, depth: size(depth), opening: { left: measured(120), right: measured(120) } }
+    return designReducer(initialState, { type: 'loaded', design: { ...design, zone, doors: { planned: 'sliding' } } })
+  }
+  const kept = ['kick-1', 'drawer-1', 'drawer-2', 'drawer-3']
+  const behind = [['error', ['drawer-1']], ['error', ['drawer-2']], ['error', ['drawer-3']]]
+  const doorProblems = (state) => buildProblems(state.design).filter((p) => p.check === 'door')
+
+  it('keeps every drawer and the toe kick when a smaller depth puts them behind the doors, and reports them', () => {
+    const start = behindDoors(30)
+    expect(buildProblems(start.design)).toEqual([])
+
+    const state = run(start, setZone('depth', 24), commit)
+    expect(state.design.parts).toBe(balanced)
+    for (const id of kept) expect(byId(state, id)).toBeDefined()
+    expect(doorProblems(state).map((p) => [p.severity, p.parts])).toEqual(behind)
+    expect(errors(state)).toEqual(doorProblems(state))   // nothing else is wrong
+  })
+
+  it('keeps them when the depth is typed a key at a time', () => {
+    const state = run(behindDoors(30), setZone('depth', 2), setZone('depth', 24), commit)
+    for (const id of kept) expect(byId(state, id)).toBeDefined()
+    expect(doorProblems(state).map((p) => [p.severity, p.parts])).toEqual(behind)
+    expect(state.past).toHaveLength(1)
+  })
+
+  it('keeps them when the height changes too, and still removes what no longer fits', () => {
+    const state = run(behindDoors(24), setZone('height', 80), commit)
+    for (const id of kept) expect(byId(state, id)).toBeDefined()
+    expect(byId(state, 'shelf-4')).toBeUndefined()   // above the new top shelf
+  })
+
+  it('still adds a drawer that will be behind the wall beside the opening', () => {
+    const state = designReducer(behindDoors(24), { type: 'addDrawer', section: right })
+    expect(state.design.parts).toHaveLength(balanced.length + 2)   // the drawer and its toe kick
+    expect(doorProblems(state)).toHaveLength(4)
+  })
+
+  it('still puts a typed value back for any other error', () => {
+    const state = run(behindDoors(24), type('drawer-1', 'd', inches(30)), commit)   // the space is 24 in deep
+    expect(byId(state, 'drawer-1').d).toBe(inches(14))
+    expect(state.notice.message).toBe('Put back. With that value, a drawer sticks out past the front of the space.')
+  })
+})
+
+describe('obstacles', () => {
+  // An outlet on the back wall, 4 in high, in the section and at the height given.
+  const outlet = (section, y0) => ({
+    id: 'outlet-1', kind: 'outlet', source: 'measured', x0: section.x0 + 64, x1: section.x0 + 160, y0, y1: y0 + inches(4), z0: 0, z1: 16,
+  })
+  function marked(obstacle) {
+    const { design } = loaded()
+    return designReducer(initialState, { type: 'loaded', design: { ...design, zone: { ...design.zone, obstacles: [obstacle] } } })
+  }
+  const inTower = { x0: byId(loaded(), 'shelf-2').x0, x1: byId(loaded(), 'shelf-2').x1 }
+
+  it('addShelf puts the shelf in the next gap when an obstacle is in the first', () => {
+    const clear = designReducer(loaded(), { type: 'addShelf', section: inTower })
+    expect(byId(clear, clear.selection.id).y).toBe(inches(42))     // the middle of the largest gap
+    const state = designReducer(marked(outlet(inTower, inches(40))), { type: 'addShelf', section: inTower })
+    expect(byId(state, state.selection.id).y).toBe(inches(54))     // the outlet is at 40 to 44 in
+    expect(errors(state)).toEqual([])
+  })
+
+  it('duplicate puts the copy in the next gap when an obstacle is in the first', () => {
+    const state = designReducer(marked(outlet(inTower, inches(40))), { type: 'duplicate', id: 'shelf-2' })
+    expect(byId(state, state.selection.id).y).toBe(inches(54))
+    expect(errors(state)).toEqual([])
+  })
+
+  it('addDrawer changes nothing when the drawer would be in an obstacle', () => {
+    const start = marked(outlet(right, inches(12)))
+    expect(designReducer(start, { type: 'addDrawer', section: right })).toBe(start)
+  })
+
+  it('addDrawer adds the drawer when the obstacle is clear of it', () => {
+    const state = designReducer(marked(outlet(right, inches(20))), { type: 'addDrawer', section: right })
+    expect(state.selection).toEqual({ kind: 'part', id: 'drawer-4' })
+    expect(errors(state)).toEqual([])
+  })
+
+  it('moveY does not move a part into an obstacle', () => {
+    const start = marked(outlet(inTower, inches(50)))   // shelf-2 is at 48 in
+    expect(designReducer(start, { type: 'moveY', id: 'shelf-2', y: inches(52), group: 'move:shelf-2' })).toBe(start)
+    const up = designReducer(start, { type: 'moveY', id: 'shelf-2', y: inches(50), group: 'move:shelf-2' })
+    expect(byId(up, 'shelf-2').y).toBe(inches(50))      // its top against the underside of the outlet
+  })
+
+  it('puts back a typed height that leaves a shelf in an obstacle, and says why', () => {
+    const state = run(marked(outlet(inTower, inches(50))), type('shelf-2', 'y', inches(52)), commit)
+    expect(byId(state, 'shelf-2').y).toBe(inches(48))
+    expect(state.notice).toEqual({
+      id: 'shelf-2', key: 'y', message: 'Put back. With that value, a shelf runs into the outlet.',
+    })
+    expect(state.past).toHaveLength(0)
   })
 })

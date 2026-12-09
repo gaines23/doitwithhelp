@@ -9,9 +9,9 @@
     {
       "name": "all dimensions measured",
       "zone": {
-        "width": { "value": 2304, "source": "measured" },
-        "height": { "value": 3072, "source": "measured" },
-        "depth": { "value": 768, "source": "measured" }
+        "width": { "value": 2304, "source": "measured", "readings": { "top": 2312, "middle": 2304, "bottom": 2308 } },
+        "height": { "value": 3072, "source": "measured", "readings": { "left": 3072, "right": 3080 } },
+        "depth": { "value": 768, "source": "measured", "readings": { "left": 772, "right": 768 } }
       },
       "errors": []
     },
@@ -20,7 +20,7 @@
       "zone": {
         "width": { "value": 2304, "source": "entered" },
         "height": { "value": 3072, "source": "estimated" },
-        "depth": { "value": 768, "source": "measured" }
+        "depth": { "value": 768, "source": "measured", "readings": { "left": 768, "right": 768 } }
       },
       "errors": []
     },
@@ -147,6 +147,559 @@
         "extra": true
       },
       "errors": ["depth.source", "extra", "width.value"]
+    },
+    {
+      "name": "value 9007199254740991 (2^53 - 1) is the largest whole number accepted",
+      "zone": { "width": { "value": 9007199254740991, "source": "entered" } },
+      "errors": []
+    },
+    {
+      "name": "value 9007199254740992 (2^53) is rejected: the first whole number past 2^53 - 1, read exactly by JS and Python",
+      "zone": { "width": { "value": 9007199254740992, "source": "entered" } },
+      "errors": ["width.value"]
+    },
+    {
+      "name": "value 9007199254740993 is rejected on both sides: Python reads it exactly, JS reads it as 2^53",
+      "zone": { "width": { "value": 9007199254740993, "source": "entered" } },
+      "errors": ["width.value"]
+    },
+    {
+      "name": "value 1e16 is rejected: Python reads a float, and a float past 2^53 - 1 is refused like an integer",
+      "zone": { "width": { "value": 1e16, "source": "entered" } },
+      "errors": ["width.value"]
+    },
+    {
+      "name": "value false with source null reports both (false is not null, so a source is still needed)",
+      "zone": { "width": { "value": false, "source": null } },
+      "errors": ["width.source", "width.value"]
+    },
+    {
+      "name": "partial readings with source entered",
+      "zone": { "width": { "value": 2304, "source": "entered", "readings": { "top": 2312 } } },
+      "errors": []
+    },
+    {
+      "name": "a reading stored as null",
+      "zone": { "width": { "value": 2304, "source": "entered", "readings": { "top": 2312, "middle": null } } },
+      "errors": []
+    },
+    {
+      "name": "empty readings with source entered",
+      "zone": { "width": { "value": 2304, "source": "entered", "readings": {} } },
+      "errors": []
+    },
+    {
+      "name": "readings on a dimension not entered yet",
+      "zone": { "width": { "value": null, "source": null, "readings": { "top": 2312 } } },
+      "errors": []
+    },
+    {
+      "name": "complete readings with source entered (only measured is held to the readings)",
+      "zone": { "width": { "value": 2304, "source": "entered", "readings": { "top": 2312, "middle": 2304, "bottom": 2308 } } },
+      "errors": []
+    },
+    {
+      "name": "complete readings with source entered and a value that is not the smallest",
+      "zone": { "width": { "value": 2400, "source": "entered", "readings": { "top": 2312, "middle": 2304, "bottom": 2308 } } },
+      "errors": []
+    },
+    {
+      "name": "measured with no readings",
+      "zone": { "width": { "value": 2304, "source": "measured" } },
+      "errors": ["width.source"]
+    },
+    {
+      "name": "measured with empty readings",
+      "zone": { "width": { "value": 2304, "source": "measured", "readings": {} } },
+      "errors": ["width.source"]
+    },
+    {
+      "name": "measured with one reading null",
+      "zone": { "width": { "value": 2304, "source": "measured", "readings": { "top": 2312, "middle": 2304, "bottom": null } } },
+      "errors": ["width.source"]
+    },
+    {
+      "name": "measured with one reading missing",
+      "zone": { "width": { "value": 2304, "source": "measured", "readings": { "top": 2312, "middle": 2304 } } },
+      "errors": ["width.source"]
+    },
+    {
+      "name": "measured height with one reading missing",
+      "zone": { "height": { "value": 3072, "source": "measured", "readings": { "left": 3072 } } },
+      "errors": ["height.source"]
+    },
+    {
+      "name": "measured with one reading a string reports that reading only (the measured rule waits for a clean dimension)",
+      "zone": { "width": { "value": 2304, "source": "measured", "readings": { "top": "2312", "middle": 2304, "bottom": 2308 } } },
+      "errors": ["width.readings.top"]
+    },
+    {
+      "name": "measured value is one of the readings but not the smallest",
+      "zone": { "width": { "value": 2304, "source": "measured", "readings": { "top": 2304, "middle": 2300, "bottom": 2308 } } },
+      "errors": ["width.value"]
+    },
+    {
+      "name": "measured value is below every reading",
+      "zone": { "depth": { "value": 760, "source": "measured", "readings": { "left": 772, "right": 768 } } },
+      "errors": ["depth.value"]
+    },
+    {
+      "name": "measured value given as 2304.0 equals a smallest reading of 2304",
+      "zone": { "width": { "value": 2304.0, "source": "measured", "readings": { "top": 2312, "middle": 2304, "bottom": 2308 } } },
+      "errors": []
+    },
+    {
+      "name": "readings is a list",
+      "zone": { "width": { "value": 2304, "source": "entered", "readings": [2312, 2304, 2308] } },
+      "errors": ["width.readings"]
+    },
+    {
+      "name": "readings is null, which is not the same as missing",
+      "zone": { "width": { "value": 2304, "source": "entered", "readings": null } },
+      "errors": ["width.readings"]
+    },
+    {
+      "name": "measured with readings a list reports the readings only",
+      "zone": { "width": { "value": 2304, "source": "measured", "readings": [2312, 2304, 2308] } },
+      "errors": ["width.readings"]
+    },
+    {
+      "name": "unknown reading key",
+      "zone": { "width": { "value": 2304, "source": "entered", "readings": { "centre": 2304 } } },
+      "errors": ["width.readings.centre"]
+    },
+    {
+      "name": "height does not take the width reading keys",
+      "zone": { "height": { "value": 3072, "source": "entered", "readings": { "top": 3072 } } },
+      "errors": ["height.readings.top"]
+    },
+    {
+      "name": "reading of zero",
+      "zone": { "width": { "value": 2304, "source": "entered", "readings": { "top": 0 } } },
+      "errors": ["width.readings.top"]
+    },
+    {
+      "name": "fractional reading",
+      "zone": { "width": { "value": 2304, "source": "entered", "readings": { "top": 2312.5 } } },
+      "errors": ["width.readings.top"]
+    },
+    {
+      "name": "reading as a boolean",
+      "zone": { "width": { "value": 2304, "source": "entered", "readings": { "top": true } } },
+      "errors": ["width.readings.top"]
+    },
+    {
+      "name": "reading 9007199254740992 (2^53) is past 2^53 - 1",
+      "zone": { "width": { "value": 2304, "source": "entered", "readings": { "top": 9007199254740992 } } },
+      "errors": ["width.readings.top"]
+    },
+    {
+      "name": "opening with every field, a flush left return and single readings marked measured",
+      "zone": {
+        "opening": {
+          "width": { "value": 1920, "source": "measured" },
+          "height": { "value": 2560, "source": "measured" },
+          "left": { "value": 0, "source": "measured" },
+          "right": { "value": 384, "source": "entered" }
+        }
+      },
+      "errors": []
+    },
+    {
+      "name": "empty opening",
+      "zone": { "opening": {} },
+      "errors": []
+    },
+    {
+      "name": "opening with only some fields, one not entered yet",
+      "zone": { "opening": { "width": { "value": 1920, "source": "estimated" }, "left": { "value": null, "source": null } } },
+      "errors": []
+    },
+    {
+      "name": "opening is a list",
+      "zone": { "opening": [] },
+      "errors": ["opening"]
+    },
+    {
+      "name": "opening is null, which is not the same as missing",
+      "zone": { "opening": null },
+      "errors": ["opening"]
+    },
+    {
+      "name": "unknown key in opening",
+      "zone": { "opening": { "depth": { "value": 96, "source": "entered" } } },
+      "errors": ["opening.depth"]
+    },
+    {
+      "name": "opening width of zero",
+      "zone": { "opening": { "width": { "value": 0, "source": "entered" } } },
+      "errors": ["opening.width.value"]
+    },
+    {
+      "name": "opening height of zero",
+      "zone": { "opening": { "height": { "value": 0, "source": "entered" } } },
+      "errors": ["opening.height.value"]
+    },
+    {
+      "name": "negative return wall",
+      "zone": { "opening": { "left": { "value": -32, "source": "entered" } } },
+      "errors": ["opening.left.value"]
+    },
+    {
+      "name": "return wall false is not zero",
+      "zone": { "opening": { "right": { "value": false, "source": "entered" } } },
+      "errors": ["opening.right.value"]
+    },
+    {
+      "name": "return wall of zero still needs a source (0 is a value, not empty)",
+      "zone": { "opening": { "left": { "value": 0, "source": null } } },
+      "errors": ["opening.left.source"]
+    },
+    {
+      "name": "return wall with the source key missing",
+      "zone": { "opening": { "left": { "value": 96 } } },
+      "errors": ["opening.left.source"]
+    },
+    {
+      "name": "return wall with an unknown source",
+      "zone": { "opening": { "left": { "value": 96, "source": "guessed" } } },
+      "errors": ["opening.left.source"]
+    },
+    {
+      "name": "opening field takes no readings",
+      "zone": { "opening": { "left": { "value": 96, "source": "entered", "readings": { "top": 96 } } } },
+      "errors": ["opening.left.readings"]
+    },
+    {
+      "name": "opening field is a flat number",
+      "zone": { "opening": { "width": 1920 } },
+      "errors": ["opening.width"]
+    },
+    {
+      "name": "opening field is null instead of an object",
+      "zone": { "opening": { "left": null } },
+      "errors": ["opening.left"]
+    },
+    {
+      "name": "baseboard measured",
+      "zone": { "baseboard": { "height": { "value": 112, "source": "measured" }, "thickness": { "value": 18, "source": "measured" } } },
+      "errors": []
+    },
+    {
+      "name": "baseboard of zero means there is none",
+      "zone": { "baseboard": { "height": { "value": 0, "source": "measured" }, "thickness": { "value": 0, "source": "measured" } } },
+      "errors": []
+    },
+    {
+      "name": "empty baseboard",
+      "zone": { "baseboard": {} },
+      "errors": []
+    },
+    {
+      "name": "baseboard height false is not zero",
+      "zone": { "baseboard": { "height": { "value": false, "source": "entered" } } },
+      "errors": ["baseboard.height.value"]
+    },
+    {
+      "name": "negative baseboard thickness",
+      "zone": { "baseboard": { "thickness": { "value": -1, "source": "entered" } } },
+      "errors": ["baseboard.thickness.value"]
+    },
+    {
+      "name": "baseboard is a string",
+      "zone": { "baseboard": "none" },
+      "errors": ["baseboard"]
+    },
+    {
+      "name": "unknown key in baseboard",
+      "zone": { "baseboard": { "width": { "value": 18, "source": "entered" } } },
+      "errors": ["baseboard.width"]
+    },
+    {
+      "name": "baseboard field takes no readings",
+      "zone": { "baseboard": { "height": { "value": 112, "source": "entered", "readings": {} } } },
+      "errors": ["baseboard.height.readings"]
+    },
+    {
+      "name": "opening and baseboard with no wall key",
+      "zone": { "opening": {}, "baseboard": {} },
+      "errors": []
+    },
+    {
+      "name": "wall with no type yet",
+      "zone": { "wall": {} },
+      "errors": []
+    },
+    {
+      "name": "wall type unknown",
+      "zone": { "wall": { "type": "unknown" } },
+      "errors": []
+    },
+    {
+      "name": "wall type drywall",
+      "zone": { "wall": { "type": "drywall" } },
+      "errors": []
+    },
+    {
+      "name": "wall type not in the list",
+      "zone": { "wall": { "type": "brick" } },
+      "errors": ["wall.type"]
+    },
+    {
+      "name": "wall type null, which is not the same as missing",
+      "zone": { "wall": { "type": null } },
+      "errors": ["wall.type"]
+    },
+    {
+      "name": "wall type as a list",
+      "zone": { "wall": { "type": ["drywall"] } },
+      "errors": ["wall.type"]
+    },
+    {
+      "name": "wall is a string",
+      "zone": { "wall": "drywall" },
+      "errors": ["wall"]
+    },
+    {
+      "name": "unknown key in wall",
+      "zone": { "wall": { "type": "plaster", "thickness": 16 } },
+      "errors": ["wall.thickness"]
+    },
+    {
+      "name": "obstacle without from",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": []
+    },
+    {
+      "name": "obstacle with from on every axis",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16, "from": { "x": "right", "y": "ceiling", "z": "both" } }] },
+      "errors": []
+    },
+    {
+      "name": "obstacle with an empty from",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16, "from": {} }] },
+      "errors": []
+    },
+    {
+      "name": "two obstacles with different ids",
+      "zone": {
+        "obstacles": [
+          { "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 },
+          { "id": "o2", "kind": "soffit", "source": "estimated", "x0": 0, "x1": 2304, "y0": 0, "y1": 384, "z0": 0, "z1": 384, "from": { "x": "both", "y": "ceiling" } }
+        ]
+      },
+      "errors": []
+    },
+    {
+      "name": "obstacle past the walls is not a shape error",
+      "zone": { "width": { "value": 2304, "source": "entered" }, "obstacles": [{ "id": "o1", "kind": "vent", "source": "entered", "x0": 2400, "x1": 2600, "y0": 0, "y1": 96, "z0": 0, "z1": 16 }] },
+      "errors": []
+    },
+    {
+      "name": "obstacle is not an object, reported by its place in the list",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }, "outlet"] },
+      "errors": ["obstacles.1"]
+    },
+    {
+      "name": "obstacle is null",
+      "zone": { "obstacles": [null] },
+      "errors": ["obstacles.0"]
+    },
+    {
+      "name": "unknown key in an obstacle",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16, "label": "by the door" }] },
+      "errors": ["obstacles.0.label"]
+    },
+    {
+      "name": "obstacle x0 false reports x0 only (x1 is not compared with a bad x0)",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": false, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.x0"]
+    },
+    {
+      "name": "obstacle x0 9007199254740992 (2^53) is past 2^53 - 1 and reports x0 only",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 9007199254740992, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.x0"]
+    },
+    {
+      "name": "obstacle x0 9007199254740993 is rejected on both sides: Python reads it exactly, JS reads it as 2^53",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 9007199254740993, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.x0"]
+    },
+    {
+      "name": "obstacle x1 as a string reports x1 only",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": "464", "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.x1"]
+    },
+    {
+      "name": "obstacle with a negative coordinate",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": -16, "z1": 16 }] },
+      "errors": ["obstacles.0.z0"]
+    },
+    {
+      "name": "obstacle with a fractional coordinate",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384.5, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.y0"]
+    },
+    {
+      "name": "obstacle with a coordinate missing",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0 }] },
+      "errors": ["obstacles.0.z1"]
+    },
+    {
+      "name": "obstacle with a coordinate null",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": null, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.y1"]
+    },
+    {
+      "name": "obstacle x1 equal to x0",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 320, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.x1"]
+    },
+    {
+      "name": "obstacle y1 below y0",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 100, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.y1"]
+    },
+    {
+      "name": "obstacle z1 of zero is not above z0",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 0 }] },
+      "errors": ["obstacles.0.z1"]
+    },
+    {
+      "name": "a wall to wall axis still has its pair checked",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 320, "y0": 384, "y1": 528, "z0": 0, "z1": 16, "from": { "x": "both" } }] },
+      "errors": ["obstacles.0.x1"]
+    },
+    {
+      "name": "obstacle id is an object",
+      "zone": { "obstacles": [{ "id": {}, "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.id"]
+    },
+    {
+      "name": "two obstacle ids that are both objects are each reported and never compared",
+      "zone": {
+        "obstacles": [
+          { "id": {}, "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 },
+          { "id": {}, "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }
+        ]
+      },
+      "errors": ["obstacles.0.id", "obstacles.1.id"]
+    },
+    {
+      "name": "obstacle id is a number",
+      "zone": { "obstacles": [{ "id": 7, "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.id"]
+    },
+    {
+      "name": "obstacle id is empty",
+      "zone": { "obstacles": [{ "id": "", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.id"]
+    },
+    {
+      "name": "obstacle id missing",
+      "zone": { "obstacles": [{ "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.id"]
+    },
+    {
+      "name": "repeated obstacle id is reported on the later one",
+      "zone": {
+        "obstacles": [
+          { "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 },
+          { "id": "o2", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 },
+          { "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }
+        ]
+      },
+      "errors": ["obstacles.2.id"]
+    },
+    {
+      "name": "obstacle from side that belongs to another axis",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16, "from": { "x": "floor" } }] },
+      "errors": ["obstacles.0.from.x"]
+    },
+    {
+      "name": "obstacle from side null, which is not the same as missing",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16, "from": { "y": null } }] },
+      "errors": ["obstacles.0.from.y"]
+    },
+    {
+      "name": "obstacle from with an unknown axis",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16, "from": { "w": "left" } }] },
+      "errors": ["obstacles.0.from.w"]
+    },
+    {
+      "name": "obstacle from key named like a built-in JS property is still unknown",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16, "from": { "constructor": "left" } }] },
+      "errors": ["obstacles.0.from.constructor"]
+    },
+    {
+      "name": "obstacle from is a string",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16, "from": "right" }] },
+      "errors": ["obstacles.0.from"]
+    },
+    {
+      "name": "obstacle from is null, which is not the same as missing",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16, "from": null }] },
+      "errors": ["obstacles.0.from"]
+    },
+    {
+      "name": "obstacle kind not in the list",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "radiator", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.kind"]
+    },
+    {
+      "name": "obstacle kind missing",
+      "zone": { "obstacles": [{ "id": "o1", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.kind"]
+    },
+    {
+      "name": "obstacle source missing",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.source"]
+    },
+    {
+      "name": "obstacle source null (an obstacle always has a source)",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": null, "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.source"]
+    },
+    {
+      "name": "obstacle source not in the list",
+      "zone": { "obstacles": [{ "id": "o1", "kind": "outlet", "source": "guessed", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }] },
+      "errors": ["obstacles.0.source"]
+    },
+    {
+      "name": "empty obstacle reports every required field",
+      "zone": { "obstacles": [{}] },
+      "errors": ["obstacles.0.id", "obstacles.0.kind", "obstacles.0.source", "obstacles.0.x0", "obstacles.0.x1", "obstacles.0.y0", "obstacles.0.y1", "obstacles.0.z0", "obstacles.0.z1"]
+    },
+    {
+      "name": "measured zone with opening, baseboard, wall and obstacles",
+      "zone": {
+        "width": { "value": 2304, "source": "measured", "readings": { "top": 2312, "middle": 2304, "bottom": 2308 } },
+        "height": { "value": 3072, "source": "measured", "readings": { "left": 3072, "right": 3080 } },
+        "depth": { "value": 768, "source": "measured", "readings": { "left": 772, "right": 768 } },
+        "opening": {
+          "width": { "value": 1920, "source": "measured" },
+          "height": { "value": 2560, "source": "measured" },
+          "left": { "value": 192, "source": "measured" },
+          "right": { "value": 192, "source": "measured" }
+        },
+        "baseboard": { "height": { "value": 112, "source": "measured" }, "thickness": { "value": 18, "source": "measured" } },
+        "wall": { "type": "drywall" },
+        "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 464, "y0": 384, "y1": 528, "z0": 0, "z1": 16, "from": { "x": "right" } }],
+        "studs": {}
+      },
+      "errors": []
+    },
+    {
+      "name": "errors in every part of the zone are all reported",
+      "zone": {
+        "width": { "value": 2304, "source": "measured" },
+        "opening": { "left": { "value": -1, "source": "entered" } },
+        "baseboard": { "height": 112 },
+        "wall": { "type": "brick" },
+        "obstacles": [{ "id": "o1", "kind": "outlet", "source": "measured", "x0": 320, "x1": 300, "y0": 384, "y1": 528, "z0": 0, "z1": 16 }]
+      },
+      "errors": ["baseboard.height", "obstacles.0.x1", "opening.left.value", "wall.type", "width.source"]
     }
   ]
 }

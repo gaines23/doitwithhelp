@@ -3,7 +3,7 @@ import {
     BOARD_T, addDrawer, addRod, addShelf, dropUnbuildable, duplicate, flip, movePanel, moveY, newErrors,
     refitDepth, refitHeight, refitWidth, removePart, split,
 } from "./edits";
-import { sections } from "../../engine";
+import { obstacleBox, sections } from "../../engine";
 
 // notice is { id, key, message } after a typed part field was put back or corrected: the
 // part, the field and what to tell the user. It is cleared by the next change.
@@ -11,6 +11,14 @@ export const initialState = {design: null, past: [], future: [], group: null, se
 
 function pick(design) {
     return Object.fromEntries(DOC_KEYS.map((x) => [x, design[x]]));
+}
+
+// JSON text with every object's keys in order, so two documents with the same values
+// compare equal however their keys were written. A reading cleared and typed again comes
+// back at the end of its object, and the database reorders keys too.
+function sorted(doc) {
+    const inOrder = (v) => Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]]));
+    return JSON.stringify(doc, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? inOrder(v) : v));
 }
 
 function edit(state, design, group = null) {
@@ -38,6 +46,14 @@ function reselect(state) {
 // that would is not made: the edit functions stop short of other parts themselves, and
 // this catches what they miss.
 const breaks = (state, parts) => newErrors(state.design, { ...state.design, parts }).length > 0;
+
+// The space each obstacle keeps clear, so a new part is put beside an obstacle and not in
+// it. None until the space has all three sizes.
+function keepOut(zone) {
+    const [W, H, D] = [zone.width?.value, zone.height?.value, zone.depth?.value];
+    if (!(W && H && D)) return [];
+    return (zone.obstacles ?? []).map((obstacle) => obstacleBox(obstacle, { W, H, D }));
+}
 
 // Closes a typed change to one field of a part. `last` is the design from before the typing.
 // The height of a shelf or rod and the position of a panel go through the same moves as a
@@ -107,7 +123,7 @@ function reduce(state, action) {
                 const [id, key] = state.group.split(".");
                 if (key) ({ design, notice } = typedPart(last, design, id, key));
             }
-            const same = JSON.stringify(last) === JSON.stringify(pick(design));
+            const same = sorted(last) === sorted(pick(design));
             return { ...state, design, past: same ? state.past.slice(0, -1) : state.past, group: null, notice };
         }
         case "undo": {
@@ -168,14 +184,14 @@ function reduce(state, action) {
             const height = state.design.zone.height?.value;
             if (!height) return state;
             const add = { addShelf, addRod, addDrawer }[action.type];
-            const { parts, id } = add(state.design.parts, action.section, height);
+            const { parts, id } = add(state.design.parts, action.section, height, keepOut(state.design.zone));
             if (parts === state.design.parts || breaks(state, parts)) return state;   // there was no room for it
             return { ...edit(state, { ...state.design, parts }), selection: { kind: "part", id } };
         }
         case "duplicate": {
             const height = state.design.zone.height?.value;
             if (!height) return state;
-            const { parts, id } = duplicate(state.design.parts, action.id, height);
+            const { parts, id } = duplicate(state.design.parts, action.id, height, keepOut(state.design.zone));
             if (parts === state.design.parts || breaks(state, parts)) return state;
             return { ...edit(state, { ...state.design, parts }), selection: { kind: "part", id } };
         }

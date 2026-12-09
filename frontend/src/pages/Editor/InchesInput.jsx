@@ -41,7 +41,7 @@ export default function InchesInput({ dimension, onChange, onCommit, min = 1, re
 
     // Whether what was typed can be stored: empty unless the field is required, or a whole
     // number of 1/32" that is at least min.
-    const valid = (units) => (units === null ? !required : Number.isInteger(units) && units >= min);
+    const valid = (units) => (units === null ? !required : Number.isSafeInteger(units) && units >= min);
 
     const typedUnits = parseInches(text);
     const notALength = !valid(typedUnits);

@@ -1,8 +1,6 @@
 import { name, problem } from './problem.js'
 
 // A part reaches past a side of the zone. One problem for each side it passes.
-// Obstacle keep-out areas are not checked yet: their shape is defined with the
-// Check and measure step.
 export function outsideProblems(items, zone) {
   const problems = []
   for (const { part, box } of items) {

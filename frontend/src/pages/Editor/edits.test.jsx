@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   BOARD_T, addDrawer, addRod, addShelf, canSplit, dropUnbuildable, duplicate, flip, movePanel, moveY,
-  refitDepth, refitHeight, removePart, split,
+  newErrors, refitDepth, refitHeight, removePart, split,
 } from './edits.jsx'
 import { buildProblems, hanging, sections } from '../../engine'
 import fixtures from '../../engine/fixtures/balanced.json'
@@ -341,7 +341,7 @@ describe('addRod', () => {
   })
 
   it('still puts a rod at the height asked for', () => {
-    const { parts, id } = addRod(balanced, left, H, inches(50))
+    const { parts, id } = addRod(balanced, left, H, [], inches(50))
     expect(byId(parts, id).y).toBe(inches(50))
   })
 
@@ -677,5 +677,140 @@ describe('refitDepth', () => {
     expect(byId(parts, 'rod-1').z).toBe(inches(10) - 21)
     expect(byId(parts, 'kick-1').z).toBe(inches(10) - BOARD_T - inches(1.625))
     expect(buildProblems({ zone: { ...zone, depth: dim(inches(10)) }, parts }).filter((p) => p.severity === 'error')).toEqual([])
+  })
+})
+
+// The space an obstacle keeps clear, as the reducer hands it to the add functions: a box
+// in zone coordinates. These stand 1/2 in off the back wall.
+describe('adding a part beside an obstacle', () => {
+  const onBackWall = (section, y0, y1) => ({ x0: section.x0 + 64, x1: section.x0 + 160, y0, y1, z0: 0, z1: 16 })
+
+  it('duplicate tries the copy at the depth of the part it copies', () => {
+    const deepAs = (d) => balanced.map((p) => (p.id === 'shelf-2' ? { ...p, d } : p))
+    // A pipe 11 to 13 in from the back wall: a 10 in deep shelf stops short of it.
+    const pipe = { x0: tower.x0 + 64, x1: tower.x0 + 128, y0: 0, y1: inches(80), z0: 352, z1: 416 }
+    const short = duplicate(deepAs(inches(10)), 'shelf-2', H, [pipe])
+    expect(byId(short.parts, short.id)).toMatchObject({ y: inches(42), d: inches(10) })
+    // Something 14 to 16 in from the back wall at 41 to 43 in up: a 17 in deep copy would be in it.
+    const box = { x0: tower.x0 + 64, x1: tower.x0 + 128, y0: inches(41), y1: inches(43), z0: 448, z1: 512 }
+    const long = duplicate(deepAs(inches(17)), 'shelf-2', H, [box])
+    expect(byId(long.parts, long.id)).toMatchObject({ y: inches(54), d: inches(17) })
+  })
+
+  it('addShelf passes over a gap whose middle is in an obstacle, for the next largest', () => {
+    const outlet = onBackWall(tower, inches(41), inches(43))   // a new shelf would go at 42 in
+    const { parts, id } = addShelf(balanced, tower, H, [outlet])
+    expect(byId(parts, id).y).toBe(inches(54))
+    expect(parts).toHaveLength(balanced.length + 1)
+  })
+
+  it('addShelf goes where it would with no obstacles when none is in its way', () => {
+    const outlet = onBackWall(tower, inches(50), inches(51))
+    expect(addShelf(balanced, tower, H, [outlet])).toEqual(addShelf(balanced, tower, H))
+    expect(addShelf(balanced, tower, H, [onBackWall(right, inches(41), inches(43))])).toEqual(addShelf(balanced, tower, H))
+    expect(addShelf(balanced, tower, H, [])).toEqual(addShelf(balanced, tower, H))
+  })
+
+  it('addShelf lets a shelf touch an obstacle', () => {
+    const outlet = onBackWall(tower, inches(42), inches(45))   // its underside is the top of the new shelf
+    expect(byId(addShelf(balanced, tower, H, [outlet]).parts, 'shelf-6').y).toBe(inches(42))
+  })
+
+  it('addShelf returns the same parts and no id when every gap is taken by an obstacle', () => {
+    const pipe = onBackWall(tower, 0, H)
+    expect(addShelf(balanced, tower, H, [pipe])).toEqual({ parts: balanced, id: null })
+    expect(addShelf(balanced, tower, H, [pipe]).parts).toBe(balanced)
+  })
+
+  it('addShelf returns the same parts and no id when the one place for a first shelf is in an obstacle', () => {
+    const outlet = onBackWall(right, inches(35), inches(37))   // a first shelf would go at 36 in
+    expect(addShelf(balanced, right, H, [outlet])).toEqual({ parts: balanced, id: null })
+  })
+
+  it('addRod skips a height where the rod would be in an obstacle', () => {
+    const pipe = { x0: right.x0, x1: right.x0 + 96, y0: inches(78), y1: inches(82), z0: 0, z1: inches(12) }
+    expect(byId(addRod(balanced, right, H).parts, 'rod-4').y).toBe(inches(80.5))
+    expect(byId(addRod(balanced, right, H, [pipe]).parts, 'rod-4').y).toBe(inches(40.5))
+  })
+
+  it('addRod returns the same parts and no id when every height left is in an obstacle', () => {
+    const pipe = { x0: right.x0, x1: right.x0 + 96, y0: 0, y1: H, z0: 0, z1: inches(12) }
+    expect(addRod(balanced, right, H, [pipe])).toEqual({ parts: balanced, id: null })
+    expect(addRod(balanced, right, H, [pipe]).parts).toBe(balanced)
+  })
+
+  it('addDrawer returns the same parts and no id when the drawer would be in an obstacle', () => {
+    const outlet = onBackWall(right, inches(12), inches(16))
+    expect(addDrawer(balanced, right, H, [outlet])).toEqual({ parts: balanced, id: null })
+    expect(addDrawer(balanced, right, H, [outlet]).parts).toBe(balanced)
+    expect(addDrawer(balanced, right, H, [onBackWall(right, inches(20), inches(24))]).id).toBe('drawer-4')   // above it
+  })
+
+  it('duplicate puts the copy clear of an obstacle too', () => {
+    const outlet = onBackWall(tower, inches(41), inches(43))
+    const shelf = duplicate(balanced, 'shelf-2', H, [outlet])
+    expect(byId(shelf.parts, shelf.id).y).toBe(inches(54))
+    const pipe = { x0: left.x0, x1: left.x0 + 96, y0: inches(64), y1: inches(68), z0: 0, z1: inches(12) }
+    const rod = duplicate(balanced, 'rod-2', H, [pipe])   // 66 in is in the pipe
+    expect(byId(rod.parts, rod.id).y).toBe(inches(54))
+    expect(duplicate(balanced, 'drawer-1', H, [onBackWall(tower, 0, H)])).toEqual({ parts: balanced, id: null })
+  })
+})
+
+describe('newErrors and dropUnbuildable, with doors and obstacles', () => {
+  const measured = (value) => ({ value, source: 'measured' })
+  // Sliding doors on a measured opening. The tower's drawers are behind the middle of them,
+  // and open into them when the space is 24 in deep.
+  const doors = { planned: 'sliding' }
+  const opening = { left: measured(120), right: measured(120) }
+  // An outlet on the back wall of the tower, 4 in high. At 46 in up it is behind shelf-2.
+  const outlet = (id, x0, y0) => ({ id, kind: 'outlet', source: 'measured', x0, x1: x0 + 96, y0, y1: y0 + inches(4), z0: 0, z1: 16 })
+  const inShelf = outlet('outlet-1', tower.x0 + 64, inches(46))
+  const hit = (id) => ({
+    check: 'obstacle', severity: 'error', parts: ['shelf-2'], message: 'A shelf runs into the outlet.', obstacles: [id],
+  })
+
+  it('newErrors reports an error the design did not have, and not one it had already', () => {
+    const deep = balanced.map((p) => (p.id === 'shelf-2' ? { ...p, d: inches(30) } : p))   // out past the front
+    expect(newErrors({ zone, parts: balanced }, { zone, parts: deep }).map((p) => p.check)).toEqual(['outside'])
+    expect(newErrors({ zone, parts: deep }, { zone, parts: deep })).toEqual([])
+  })
+
+  it('newErrors leaves out warnings', () => {
+    const low = balanced.map((p) => (p.id === 'rod-3' ? { ...p, y: inches(28) } : p))
+    expect(buildProblems({ zone, parts: low }).map((p) => p.severity)).toEqual(['warning'])
+    expect(newErrors({ zone, parts: balanced }, { zone, parts: low })).toEqual([])
+  })
+
+  it('newErrors leaves out a drawer behind a door, which the check still reports as an error', () => {
+    const after = { zone: { ...zone, opening }, doors, parts: balanced }
+    const found = buildProblems(after)
+    expect(found.map((p) => `${p.check} ${p.severity}`)).toEqual(['door error', 'door error', 'door error'])
+    expect(newErrors({ zone, parts: balanced }, after)).toEqual([])
+  })
+
+  it('newErrors reports a part that is now in an obstacle', () => {
+    const after = { zone: { ...zone, obstacles: [inShelf] }, parts: balanced }
+    expect(newErrors({ zone, parts: balanced }, after)).toEqual([hit('outlet-1')])
+    expect(newErrors(after, after)).toEqual([])
+  })
+
+  it('newErrors tells a part in a second obstacle of the same kind from the first', () => {
+    const second = outlet('outlet-2', tower.x0 + 320, inches(46))
+    const one = { zone: { ...zone, obstacles: [inShelf] }, parts: balanced }
+    const two = { zone: { ...zone, obstacles: [inShelf, second] }, parts: balanced }
+    expect(newErrors(one, two)).toEqual([hit('outlet-2')])
+  })
+
+  it('dropUnbuildable keeps drawers that a smaller depth leaves behind a door', () => {
+    const deep = { zone: { ...zone, depth: dim(inches(30)), opening }, doors, parts: balanced }
+    expect(buildProblems(deep)).toEqual([])
+    expect(dropUnbuildable(deep, { ...deep, zone: { ...zone, opening } })).toBe(balanced)
+  })
+
+  it('dropUnbuildable removes a part that ends up in an obstacle', () => {
+    const parts = dropUnbuildable({ zone, parts: balanced }, { zone: { ...zone, obstacles: [inShelf] }, parts: balanced })
+    expect(byId(parts, 'shelf-2')).toBeUndefined()
+    expect(parts).toHaveLength(balanced.length - 1)
   })
 })

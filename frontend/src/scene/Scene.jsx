@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { sections, toInches, toUnits } from '../engine';
+import { CHECK_DEFAULTS, openingRange, sections, toInches, toUnits } from '../engine';
 import { useEffect, useMemo, useState } from 'react';
 import { closetShell } from './shells/closet.jsx';
 import Room from './Room';
@@ -16,6 +16,8 @@ import PauseRounded from '@mui/icons-material/PauseRounded';
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
 import { T } from './constants';
 import Handles from './Handles.jsx';
+import MeasureGuide from './MeasureGuide.jsx';
+import ObstacleBoxes from './ObstacleBoxes.jsx';
 
 const SWAY_KEY = "diwh-scene-motion";   // where the Pause motion choice is remembered
 
@@ -39,12 +41,25 @@ function rememberSway(on) {
     }
 }
 
-export default function Scene({zone, parts, doors, finish, selection, onSelect, dispatch, flagged}) {
+export default function Scene({zone, parts, doors, finish, selection, onSelect, dispatch, flagged, measuring}) {
     const W = toInches(zone.width.value);
     const H = toInches(zone.height.value);
     const D = toInches(zone.depth.value);
 
-    const shell = useMemo(() => closetShell({W, H, D}), [W,H,D]);
+    // The door opening as measured. A return wall not measured yet gets the engine's guess,
+    // the same one the door check uses, so the picture and the check agree.
+    const range = openingRange(zone, { returnGuess: toUnits(CHECK_DEFAULTS.returnGuess) });
+    const x0 = toInches(range.x0);
+    const x1 = toInches(range.x1);
+    const top = range.top === null ? null : toInches(range.top);
+
+    const baseH = toInches(zone.baseboard?.height?.value ?? 0);
+    const baseT = toInches(zone.baseboard?.thickness?.value ?? 0);
+
+    const shell = useMemo(
+        () => closetShell({ W, H, D, x0, x1, top, baseboard: { h: baseH, t: baseT } }),
+        [W, H, D, x0, x1, top, baseH, baseT],
+    );
 
     const [materials] = useState(() => createMaterials());
     useEffect(() => () => materials.dispose(), [materials]);
@@ -146,6 +161,9 @@ export default function Scene({zone, parts, doors, finish, selection, onSelect, 
                             flagged={flagged}
                         />
                         <Handles parts={parts} selection={selection} H={H} dispatch={dispatch} onHold={setHeld} />
+
+                        <MeasureGuide reading={measuring} W={W} H={H} D={D} />
+                        <ObstacleBoxes zone={zone} measuring={measuring} />
 
                         {selection?.kind === "section" && (
                             <mesh position={[toInches(selection.x0 + selection.x1) / 2, H / 2, 0.05]}>

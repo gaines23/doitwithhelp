@@ -1,0 +1,462 @@
+{
+  "about": "Tool profile golden cases. Each case is a stored tool profile and what the engine works out from it: capabilities(profile), the level of grade(profile), drawerGaps(profile) and toolUnlocks(profile). problem is the message of the tools buildability check for a design with a drawer, or null when the check reports nothing (drawers can be built, or a question has no answer yet). engine/tools/tools.test.js and engine/validate/tools.test.js run every case.",
+  "cases": [
+    {
+      "name": "nothing answered yet",
+      "profile": {},
+      "capabilities": {
+        "cuts": "store",
+        "joinery": "screws",
+        "drawers": false,
+        "needs": ["drill", "level", "stud_finder"]
+      },
+      "level": 1,
+      "drawerGaps": {
+        "cutting": true,
+        "experience": true,
+        "toolSets": [
+          ["circular_saw", "saw_guide", "pocket_hole_jig"]
+        ]
+      },
+      "toolUnlocks": [
+        {
+          "tools": ["pocket_hole_jig"],
+          "gains": ["pocket"],
+          "message": "With a pocket-hole jig you could use pocket-hole joints."
+        }
+      ],
+      "problem": null
+    },
+    {
+      "name": "every answer is I don't know yet",
+      "profile": {
+        "tools": "unknown",
+        "cutting": "unknown",
+        "experience": "unknown"
+      },
+      "capabilities": {
+        "cuts": "store",
+        "joinery": "screws",
+        "drawers": false,
+        "needs": ["drill", "level", "stud_finder"]
+      },
+      "level": 1,
+      "drawerGaps": {
+        "cutting": true,
+        "experience": true,
+        "toolSets": [
+          ["circular_saw", "saw_guide", "pocket_hole_jig"]
+        ]
+      },
+      "toolUnlocks": [
+        {
+          "tools": ["pocket_hole_jig"],
+          "gains": ["pocket"],
+          "message": "With a pocket-hole jig you could use pocket-hole joints."
+        }
+      ],
+      "problem": "Drawer boxes are more than your tool answers cover yet. They need parts you cut yourself. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."
+    },
+    {
+      "name": "store cuts, first build, tools unknown: all three reasons",
+      "profile": {
+        "tools": "unknown",
+        "cutting": "store",
+        "experience": "none"
+      },
+      "capabilities": {
+        "cuts": "store",
+        "joinery": "screws",
+        "drawers": false,
+        "needs": ["drill", "level", "stud_finder"]
+      },
+      "level": 1,
+      "drawerGaps": {
+        "cutting": true,
+        "experience": true,
+        "toolSets": [
+          ["circular_saw", "saw_guide", "pocket_hole_jig"]
+        ]
+      },
+      "toolUnlocks": [
+        {
+          "tools": ["pocket_hole_jig"],
+          "gains": ["pocket"],
+          "message": "With a pocket-hole jig you could use pocket-hole joints."
+        }
+      ],
+      "problem": "Drawer boxes are more than your tool answers cover yet. They need parts you cut yourself, and you chose store cuts. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."
+    },
+    {
+      "name": "level 2: a drill and a pocket-hole jig, has assembled kits, cutting not answered",
+      "profile": {
+        "tools": ["drill", "pocket_hole_jig"],
+        "experience": "kits"
+      },
+      "capabilities": {
+        "cuts": "store",
+        "joinery": "pocket",
+        "drawers": false,
+        "needs": ["level", "stud_finder"]
+      },
+      "level": 2,
+      "drawerGaps": {
+        "cutting": true,
+        "experience": false,
+        "toolSets": [
+          ["circular_saw", "saw_guide"]
+        ]
+      },
+      "toolUnlocks": [],
+      "problem": null
+    },
+    {
+      "name": "level 3: saw, guide and router, cuts and has built before",
+      "profile": {
+        "tools": ["circular_saw", "saw_guide", "router"],
+        "cutting": "self",
+        "experience": "built"
+      },
+      "capabilities": {
+        "cuts": "guided",
+        "joinery": "dado",
+        "drawers": true,
+        "needs": ["drill", "level", "stud_finder"]
+      },
+      "level": 3,
+      "drawerGaps": {
+        "cutting": false,
+        "experience": false,
+        "toolSets": []
+      },
+      "toolUnlocks": [
+        {
+          "tools": ["pocket_hole_jig"],
+          "gains": ["pocket"],
+          "message": "With a pocket-hole jig you could use pocket-hole joints."
+        }
+      ],
+      "problem": null
+    },
+    {
+      "name": "every tool, cuts and has built before",
+      "profile": {
+        "tools": ["drill", "level", "stud_finder", "circular_saw", "saw_guide", "pocket_hole_jig", "table_saw", "router"],
+        "cutting": "self",
+        "experience": "built"
+      },
+      "capabilities": {
+        "cuts": "guided",
+        "joinery": "dado",
+        "drawers": true,
+        "needs": []
+      },
+      "level": 3,
+      "drawerGaps": {
+        "cutting": false,
+        "experience": false,
+        "toolSets": []
+      },
+      "toolUnlocks": [],
+      "problem": null
+    },
+    {
+      "name": "every tool but the store cuts: no sheet cuts, so no dado and no drawers",
+      "profile": {
+        "tools": ["drill", "level", "stud_finder", "circular_saw", "saw_guide", "pocket_hole_jig", "table_saw", "router"],
+        "cutting": "store",
+        "experience": "built"
+      },
+      "capabilities": {
+        "cuts": "store",
+        "joinery": "pocket",
+        "drawers": false,
+        "needs": []
+      },
+      "level": 2,
+      "drawerGaps": {
+        "cutting": true,
+        "experience": false,
+        "toolSets": []
+      },
+      "toolUnlocks": [],
+      "problem": "Drawer boxes are more than your tool answers cover yet. They need parts you cut yourself, and you chose store cuts."
+    },
+    {
+      "name": "every tool on a first build: no drawers, level 1",
+      "profile": {
+        "tools": ["drill", "level", "stud_finder", "circular_saw", "saw_guide", "pocket_hole_jig", "table_saw", "router"],
+        "cutting": "self",
+        "experience": "none"
+      },
+      "capabilities": {
+        "cuts": "guided",
+        "joinery": "pocket",
+        "drawers": false,
+        "needs": []
+      },
+      "level": 1,
+      "drawerGaps": {
+        "cutting": false,
+        "experience": true,
+        "toolSets": []
+      },
+      "toolUnlocks": [],
+      "problem": "Drawer boxes are more than your tool answers cover yet. They are a big step for a first build."
+    },
+    {
+      "name": "cuts and has assembled kits, owns no tools",
+      "profile": {
+        "tools": [],
+        "cutting": "self",
+        "experience": "kits"
+      },
+      "capabilities": {
+        "cuts": "store",
+        "joinery": "screws",
+        "drawers": false,
+        "needs": ["drill", "level", "stud_finder"]
+      },
+      "level": 1,
+      "drawerGaps": {
+        "cutting": false,
+        "experience": false,
+        "toolSets": [
+          ["circular_saw", "saw_guide", "pocket_hole_jig"]
+        ]
+      },
+      "toolUnlocks": [
+        {
+          "tools": ["pocket_hole_jig"],
+          "gains": ["pocket"],
+          "message": "With a pocket-hole jig you could use pocket-hole joints."
+        },
+        {
+          "tools": ["circular_saw", "saw_guide"],
+          "gains": ["cuts"],
+          "message": "With a circular saw and a saw guide you could cut full sheets yourself."
+        },
+        {
+          "tools": ["circular_saw", "saw_guide", "pocket_hole_jig"],
+          "gains": ["drawers"],
+          "message": "With a circular saw, a saw guide and a pocket-hole jig you could build drawers."
+        }
+      ],
+      "problem": "Drawer boxes are more than your tool answers cover yet. They need a circular saw, a saw guide and a pocket-hole jig."
+    },
+    {
+      "name": "one pocket-hole jig short of drawers",
+      "profile": {
+        "tools": ["drill", "level", "stud_finder", "circular_saw", "saw_guide"],
+        "cutting": "self",
+        "experience": "kits"
+      },
+      "capabilities": {
+        "cuts": "guided",
+        "joinery": "screws",
+        "drawers": false,
+        "needs": []
+      },
+      "level": 1,
+      "drawerGaps": {
+        "cutting": false,
+        "experience": false,
+        "toolSets": [
+          ["pocket_hole_jig"]
+        ]
+      },
+      "toolUnlocks": [
+        {
+          "tools": ["pocket_hole_jig"],
+          "gains": ["pocket", "drawers"],
+          "message": "With a pocket-hole jig you could use pocket-hole joints and build drawers."
+        }
+      ],
+      "problem": "Drawer boxes are more than your tool answers cover yet. They need a pocket-hole jig."
+    },
+    {
+      "name": "has built before with a saw and guide: a jig or a router each give drawers",
+      "profile": {
+        "tools": ["circular_saw", "saw_guide"],
+        "cutting": "self",
+        "experience": "built"
+      },
+      "capabilities": {
+        "cuts": "guided",
+        "joinery": "screws",
+        "drawers": false,
+        "needs": ["drill", "level", "stud_finder"]
+      },
+      "level": 1,
+      "drawerGaps": {
+        "cutting": false,
+        "experience": false,
+        "toolSets": [
+          ["pocket_hole_jig"],
+          ["router"]
+        ]
+      },
+      "toolUnlocks": [
+        {
+          "tools": ["pocket_hole_jig"],
+          "gains": ["pocket", "drawers"],
+          "message": "With a pocket-hole jig you could use pocket-hole joints and build drawers."
+        },
+        {
+          "tools": ["router"],
+          "gains": ["dado", "drawers"],
+          "message": "With a router you could cut dado joints and build drawers."
+        }
+      ],
+      "problem": "Drawer boxes are more than your tool answers cover yet. They need a pocket-hole jig."
+    },
+    {
+      "name": "a router without having built before does not give dado joints",
+      "profile": {
+        "tools": ["circular_saw", "saw_guide", "router"],
+        "cutting": "self",
+        "experience": "kits"
+      },
+      "capabilities": {
+        "cuts": "guided",
+        "joinery": "screws",
+        "drawers": false,
+        "needs": ["drill", "level", "stud_finder"]
+      },
+      "level": 1,
+      "drawerGaps": {
+        "cutting": false,
+        "experience": false,
+        "toolSets": [
+          ["pocket_hole_jig"]
+        ]
+      },
+      "toolUnlocks": [
+        {
+          "tools": ["pocket_hole_jig"],
+          "gains": ["pocket", "drawers"],
+          "message": "With a pocket-hole jig you could use pocket-hole joints and build drawers."
+        }
+      ],
+      "problem": "Drawer boxes are more than your tool answers cover yet. They need a pocket-hole jig."
+    },
+    {
+      "name": "a table saw alone changes nothing",
+      "profile": {
+        "tools": ["table_saw"],
+        "cutting": "self",
+        "experience": "built"
+      },
+      "capabilities": {
+        "cuts": "store",
+        "joinery": "screws",
+        "drawers": false,
+        "needs": ["drill", "level", "stud_finder"]
+      },
+      "level": 1,
+      "drawerGaps": {
+        "cutting": false,
+        "experience": false,
+        "toolSets": [
+          ["circular_saw", "saw_guide", "pocket_hole_jig"],
+          ["circular_saw", "saw_guide", "router"]
+        ]
+      },
+      "toolUnlocks": [
+        {
+          "tools": ["pocket_hole_jig"],
+          "gains": ["pocket"],
+          "message": "With a pocket-hole jig you could use pocket-hole joints."
+        },
+        {
+          "tools": ["circular_saw", "saw_guide"],
+          "gains": ["cuts"],
+          "message": "With a circular saw and a saw guide you could cut full sheets yourself."
+        },
+        {
+          "tools": ["circular_saw", "saw_guide", "pocket_hole_jig"],
+          "gains": ["drawers"],
+          "message": "With a circular saw, a saw guide and a pocket-hole jig you could build drawers."
+        },
+        {
+          "tools": ["circular_saw", "saw_guide", "router"],
+          "gains": ["dado", "drawers"],
+          "message": "With a circular saw, a saw guide and a router you could cut dado joints and build drawers."
+        }
+      ],
+      "problem": "Drawer boxes are more than your tool answers cover yet. They need a circular saw, a saw guide and a pocket-hole jig."
+    },
+    {
+      "name": "drawers by pocket holes: saw, guide and jig, has assembled kits",
+      "profile": {
+        "tools": ["drill", "level", "circular_saw", "saw_guide", "pocket_hole_jig"],
+        "cutting": "self",
+        "experience": "kits"
+      },
+      "capabilities": {
+        "cuts": "guided",
+        "joinery": "pocket",
+        "drawers": true,
+        "needs": ["stud_finder"]
+      },
+      "level": 2,
+      "drawerGaps": {
+        "cutting": false,
+        "experience": false,
+        "toolSets": []
+      },
+      "toolUnlocks": [],
+      "problem": null
+    },
+    {
+      "name": "has built before with saw, guide and jig: a router gives dado joints",
+      "profile": {
+        "tools": ["circular_saw", "saw_guide", "pocket_hole_jig"],
+        "cutting": "self",
+        "experience": "built"
+      },
+      "capabilities": {
+        "cuts": "guided",
+        "joinery": "pocket",
+        "drawers": true,
+        "needs": ["drill", "level", "stud_finder"]
+      },
+      "level": 2,
+      "drawerGaps": {
+        "cutting": false,
+        "experience": false,
+        "toolSets": []
+      },
+      "toolUnlocks": [
+        {
+          "tools": ["router"],
+          "gains": ["dado"],
+          "message": "With a router you could cut dado joints."
+        }
+      ],
+      "problem": null
+    },
+    {
+      "name": "tools in a different order than TOOLS give the same answers",
+      "profile": {
+        "tools": ["pocket_hole_jig", "saw_guide", "circular_saw"],
+        "cutting": "self",
+        "experience": "kits"
+      },
+      "capabilities": {
+        "cuts": "guided",
+        "joinery": "pocket",
+        "drawers": true,
+        "needs": ["drill", "level", "stud_finder"]
+      },
+      "level": 2,
+      "drawerGaps": {
+        "cutting": false,
+        "experience": false,
+        "toolSets": []
+      },
+      "toolUnlocks": [],
+      "problem": null
+    }
+  ]
+}
