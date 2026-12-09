@@ -1,6 +1,7 @@
-import { Button, Card, H1, H2, H3, H4, SectionLabel, Stack, Text } from '../../ui/ui'
+import { Button, Card, H1, H2, H3, SectionLabel, Stack, Text } from '../../ui/ui'
 import { NavLink, useNavigate, useOutletContext } from 'react-router'
-import { NEXT_STEP, StepPills } from '../../steps.jsx'
+import { NEXT_STEP } from '../../steps.jsx'
+import StepPills from '../../StepPills.jsx'
 import { spaceImage } from '../../spaces'
 import { timeAgo } from '../../time'
 
@@ -27,7 +28,7 @@ function DesignCard({ design }) {
 
 export default function WithDesigns() {
     const navigate = useNavigate();
-    const { designs, loading, error } = useOutletContext();
+    const { designs } = useOutletContext();
 
     const recentDesigns = designs.slice(0, 3);
 

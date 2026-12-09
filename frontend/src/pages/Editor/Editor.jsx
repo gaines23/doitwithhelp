@@ -6,7 +6,9 @@ import InchesInput from './InchesInput';
 import UndoRedo from './UndoRedo';
 import { ZONE_DIMENSIONS, unmeasured } from '../../engine';
 import Readings from './Readings';
-import Opening from './Opening';
+import TapeFields from './TapeFields';
+import Obstacles from './Obstacles';
+import { obstacleInWords } from './obstacleNames';
 
 const SAVE_MESSAGES = {
     saving: "Saving…",
@@ -21,7 +23,35 @@ const SIZE_VIEWS = [
     { value: "measured", label: "Measured" },
 ];
 
-const OPENING = ["opening.left", "opening.right", "opening.width", "opening.height"];
+const TAPE_GROUPS = [
+    {
+        name: "opening",
+        title: "Measure the door opening",
+        hint: "Width and height are inside the door frame. A return wall is measured on the inside, from the side wall to the edge of the opening. Enter 0 if there is none.",
+        fields: [
+            { key: "left", label: "Left return wall", min: 0 },
+            { key: "right", label: "Right return wall", min: 0 },
+            { key: "width", label: "Opening width", min: 1 },
+            { key: "height", label: "Opening height", min: 1 },
+        ],
+    },
+    {
+        name: "baseboard",
+        title: "Measure the baseboard",
+        hint: "The trim along the bottom of the walls inside the space. Height is up from the floor, thickness is out from the wall. Enter 0 for both if there is none.",
+        fields: [
+            { key: "height", label: "Baseboard height", min: 0 },
+            { key: "thickness", label: "Baseboard thickness", min: 0 },
+        ],
+    },
+];
+
+// What a path from unmeasured() is called in the "Still to measure" line.
+function pathLabel(path, obstacles = []) {
+    if (path === "obstacles") return "what is in the way";
+    const obstacle = obstacles.find((o) => path === `obstacles.${o.id}`);
+    return obstacle ? obstacleInWords(obstacle, obstacles) : path.replace(".", " ");
+}
 
 export default function Editor({ design, saveStatus, onChange, updateIn, dispatch, canUndo, canRedo, onMeasure }) {
     const space = SPACES[design.space] ?? {};
@@ -31,8 +61,9 @@ export default function Editor({ design, saveStatus, onChange, updateIn, dispatc
     const [sizeView, setSizeView] = useState(() =>
         ZONE_DIMENSIONS.some((dim) => design.zone[dim]?.readings) ? "measured" : "estimated");
 
-    const hasOpening = space.label === "Closet";
-    const toMeasure = unmeasured(design.zone, hasOpening ? [...ZONE_DIMENSIONS, ...OPENING] : ZONE_DIMENSIONS);
+    const groups = TAPE_GROUPS.filter((group) => group.name !== "opening" || space.label === "Closet");
+    const paths = groups.flatMap((group) => group.fields.map((field) => `${group.name}.${field.key}`));
+    const toMeasure = unmeasured(design.zone, [...ZONE_DIMENSIONS, ...paths, "obstacles"]);
 
     return (
         <section aria-label="Editor panel" className="max-w-sm mx-auto p-6 bg-page rounded-md">
@@ -94,11 +125,17 @@ export default function Editor({ design, saveStatus, onChange, updateIn, dispatc
                                 onMeasure={onMeasure}
                             />
                         ))}
-                        {hasOpening && <Opening opening={design.zone.opening} updateIn={updateIn} onCommit={commit} />}
+
+                        <Obstacles obstacles={design.zone.obstacles} updateIn={updateIn} onCommit={commit} onMeasure={onMeasure} />
+
+                        {groups.map((group) => (
+                            <TapeFields key={group.name} {...group} value={design.zone[group.name]} updateIn={updateIn} onCommit={commit} />
+                        ))}
+
                         <Text small role="status">
                             {toMeasure.length === 0
                                 ? "Everything is measured."
-                                : `Still to measure: ${toMeasure.map((path) => path.replace(".", " ")).join(", ")}`}
+                                : `Still to measure: ${toMeasure.map((path) => pathLabel(path, design.zone.obstacles)).join(", ")}`}
                         </Text>
                     </>
                 )}

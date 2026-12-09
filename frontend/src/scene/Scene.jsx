@@ -17,6 +17,7 @@ import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
 import { T } from './constants';
 import Handles from './Handles.jsx';
 import MeasureGuide from './MeasureGuide.jsx';
+import ObstacleBoxes from './ObstacleBoxes.jsx';
 
 const SWAY_KEY = "diwh-scene-motion";   // where the Pause motion choice is remembered
 
@@ -52,7 +53,13 @@ export default function Scene({zone, parts, doors, finish, selection, onSelect, 
     const x1 = toInches(range.x1);
     const top = range.top === null ? null : toInches(range.top);
 
-    const shell = useMemo(() => closetShell({ W, H, D, x0, x1, top }), [W, H, D, x0, x1, top]);
+    const baseH = toInches(zone.baseboard?.height?.value ?? 0);
+    const baseT = toInches(zone.baseboard?.thickness?.value ?? 0);
+
+    const shell = useMemo(
+        () => closetShell({ W, H, D, x0, x1, top, baseboard: { h: baseH, t: baseT } }),
+        [W, H, D, x0, x1, top, baseH, baseT],
+    );
 
     const [materials] = useState(() => createMaterials());
     useEffect(() => () => materials.dispose(), [materials]);
@@ -156,6 +163,7 @@ export default function Scene({zone, parts, doors, finish, selection, onSelect, 
                         <Handles parts={parts} selection={selection} H={H} dispatch={dispatch} onHold={setHeld} />
 
                         <MeasureGuide reading={measuring} W={W} H={H} D={D} />
+                        <ObstacleBoxes zone={zone} measuring={measuring} />
 
                         {selection?.kind === "section" && (
                             <mesh position={[toInches(selection.x0 + selection.x1) / 2, H / 2, 0.05]}>

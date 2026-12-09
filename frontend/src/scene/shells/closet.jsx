@@ -14,7 +14,7 @@ const baseLen = side - casingW;
 
 // x0 and x1 are the edges of the clear opening, from the left wall, and top is its height.
 // Left out, the opening is drawn with a RETURN wall on each side, as tall as it can be.
-export function closetShell({ W, H, D, x0 = RETURN + jamb, x1 = W - RETURN - jamb, top = null }) {
+export function closetShell({ W, H, D, x0 = RETURN + jamb, x1 = W - RETURN - jamb, top = null, baseboard = null }) {
     const oh = Math.min(top ?? OPENING_MAX, H - HEADER_MIN);
     const left = x0 - jamb;      // where the front wall ends on each side of the opening
     const right = x1 + jamb;
@@ -24,6 +24,15 @@ export function closetShell({ W, H, D, x0 = RETURN + jamb, x1 = W - RETURN - jam
     // These two use D, which only exists inside this function.
     const casingZ = D + FRONT_WALL_T + casingT / 2;
     const baseZ = D + FRONT_WALL_T + baseT / 2;
+
+    // The baseboard inside the space, along the back and side walls: { h, t } in inches.
+    // Drawn only when it has a height and a thickness.
+    const { h, t } = baseboard ?? {};
+    const inside = h > 0 && t > 0 ? [
+        box("baseboard-in-back", "back", "trim", [W, h, t], [W / 2, h / 2, t / 2]),
+        box("baseboard-in-left", "left", "trim", [t, h, D], [t / 2, h / 2, D / 2]),
+        box("baseboard-in-right", "right", "trim", [t, h, D], [W - t / 2, h / 2, D / 2]),
+    ] : [];
 
     return {
         oh,
@@ -55,6 +64,7 @@ export function closetShell({ W, H, D, x0 = RETURN + jamb, x1 = W - RETURN - jam
 
             box("baseboard-left", "front", "trim", [baseLen, baseH, baseT], [left - casingW - baseLen / 2, baseH / 2, baseZ]),
             box("baseboard-right", "front", "trim", [baseLen, baseH, baseT], [right + casingW + baseLen / 2, baseH / 2, baseZ]),
+            ...inside,
         ]
     }
 }
