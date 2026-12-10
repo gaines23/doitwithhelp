@@ -9,6 +9,7 @@ import Readings from './Readings';
 import TapeFields from './TapeFields';
 import Obstacles from './Obstacles';
 import { obstacleInWords } from './obstacleNames';
+import { requiredToMeasure, tapeGroups } from './tapeGroups';
 
 const SAVE_MESSAGES = {
     saving: "Saving…",
@@ -21,29 +22,6 @@ const SAVE_MESSAGES = {
 const SIZE_VIEWS = [
     { value: "estimated", label: "Estimated" },
     { value: "measured", label: "Measured" },
-];
-
-const TAPE_GROUPS = [
-    {
-        name: "opening",
-        title: "Measure the door opening",
-        hint: "Width and height are inside the door frame. A return wall is measured on the inside, from the side wall to the edge of the opening. Enter 0 if there is none.",
-        fields: [
-            { key: "left", label: "Left return wall", min: 0 },
-            { key: "right", label: "Right return wall", min: 0 },
-            { key: "width", label: "Opening width", min: 1 },
-            { key: "height", label: "Opening height", min: 1 },
-        ],
-    },
-    {
-        name: "baseboard",
-        title: "Measure the baseboard",
-        hint: "The trim along the bottom of the walls inside the space. Height is up from the floor, thickness is out from the wall. Enter 0 for both if there is none.",
-        fields: [
-            { key: "height", label: "Baseboard height", min: 0 },
-            { key: "thickness", label: "Baseboard thickness", min: 0 },
-        ],
-    },
 ];
 
 // What a path from unmeasured() is called in the "Still to measure" line.
@@ -61,15 +39,19 @@ export default function Editor({ design, saveStatus, onChange, updateIn, dispatc
     const [sizeView, setSizeView] = useState(() =>
         ZONE_DIMENSIONS.some((dim) => design.zone[dim]?.readings) ? "measured" : "estimated");
 
-    const groups = TAPE_GROUPS.filter((group) => group.name !== "opening" || space.label === "Closet");
-    const paths = groups.flatMap((group) => group.fields.map((field) => `${group.name}.${field.key}`));
-    const toMeasure = unmeasured(design.zone, [...ZONE_DIMENSIONS, ...paths, "obstacles"]);
+    const groups = tapeGroups(design.space);
+    const toMeasure = unmeasured(design.zone, requiredToMeasure(design.space));
+    const measured = ZONE_DIMENSIONS.filter((dim) => design.zone[dim]?.source === "measured");
 
     return (
         <section aria-label="Editor panel" className="max-w-sm mx-auto p-6 bg-page rounded-md">
             <div className="flex">
                 <SectionLabel className="font-bold my-auto h-max">Design Details</SectionLabel>
-                <UndoRedo canUndo={canUndo} canRedo={canRedo} dispatch={dispatch} />
+                <UndoRedo 
+                    canUndo={canUndo}
+                    canRedo={canRedo}
+                    dispatch={dispatch}    
+                />
             </div>
             <Text small muted role="status">{SAVE_MESSAGES[saveStatus] ?? ""}</Text>
             
@@ -105,13 +87,20 @@ export default function Editor({ design, saveStatus, onChange, updateIn, dispatc
                     Width is wall to wall, height is floor to ceiling, depth is back wall to the door opening. Fractions work, to the nearest 1/32.
                 </Text>
 
-                {sizeView === "estimated" && 
-                    <div className="flex flex-row">
-                        <InchesInput dimension={design.zone.width} onChange={(width) => updateIn("zone", "width", width, "zone.width")} onCommit={commit} label="Width" className="mr-1" />
-                        <InchesInput dimension={design.zone.height} onChange={(height) => updateIn("zone", "height", height, "zone.height")} onCommit={commit} label="Height" className="mx-1" />
-                        <InchesInput dimension={design.zone.depth} onChange={(depth) => updateIn("zone", "depth", depth, "zone.depth")} onCommit={commit} label="Depth" className="ml-1" />
-                    </div>
-                }
+                {sizeView === "estimated" && (
+                    <>
+                        <div className="flex flex-row">
+                            <InchesInput dimension={design.zone.width} onChange={(width) => updateIn("zone", "width", width, "zone.width")} onCommit={commit} label="Width" className="mr-1" />
+                            <InchesInput dimension={design.zone.height} onChange={(height) => updateIn("zone", "height", height, "zone.height")} onCommit={commit} label="Height" className="mx-1" />
+                            <InchesInput dimension={design.zone.depth} onChange={(depth) => updateIn("zone", "depth", depth, "zone.depth")} onCommit={commit} label="Depth" className="ml-1" />
+                        </div>
+                        {measured.length > 0 && (
+                            <Text muted small>
+                                Measured with a tape: {measured.join(", ")}. Typing a size here replaces its readings.
+                            </Text>
+                        )}
+                    </>
+                )}
                 
                 {sizeView === "measured" && (
                     <>

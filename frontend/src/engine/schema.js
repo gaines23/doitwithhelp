@@ -274,3 +274,93 @@ export function validateDoors(doors) {
   }
   return errors
 }
+
+// ---------------------------------------------------------------------------
+// Parts shape. Checks structure only, never buildability: whether a part fits the
+// space is the buildability check's job. Every field of a part is always stored, so a
+// missing key is an error and is never filled in. The cases are in fixtures/parts.json.
+// ---------------------------------------------------------------------------
+
+// What a part of each type may hold. The first is what a new part starts with.
+export const PART_CONTENTS = {
+  shelf: ['folded', 'shoes', 'bins', 'none'],
+  rod: ['mixed', 'short', 'long', 'none'],
+  drawer: ['folded', 'none'],
+}
+
+// The fields of each part type, after id and type.
+export const PART_KEYS = {
+  panel: ['x', 'h', 'z', 'd'],
+  shelf: ['x0', 'x1', 'y', 'z', 'd', 'contents'],
+  rod: ['x0', 'x1', 'y', 'z', 'contents'],
+  drawer: ['x0', 'x1', 'y0', 'h', 'z', 'd', 'contents'],
+  divider: ['x', 'y0', 'h', 'z', 'd'],
+  kick: ['x0', 'x1', 'h', 'z'],
+}
+
+// The fields where 0 is a real value: a part may start at the left wall, the floor or
+// the back wall. Every other length is a size or a height above the floor, and is more
+// than 0.
+const PART_ZERO_KEYS = ['x', 'x0', 'y0', 'z']
+
+// Returns a list of { path, message }, like validateZone. Paths start with the part's
+// place in the list, e.g. "2.h"; "" means the list itself.
+export function validateParts(parts) {
+  if (!Array.isArray(parts)) return [{ path: '', message: 'Must be a list.' }]
+
+  const errors = []
+  const ids = []
+  // By index, so an empty slot in the list is visited too, and is not an object.
+  for (let i = 0; i < parts.length; i++) errors.push(...validatePart(String(i), parts[i], ids))
+  return errors
+}
+
+// `ids` holds the ids of the parts before this one, and this one's is added to it.
+function validatePart(path, part, ids) {
+  if (!isPlainObject(part)) return [{ path, message: 'Must be an object.' }]
+
+  const errors = []
+  // Only an id that is a real string is compared with the others.
+  if (typeof part.id !== 'string' || part.id === '') {
+    errors.push({ path: `${path}.id`, message: 'Must be a non-empty string.' })
+  } else if (ids.includes(part.id)) {
+    errors.push({ path: `${path}.id`, message: 'Must not repeat the id of another part.' })
+  } else {
+    ids.push(part.id)
+  }
+
+  // The fields of a part are checked only once its type is known.
+  if (typeof part.type !== 'string' || !Object.hasOwn(PART_KEYS, part.type)) {
+    errors.push({ path: `${path}.type`, message: `Must be one of ${Object.keys(PART_KEYS).join(', ')}.` })
+    return errors
+  }
+
+  const keys = PART_KEYS[part.type]
+  for (const key of Object.keys(part)) {
+    if (key !== 'id' && key !== 'type' && !keys.includes(key)) {
+      errors.push({ path: `${path}.${key}`, message: 'Unknown field.' })
+    }
+  }
+
+  for (const key of keys) {
+    if (!(key in part)) {
+      errors.push({ path: `${path}.${key}`, message: 'Required.' })
+    } else if (key === 'contents') {
+      const allowed = PART_CONTENTS[part.type]
+      if (!allowed.includes(part.contents)) {
+        errors.push({ path: `${path}.contents`, message: `Must be one of ${allowed.join(', ')}.` })
+      }
+    } else if (!isWhole(part[key], PART_ZERO_KEYS.includes(key))) {
+      const message = PART_ZERO_KEYS.includes(key)
+        ? 'Must be a whole number of 1/32 inch, zero or more.'
+        : 'Must be a positive whole number of 1/32 inch.'
+      errors.push({ path: `${path}.${key}`, message })
+    }
+  }
+
+  // The two ends are compared only when both are whole numbers.
+  if (isWhole(part.x0, true) && isWhole(part.x1) && part.x1 <= part.x0) {
+    errors.push({ path: `${path}.x1`, message: 'Must be more than x0.' })
+  }
+  return errors
+}

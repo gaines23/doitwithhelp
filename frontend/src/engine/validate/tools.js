@@ -12,13 +12,17 @@ const ANSWERS = ['tools', 'cutting', 'experience']
 // Runs only once all three questions have an answer ('unknown' is an answer), so a
 // design is not flagged before the user has reached the tool questions.
 export function toolProblems(parts, profile) {
-  const answered = profile !== null && typeof profile === 'object' && !Array.isArray(profile)
-    && ANSWERS.every((key) => key in profile)
-  if (!answered) return []
+  if (!toolsAnswered(profile)) return []
 
   const drawers = parts.filter((part) => part.type === 'drawer')
   if (drawers.length === 0 || capabilities(profile).drawers) return []
-  return [problem('tools', 'warning', drawers, message(profile))]
+  return [problem('tools', 'warning', drawers, drawerMessage(profile))]
+}
+
+// Whether all three tool questions have an answer. 'unknown' is an answer.
+export function toolsAnswered(profile) {
+  return profile !== null && typeof profile === 'object' && !Array.isArray(profile)
+    && ANSWERS.every((key) => key in profile)
 }
 
 // "a", "a and b" or "a, b and c".
@@ -27,8 +31,9 @@ function listed(words) {
   return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
 }
 
-// The lead sentence, then one sentence for each thing in the way of drawers.
-function message(profile) {
+// Why the tool answers do not cover drawer boxes: the lead sentence, then one sentence
+// for each thing in the way of drawers.
+export function drawerMessage(profile) {
   const gaps = drawerGaps(profile)
   let text = 'Drawer boxes are more than your tool answers cover yet.'
   if (gaps.cutting) {

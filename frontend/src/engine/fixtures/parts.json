@@ -1,0 +1,181 @@
+{
+  "about": "Parts shape contract. Each case is a parts list and the paths that must be reported as errors. An empty errors list means the parts are valid. A path starts with the part's place in the list. Lengths are integers in 1/32 inch. engine/schema.js validateParts runs every case; the backend has no parts check yet, and one written later must pass them too.",
+  "cases": [
+    { "name": "an empty list", "parts": [], "errors": [] },
+    {
+      "name": "one part of every type",
+      "parts": [
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+        { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+        { "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed" },
+        { "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded" },
+        { "id": "divider-1", "type": "divider", "x": 1252, "y0": 1152, "h": 360, "z": 0, "d": 432 },
+        { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372 }
+      ],
+      "errors": []
+    },
+    {
+      "name": "a part may start at the left wall, the floor and the back wall",
+      "parts": [
+        { "id": "panel-1", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448 },
+        { "id": "drawer-1", "type": "drawer", "x0": 0, "x1": 560, "y0": 0, "h": 339, "z": 0, "d": 448, "contents": "none" }
+      ],
+      "errors": []
+    },
+    {
+      "name": "an id of any form is valid",
+      "parts": [{ "id": "a7f3", "type": "kick", "x0": 0, "x1": 560, "h": 112, "z": 372 }],
+      "errors": []
+    },
+    { "name": "not a list", "parts": {}, "errors": [""] },
+    { "name": "null", "parts": null, "errors": [""] },
+    { "name": "a part that is not an object", "parts": [[]], "errors": ["0"] },
+    { "name": "a part that is null", "parts": [null], "errors": ["0"] },
+    {
+      "name": "an unknown type: its fields are not checked",
+      "parts": [{ "id": "hook-1", "type": "hook", "x": -50, "y": 9999 }],
+      "errors": ["0.type"]
+    },
+    {
+      "name": "a type that is a name every object has",
+      "parts": [{ "id": "x-1", "type": "constructor" }],
+      "errors": ["0.type"]
+    },
+    {
+      "name": "a type that is a list holding a type name",
+      "parts": [{ "id": "shelf-1", "type": ["shelf"], "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded" }],
+      "errors": ["0.type"]
+    },
+    {
+      "name": "no type",
+      "parts": [{ "id": "panel-1", "x": 960, "h": 2664, "z": 0, "d": 448 }],
+      "errors": ["0.type"]
+    },
+    {
+      "name": "no id",
+      "parts": [{ "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 }],
+      "errors": ["0.id"]
+    },
+    {
+      "name": "an empty id",
+      "parts": [{ "id": "", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 }],
+      "errors": ["0.id"]
+    },
+    {
+      "name": "an id that is a number",
+      "parts": [{ "id": 1, "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 }],
+      "errors": ["0.id"]
+    },
+    {
+      "name": "two parts with one id: the second is reported",
+      "parts": [
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+        { "id": "panel-1", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 }
+      ],
+      "errors": ["1.id"]
+    },
+    {
+      "name": "a missing field is an error and is never filled in",
+      "parts": [{ "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0 }],
+      "errors": ["0.d"]
+    },
+    {
+      "name": "a rod with no contents",
+      "parts": [{ "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352 }],
+      "errors": ["0.contents"]
+    },
+    {
+      "name": "a field the type does not have",
+      "parts": [{ "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448, "contents": "folded" }],
+      "errors": ["0.contents"]
+    },
+    {
+      "name": "a field no part has",
+      "parts": [{ "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372, "t": 24 }],
+      "errors": ["0.t"]
+    },
+    {
+      "name": "a length that is not a whole number",
+      "parts": [{ "id": "panel-1", "type": "panel", "x": 960.5, "h": 2664, "z": 0, "d": 448 }],
+      "errors": ["0.x"]
+    },
+    {
+      "name": "a length that is a string",
+      "parts": [{ "id": "panel-1", "type": "panel", "x": 960, "h": "2664", "z": 0, "d": 448 }],
+      "errors": ["0.h"]
+    },
+    {
+      "name": "a length that is null",
+      "parts": [{ "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": null, "d": 448 }],
+      "errors": ["0.z"]
+    },
+    {
+      "name": "a length that is true",
+      "parts": [{ "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": true }],
+      "errors": ["0.d"]
+    },
+    {
+      "name": "a length too large to be the same number in JS and Python",
+      "parts": [{ "id": "panel-1", "type": "panel", "x": 960, "h": 9007199254740992, "z": 0, "d": 448 }],
+      "errors": ["0.h"]
+    },
+    {
+      "name": "a position below zero",
+      "parts": [{ "id": "panel-1", "type": "panel", "x": -1, "h": 2664, "z": 0, "d": 448 }],
+      "errors": ["0.x"]
+    },
+    {
+      "name": "a size of zero",
+      "parts": [{ "id": "panel-1", "type": "panel", "x": 960, "h": 0, "z": 0, "d": 448 }],
+      "errors": ["0.h"]
+    },
+    {
+      "name": "a depth of zero",
+      "parts": [{ "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 0 }],
+      "errors": ["0.d"]
+    },
+    {
+      "name": "a right end of zero: reported once",
+      "parts": [{ "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 0, "y": 1152, "z": 0, "d": 448, "contents": "folded" }],
+      "errors": ["0.x1"]
+    },
+    {
+      "name": "a right end that is null: reported once, and not compared with the left end",
+      "parts": [{ "id": "shelf-1", "type": "shelf", "x0": 984, "x1": null, "y": 1152, "z": 0, "d": 448, "contents": "folded" }],
+      "errors": ["0.x1"]
+    },
+    {
+      "name": "a shelf at the floor: its height is to the top surface",
+      "parts": [{ "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 0, "z": 0, "d": 448, "contents": "folded" }],
+      "errors": ["0.y"]
+    },
+    {
+      "name": "a right end at the left end",
+      "parts": [{ "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 984, "y": 1152, "z": 0, "d": 448, "contents": "folded" }],
+      "errors": ["0.x1"]
+    },
+    {
+      "name": "a right end left of the left end",
+      "parts": [{ "id": "rod-1", "type": "rod", "x0": 960, "x1": 100, "y": 2576, "z": 352, "contents": "mixed" }],
+      "errors": ["0.x1"]
+    },
+    {
+      "name": "contents that a part of this type cannot hold",
+      "parts": [{ "id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "shoes" }],
+      "errors": ["0.contents"]
+    },
+    {
+      "name": "contents that are not a word",
+      "parts": [{ "id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": null }],
+      "errors": ["0.contents"]
+    },
+    {
+      "name": "every error in a part is reported, and a good part beside it is not",
+      "parts": [
+        { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+        { "id": "shelf-1", "type": "shelf", "x0": 1.5, "x1": 1544, "z": 0, "d": -448, "contents": "long", "label": "top" }
+      ],
+      "errors": ["1.id", "1.x0", "1.y", "1.d", "1.contents", "1.label"]
+    }
+  ]
+}

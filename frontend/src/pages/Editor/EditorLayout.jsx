@@ -13,6 +13,7 @@ import { BOARD_T } from './edits';
 import Snapshots from './Snapshots';
 import Problems from './Problems';
 import Changes from './Changes';
+import CutList from './CutList';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
 // editor panel and the design view, so both always read the same design.
@@ -141,6 +142,11 @@ export default function EditorLayout() {
                         onSelect={(id) => dispatch({type: "select", selection: {kind: "part", id}})}
                     />
                     <Changes past={state.past} design={design} />
+                    <CutList
+                        design={design}
+                        onSelect={(id) => dispatch({type: "select", selection: {kind: "part", id}})}
+                    />
+
                     {showSelected && (
                         <SelectedPart
                             part={part}

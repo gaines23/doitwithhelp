@@ -980,6 +980,96 @@
         ]
       },
       "problems": []
+    },
+    {
+      "name": "support: a split shelf with one half less deep is two boards, with nothing under where they meet",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1264, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "shelf-2", "type": "shelf", "x0": 1264, "x1": 1544, "y": 1152, "z": 0, "d": 384, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "support", "severity": "error", "parts": ["shelf-1"], "message": "The right end of a shelf isn't held by a panel, a divider or a wall." },
+        { "check": "support", "severity": "error", "parts": ["shelf-2"], "message": "The left end of a shelf isn't held by a panel, a divider or a wall." }
+      ]
+    },
+    {
+      "name": "support: a split shelf with one half further from the back wall is two boards",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1264, "y": 1152, "z": 0, "d": 384, "contents": "folded" },
+          { "id": "shelf-2", "type": "shelf", "x0": 1264, "x1": 1544, "y": 1152, "z": 64, "d": 384, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "support", "severity": "error", "parts": ["shelf-1"], "message": "The right end of a shelf isn't held by a panel, a divider or a wall." },
+        { "check": "support", "severity": "error", "parts": ["shelf-2"], "message": "The left end of a shelf isn't held by a panel, a divider or a wall." }
+      ]
+    },
+    {
+      "name": "support: shelves of different depths that meet over a panel are held by the panel",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1264, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "shelf-2", "type": "shelf", "x0": 1264, "x1": 1544, "y": 1152, "z": 0, "d": 384, "contents": "folded" },
+          { "id": "panel-3", "type": "panel", "x": 1252, "h": 1128, "z": 0, "d": 448 }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "size: a shelf whose right end is left of its left end, with both ends on the faces of one panel",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 960, "y": 1152, "z": 0, "d": 448, "contents": "folded" }
+        ]
+      },
+      "problems": [
+        { "check": "size", "severity": "error", "parts": ["shelf-1"], "message": "A shelf has no size." }
+      ]
+    },
+    {
+      "name": "size: a rod whose right end is left of its left end, with both ends on the faces of one panel",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "rod-1", "type": "rod", "x0": 984, "x1": 960, "y": 2176, "z": 352, "contents": "long" }
+        ]
+      },
+      "problems": [
+        { "check": "size", "severity": "error", "parts": ["rod-1"], "message": "A rod has no size." }
+      ]
+    },
+    {
+      "name": "size: a divider with no depth and a toe kick with no height",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "divider-1", "type": "divider", "x": 1252, "y0": 1152, "h": 360, "z": 0, "d": 0 },
+          { "id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 0, "z": 372 }
+        ]
+      },
+      "problems": [
+        { "check": "size", "severity": "error", "parts": ["divider-1"], "message": "A divider has no size." },
+        { "check": "size", "severity": "error", "parts": ["kick-1"], "message": "A toe kick has no size." }
+      ]
     }
   ]
 }
