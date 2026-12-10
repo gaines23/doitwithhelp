@@ -118,7 +118,7 @@ export default function Editor({ design, saveStatus, onChange, updateIn, dispatc
                         <Obstacles obstacles={design.zone.obstacles} updateIn={updateIn} onCommit={commit} onMeasure={onMeasure} />
 
                         {groups.map((group) => (
-                            <TapeFields key={group.name} {...group} value={design.zone[group.name]} updateIn={updateIn} onCommit={commit} />
+                            <TapeFields key={group.name} {...group} zone={design.zone} value={design.zone[group.name]} updateIn={updateIn} onCommit={commit} />
                         ))}
 
                         <Text small role="status">

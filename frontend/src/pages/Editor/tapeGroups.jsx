@@ -1,6 +1,13 @@
-import { ZONE_DIMENSIONS } from '../../engine';
+import { CHECK_DEFAULTS, ZONE_DIMENSIONS, openingRange, toUnits } from '../../engine';
 import { SPACES } from '../../spaces';
+import { HEADER_MIN, OPENING_MAX } from '../../scene/shells/closet';
 
+// A size of 0 off the tape: no baseboard.
+const NONE = { value: 0, source: "measured" };
+
+// Besides its fields, a group may have:
+//   hints(zone)   what the picture shows for a field until it is measured, by field key, in 1/32"
+//   quick(value)  one click that fills fields in: { label, fill }, or null with nothing to offer
 export const TAPE_GROUPS = [
     {
         name: "opening",
@@ -12,6 +19,26 @@ export const TAPE_GROUPS = [
             { key: "width", label: "Opening width", min: 1 },
             { key: "height", label: "Opening height", min: 1 },
         ],
+        // Until a return wall is measured the picture draws one of CHECK_DEFAULTS.returnGuess,
+        // and the opening is what is left of the width between the two. Its height is the
+        // shell's: OPENING_MAX, or less under a low ceiling.
+        hints: (zone) => {
+            if (zone.width?.value == null) return {};
+            const guess = toUnits(CHECK_DEFAULTS.returnGuess);
+            const range = openingRange(zone, { returnGuess: guess });
+            const top = zone.height?.value != null
+                ? Math.min(toUnits(OPENING_MAX), zone.height.value - toUnits(HEADER_MIN))
+                : null;
+            return {
+                left: guess,
+                right: guess,
+                width: range.x1 > range.x0 ? range.x1 - range.x0 : null,
+                height: top > 0 ? top : null,
+            };
+        },
+        quick: (value) => (value?.left?.value != null && value?.right?.value == null
+            ? { label: "Right same as left", fill: { right: value.left } }
+            : null),
     },
     {
         name: "baseboard",
@@ -21,6 +48,9 @@ export const TAPE_GROUPS = [
             { key: "height", label: "Baseboard height", min: 0 },
             { key: "thickness", label: "Baseboard thickness", min: 0 },
         ],
+        quick: (value) => (value?.height?.value == null && value?.thickness?.value == null
+            ? { label: "No baseboard", fill: { height: NONE, thickness: NONE } }
+            : null),
     },
 ];
 
