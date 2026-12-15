@@ -8,28 +8,13 @@ import { ZONE_DIMENSIONS, unmeasured } from '../../engine';
 import Readings from './Readings';
 import TapeFields from './TapeFields';
 import Obstacles from './Obstacles';
-import { obstacleInWords } from './obstacleNames';
-import { requiredToMeasure, tapeGroups } from './tapeGroups';
-
-const SAVE_MESSAGES = {
-    saving: "Saving…",
-    saved: "Saved",
-    error: "Couldn't save. Check your connection",
-    invalid: "Couldn't save this change. Reload to go back to the last saved version",
-    conflict: "This design changed in another tab. Reload to see the latest",
-};
+import { pathLabel, requiredToMeasure, tapeGroups } from './tapeGroups';
+import { SAVE_MESSAGES } from './saveMessages';
 
 const SIZE_VIEWS = [
     { value: "estimated", label: "Estimated" },
     { value: "measured", label: "Measured" },
 ];
-
-// What a path from unmeasured() is called in the "Still to measure" line.
-function pathLabel(path, obstacles = []) {
-    if (path === "obstacles") return "what is in the way";
-    const obstacle = obstacles.find((o) => path === `obstacles.${o.id}`);
-    return obstacle ? obstacleInWords(obstacle, obstacles) : path.replace(".", " ");
-}
 
 export default function Editor({ design, saveStatus, onChange, updateIn, dispatch, canUndo, canRedo, onMeasure }) {
     const space = SPACES[design.space] ?? {};

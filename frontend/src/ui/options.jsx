@@ -78,3 +78,18 @@ export const PART_FIELDS = {
     ],
     kick: [{ key: "x0", label: "Left edge", min: 0 }, { key: "x1", label: "Right edge" }, { key: "h", label: "Height" }, BACK],
 };
+
+export const CUTTING_OPTIONS = [
+    { value: "self", label: "I'll cut it myself", hint: "You make the cuts, with your own saw." },
+    { value: "store", label: "The store cuts it", hint: "You won't use a saw. The store makes every cut." },
+    { value: "unknown", label: "I don't know yet", hint: "Counted as store cuts for now." },
+];
+
+// Whether the user has built furniture or shelves before. Stored as tool_profile.experience;
+// `hint` says what the answer means.
+export const EXPERIENCE_OPTIONS = [
+    { value: "none", label: "No, never", hint: "This is your first build." },
+    { value: "kits", label: "Only flat-pack kits", hint: "You've put together flat-pack furniture." },
+    { value: "built", label: "Yes, from cut wood", hint: "You've cut wood and built shelves or furniture." },
+    { value: "unknown", label: "I don't know yet", hint: "Counted as a first build for now." },
+];

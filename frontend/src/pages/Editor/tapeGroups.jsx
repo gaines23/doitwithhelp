@@ -1,6 +1,7 @@
 import { CHECK_DEFAULTS, ZONE_DIMENSIONS, openingRange, toUnits } from '../../engine';
 import { SPACES } from '../../spaces';
 import { HEADER_MIN, OPENING_MAX } from '../../scene/shells/closet';
+import { obstacleInWords } from './obstacleNames';
 
 // A size of 0 off the tape: no baseboard.
 const NONE = { value: 0, source: "measured" };
@@ -64,4 +65,11 @@ export function tapeGroups(space) {
 export function requiredToMeasure(space) {
     const paths = tapeGroups(space).flatMap((group) => group.fields.map((field) => `${group.name}.${field.key}`));
     return [...ZONE_DIMENSIONS, ...paths, "obstacles"];
+}
+
+// What a path from unmeasured() is called on screen, as in "Still to measure: width top".
+export function pathLabel(path, obstacles = []) {
+    if (path === "obstacles") return "what is in the way";
+    const obstacle = obstacles.find((o) => path === `obstacles.${o.id}`);
+    return obstacle ? obstacleInWords(obstacle, obstacles) : path.replace(".", " ");
 }

@@ -8,12 +8,15 @@ import Editor from './Editor';
 import SelectedPart from './Panels/SelectedPart';
 import Scene from '../../scene/Scene';
 import { designReducer, initialState } from './designReducer';
-import { buildProblems, sections } from '../../engine';
+import { buildProblems, canBuild, sections, unmeasured } from '../../engine';
 import { BOARD_T } from './edits';
 import Snapshots from './Snapshots';
 import Problems from './Problems';
 import Changes from './Changes';
 import CutList from './CutList';
+import StepBar from './StepBar';
+import { pathLabel, requiredToMeasure } from './tapeGroups';
+import Tools from './Tools';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
 // editor panel and the design view, so both always read the same design.
@@ -100,6 +103,21 @@ export default function EditorLayout() {
     const { width, height, depth } = design.zone;
     const hasSize = Boolean(width?.value && height?.value && depth?.value);
 
+    // What is still to do before the design can go on to Tools & Materials: everything
+    // measured with a tape, and no errors from the check. "" when nothing is.
+    const toMeasure = unmeasured(design.zone, requiredToMeasure(design.space))
+        .map((path) => pathLabel(path, design.zone.obstacles));
+    // The bar's line has room for two lines of text: every name when they fit in that, or
+    // the first name and how many more.
+    const left = toMeasure.length < 2 || toMeasure.join(", ").length <= 45
+        ? toMeasure.join(", ")
+        : `${toMeasure[0]} and ${toMeasure.length - 1} more`;
+    const buildable = canBuild(problems);
+    let blocked = "";
+    if (toMeasure.length > 0 && !buildable) blocked = "Still to do: measure the space with a tape and fix the problems.";
+    else if (toMeasure.length > 0) blocked = `Still to measure: ${left}.`;
+    else if (!buildable) blocked = "Still to do: fix the problems in the design.";
+
     const { selection } = state;
     const part = selection?.kind === "part" ? design.parts.find((p) => p.id === selection.id) : null;
     // A selected part that no longer exists (after an undo, say) shows the editor panel.
@@ -137,10 +155,22 @@ export default function EditorLayout() {
 
             <div className="w-full max-h-[48dvh] shrink-0 overflow-y-auto lg:max-w-sm lg:max-h-none">
                 <div className="w-full max-h-[48dvh] shrink-0 overflow-y-auto lg:max-w-sm lg:max-h-none">
+                    
+                    <StepBar
+                        step={design.step}
+                        blocked={blocked}
+                        onStep={(step) => dispatch({type: "set", name: "step", value: step})}
+                    />
+
+                    {design.step === "tools" && (
+                        <Tools saveStatus={saveStatus} profile={design.tool_profile} updateIn={updateIn} />
+                    )}
+
                     <Problems 
                         problems={problems}
                         onSelect={(id) => dispatch({type: "select", selection: {kind: "part", id}})}
                     />
+
                     <Changes past={state.past} design={design} />
                     <CutList
                         design={design}
@@ -160,9 +190,7 @@ export default function EditorLayout() {
                     )}
                 </div>
                 
-                {/* Hidden, not unmounted, while a part is selected: the layout picker and the
-                    Drawers checkbox live in ClosetPanel's state and would reset. */}
-                <div hidden={showSelected}>
+                <div hidden={showSelected || design.step !== "design"}>
                     <Editor
                         design={design}
                         saveStatus={saveStatus}
