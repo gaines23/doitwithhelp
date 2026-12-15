@@ -93,3 +93,32 @@ export const EXPERIENCE_OPTIONS = [
     { value: "built", label: "Yes, from cut wood", hint: "You've cut wood and built shelves or furniture." },
     { value: "unknown", label: "I don't know yet", hint: "Counted as a first build for now." },
 ];
+
+export const TOOL_OPTIONS = [
+    { value: "drill", label: "Drill" },
+    { value: "level", label: "Level" },
+    { value: "stud_finder", label: "Stud finder", hint: "Finds the wood studs inside a wall." },
+    { value: "circular_saw", label: "Circular saw" },
+    { value: "saw_guide", label: "Saw guide", hint: "A long track or straight edge for the saw." },
+    { value: "pocket_hole_jig", label: "Pocket-hole jig", hint: "Guides a drill to make angled screw holes." },
+    { value: "table_saw", label: "Table saw" },
+    { value: "router", label: "Router", hint: "Cuts grooves in a board." },
+];
+
+export const NO_TOOLS_OPTIONS = [
+    { value: "none", label: "None of these" },
+    { value: "unknown", label: "I don't know yet" },
+];
+
+export const GRADE_WORDS = {
+    cuts: { store: "By the store", storeForNow: "By the store for now", guided: "By you, from full sheets" },
+    joinery: { screws: "Screws", pocket: "Pocket-hole joints", dado: "Dado joints" },
+    drawers: { yes: "You can build them", no: "Not with these answers" },
+};
+
+export const WALL_OPTIONS = [
+    { value: "drywall", label: "Drywall", hint: "Also called plasterboard or sheetrock." },
+    { value: "plaster", label: "Plaster", hint: "A hard coat over wood strips or board." },
+    { value: "masonry", label: "Masonry", hint: "Brick, block or poured concrete." },
+    { value: "unknown", label: "I don't know yet", hint: "You can answer this later." },
+];

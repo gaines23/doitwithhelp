@@ -35,7 +35,13 @@ export default function EditorLayout() {
     const zone = design?.zone;
     const parts = design?.parts;
     const doors = design?.doors;
-    const problems = useMemo(() => (zone && parts ? buildProblems({ zone, parts, doors }) : []), [zone, parts, doors]);
+    // The tool answers too: once all three questions are answered, drawers the answers do
+    // not cover get a warning.
+    const profile = design?.tool_profile;
+    const problems = useMemo(
+        () => (zone && parts ? buildProblems({ zone, parts, doors, tool_profile: profile }) : []),
+        [zone, parts, doors, profile],
+    );
 
     // The parts the check has something to say about: id -> "error" or "warning". An error wins.
     const flagged = useMemo(() => {
@@ -163,7 +169,7 @@ export default function EditorLayout() {
                     />
 
                     {design.step === "tools" && (
-                        <Tools saveStatus={saveStatus} profile={design.tool_profile} updateIn={updateIn} />
+                        <Tools saveStatus={saveStatus} profile={design.tool_profile} wall={design.zone.wall} updateIn={updateIn} />
                     )}
 
                     <Problems 
