@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { MATERIALS_DEFAULTS, cutList, partLabel } from './index.js'
+import { MATERIALS_DEFAULTS, cutList, partLabel, sheetPlan } from './index.js'
 import { validateParts } from '../schema.js'
 import { sections } from '../geometry/sections.jsx'
 import { BALANCED_DEFAULTS, balanced } from '../solve/balanced.js'
 import { hanging } from '../solve/hanging.jsx'
 import { shelving } from '../solve/shelving.jsx'
 import fixtures from '../fixtures/materials.json'
+import sheetFixtures from '../fixtures/sheets.json'
 
 const T = 24   // the board thickness in stored units, 3/4 in
 
@@ -222,5 +223,206 @@ describe('partLabel', () => {
   it('uses an id of another form whole', () => {
     expect(partLabel({ id: 'a7f3', type: 'rod' })).toBe('Rod a7f3')
     expect(partLabel({ id: 'shelf-3', type: 'panel' })).toBe('Panel shelf-3')
+  })
+})
+
+describe('sheetPlan: golden cases', () => {
+  for (const c of sheetFixtures.cases) {
+    it(c.name, async () => {
+      expect(await sheetPlan(c.rows, { ...MATERIALS_DEFAULTS, ...c.settings })).toEqual(c.result)
+    })
+  }
+})
+
+// The rows of every layout's cut list and of every golden case that gives a plan:
+// [name, rows, settings].
+async function everyRowList() {
+  const lists = []
+  for (const [name, design] of await everyLayout()) lists.push([name, (await cutList(design)).rows, MATERIALS_DEFAULTS])
+  for (const c of sheetFixtures.cases.filter((c) => c.result.ready)) lists.push([c.name, c.rows, { ...MATERIALS_DEFAULTS, ...c.settings }])
+  return lists
+}
+
+// The sheet plan's check. Every board of the cut list is on exactly one sheet at its cut
+// size or is named as left out, and no two boards on a sheet are less than a saw cut
+// apart. These tests share no code with the plan: they read only what it returns.
+describe('sheetPlan: every board is on one sheet, at its cut size, clear of the others', () => {
+  const BOARDS = ['panel', 'shelf', 'divider', 'kick']
+
+  it('makes a plan for every layout', async () => {
+    for (const [name, design] of await everyLayout()) {
+      const plan = await sheetPlan((await cutList(design)).rows)
+      expect([plan.ready, plan.blockers], name).toEqual([true, []])
+      expect(plan.sheets.length, name).toBeGreaterThan(0)
+    }
+  })
+
+  it('has every row on exactly one sheet, or named once as left out', async () => {
+    for (const [name, rows, settings] of await everyRowList()) {
+      const { sheets, leftOut } = await sheetPlan(rows, settings)
+      const placed = sheets.flatMap((sheet) => sheet.boards.map((board) => board.row))
+      const named = leftOut.flatMap((entry) => entry.rows)
+      expect([...placed, ...named].sort(), name).toEqual(rows.map((row) => row.id).sort())
+    }
+  })
+
+  it('leaves a row out only for what it is or for being bigger than the sheet', async () => {
+    for (const [name, rows, settings] of await everyRowList()) {
+      const { sheets, leftOut } = await sheetPlan(rows, settings)
+      const [L, W] = [settings.sheetL * 32, settings.sheetW * 32]
+      const out = (what) => leftOut.find((entry) => entry.what === what)?.rows ?? []
+      const ids = (keep) => rows.filter(keep).map((row) => row.id)
+      const board = (row) => BOARDS.includes(row.type)
+      expect(out('rods'), name).toEqual(ids((row) => row.type === 'rod'))
+      expect(out('other'), name).toEqual(ids((row) => row.type !== 'rod' && !board(row)))
+      expect(out('size'), name).toEqual(ids((row) => board(row) && (row.length > L || row.width > W)))
+      expect(leftOut.every((entry) => entry.rows.length > 0 && ['rods', 'other', 'size'].includes(entry.what)), name).toBe(true)
+      expect(sheets.flatMap((sheet) => sheet.boards).length, name).toBe(rows.length - leftOut.flatMap((entry) => entry.rows).length)
+    }
+  })
+
+  it('lays each board at its cut size, not turned, inside a sheet of its thickness', async () => {
+    for (const [name, rows, settings] of await everyRowList()) {
+      const byId = new Map(rows.map((row) => [row.id, row]))
+      for (const sheet of (await sheetPlan(rows, settings)).sheets) {
+        expect([sheet.length, sheet.width], name).toEqual([settings.sheetL * 32, settings.sheetW * 32])
+        for (const board of sheet.boards) {
+          const row = byId.get(board.row)
+          const where = `${name}, ${board.label}`
+          expect([board.length, board.width, board.label], where).toEqual([row.length, row.width, row.label])
+          expect(sheet.thickness, where).toBe(row.thickness)
+          expect(board.x >= 0 && board.y >= 0, where).toBe(true)
+          expect(board.x + board.length <= sheet.length && board.y + board.width <= sheet.width, where).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('keeps a saw cut or more between any two boards on a sheet', async () => {
+    for (const [name, rows, settings] of await everyRowList()) {
+      const { sheets, kerf } = await sheetPlan(rows, settings)
+      expect(kerf, name).toBe(settings.kerf * 32)
+      for (const sheet of sheets) {
+        for (const a of sheet.boards) {
+          for (const b of sheet.boards) {
+            if (a === b) continue
+            const alongClear = a.x + a.length + kerf <= b.x || b.x + b.length + kerf <= a.x
+            const acrossClear = a.y + a.width + kerf <= b.y || b.y + b.width + kerf <= a.y
+            expect(alongClear || acrossClear, `${name}, ${a.label} and ${b.label}`).toBe(true)
+          }
+        }
+      }
+    }
+  })
+
+  it('makes a strip one width, at one place across one sheet, under a name used once', async () => {
+    for (const [name, rows, settings] of await everyRowList()) {
+      const { sheets } = await sheetPlan(rows, settings)
+      const strips = new Map()   // name -> { sheet, y, width }
+      for (const sheet of sheets) {
+        for (const board of sheet.boards) {
+          const strip = { sheet: sheet.n, y: board.y, width: board.width }
+          if (!strips.has(board.strip)) strips.set(board.strip, strip)
+          expect(strip, `${name}, strip ${board.strip}`).toEqual(strips.get(board.strip))
+        }
+        // Two strips on a sheet never start at the same place across it.
+        const starts = [...strips.values()].filter((strip) => strip.sheet === sheet.n).map((strip) => strip.y)
+        expect(new Set(starts).size, name).toBe(starts.length)
+      }
+      for (const stripName of strips.keys()) expect(stripName, name).toMatch(/^[A-Z]+$/)
+    }
+  })
+
+  it('numbers the sheets from 1, leaves none empty, and counts the ones to buy by thickness, thickest first', async () => {
+    for (const [name, rows, settings] of await everyRowList()) {
+      const { sheets, buy } = await sheetPlan(rows, settings)
+      expect(sheets.map((sheet) => sheet.n), name).toEqual(sheets.map((_, i) => i + 1))
+      expect(sheets.every((sheet) => sheet.boards.length > 0), name).toBe(true)
+      const thicknesses = sheets.map((sheet) => sheet.thickness)
+      expect(thicknesses, name).toEqual([...thicknesses].sort((a, b) => b - a))
+      expect(buy.map((line) => line.thickness), name).toEqual([...new Set(thicknesses)])
+      for (const line of buy) {
+        expect(line.count, name).toBe(thicknesses.filter((thickness) => thickness === line.thickness).length)
+        expect([line.length, line.width], name).toEqual([settings.sheetL * 32, settings.sheetW * 32])
+      }
+    }
+  })
+
+  it('names in its note exactly the boards with less than a saw cut to the far end or side', async () => {
+    for (const [name, rows, settings] of await everyRowList()) {
+      const { sheets, notes, kerf } = await sheetPlan(rows, settings)
+      const tight = sheets.flatMap((sheet) => sheet.boards
+        .filter((board) => sheet.length - (board.x + board.length) < kerf || sheet.width - (board.y + board.width) < kerf)
+        .map((board) => board.row))
+      expect(notes.flatMap((note) => note.rows), name).toEqual(tight)
+      expect(notes.map((note) => note.what), name).toEqual(tight.length > 0 ? ['sheet_edge'] : [])
+    }
+  })
+})
+
+describe('sheetPlan', () => {
+  const rows = sheetFixtures.cases.find((c) => c.name.startsWith('Balanced')).rows
+
+  it('returns a Promise', () => {
+    expect(sheetPlan([])).toBeInstanceOf(Promise)
+  })
+
+  it('leaves the rows it was given unchanged, and gives the same plan every time', async () => {
+    // Its own rows, in an order the plan changes, so no earlier test has been through them.
+    const mine = [
+      { id: 'kick-1', label: 'Toe kick 1', type: 'kick', length: 560, width: 112, thickness: T },
+      { id: 'shelf-1', label: 'Shelf 1', type: 'shelf', length: 2664, width: 448, thickness: T },
+    ]
+    const before = JSON.stringify(mine)
+    const plan = await sheetPlan(mine)
+    expect(JSON.stringify(mine)).toBe(before)
+    expect(await sheetPlan(mine)).toEqual(plan)
+  })
+
+  it('plans the rows of a real cut list: the Balanced design of the cut list cases needs two sheets', async () => {
+    const list = await cutList(fixtures.cases[0].design)
+    const plan = await sheetPlan(list.rows)
+    expect(plan.buy).toEqual([{ thickness: T, length: 3072, width: 1536, count: 2 }])
+    expect(plan.leftOut.map((entry) => entry.what)).toEqual(['rods'])
+  })
+
+  it('has no sheets for a cut list that is not ready', async () => {
+    const list = await cutList(fixtures.cases.find((c) => !c.result.ready).design)
+    expect(await sheetPlan(list.rows)).toEqual({ ready: true, blockers: [], sheets: [], buy: [], leftOut: [], notes: [], kerf: 4 })
+  })
+
+  it('places a board at its cut size, not the size the design stores', async () => {
+    const trimmed = { id: 'shelf-1', label: 'Shelf 1', type: 'shelf', parts: ['shelf-1'], length: 3072, width: 448, thickness: T,
+      nominal: { length: 3080, width: 448 }, allowances: [{ name: 'a made-up allowance', on: 'length', amount: 8 }] }
+    const { sheets, leftOut } = await sheetPlan([trimmed])
+    expect(leftOut).toEqual([])
+    expect(sheets[0].boards).toEqual([{ row: 'shelf-1', label: 'Shelf 1', strip: 'A', x: 0, y: 0, length: 3072, width: 448 }])
+  })
+
+  it('names strips past the 26th with two letters, and no two strips alike', async () => {
+    const many = Array.from({ length: 54 }, (_, i) => ({ id: `shelf-${i + 1}`, label: `Shelf ${i + 1}`, type: 'shelf', length: 3000, width: 448, thickness: T }))
+    const names = (await sheetPlan(many)).sheets.flatMap((sheet) => sheet.boards.map((board) => board.strip))
+    expect(names.slice(24, 28)).toEqual(['Y', 'Z', 'AA', 'AB'])
+    expect(names.slice(51)).toEqual(['AZ', 'BA', 'BB'])
+    expect(new Set(names).size).toBe(54)
+  })
+
+  it('refuses a sheet size or a saw cut that is not a whole number of 1/32 in above zero, and never rounds one', async () => {
+    const bad = [
+      [{ kerf: 0.1 }, ['kerf']],          // 3.2 thirty-seconds: rounding it would plan a cut thinner than the blade
+      [{ kerf: 0 }, ['kerf']],
+      [{ kerf: -0.125 }, ['kerf']],
+      [{ kerf: '0.125' }, ['kerf']],
+      [{ kerf: undefined }, ['kerf']],
+      [{ sheetL: 96.02 }, ['sheetL']],
+      [{ sheetL: 0, sheetW: NaN }, ['sheetL', 'sheetW']],
+    ]
+    for (const [settings, names] of bad) {
+      const plan = await sheetPlan(rows, { ...MATERIALS_DEFAULTS, ...settings })
+      expect(plan.ready, JSON.stringify(settings)).toBe(false)
+      expect(plan.blockers.map((blocker) => [blocker.reason, blocker.names]), JSON.stringify(settings)).toEqual([['settings', names]])
+      expect([plan.sheets, plan.buy, plan.leftOut, plan.notes, plan.kerf], JSON.stringify(settings)).toEqual([[], [], [], [], null])
+    }
+    expect((await sheetPlan(rows, { ...MATERIALS_DEFAULTS, kerf: 0.09375 })).kerf).toBe(3)
   })
 })

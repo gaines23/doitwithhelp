@@ -107,8 +107,9 @@ function experienceOf(profile) {
 /**
  * What the tool answers allow: { cuts, joinery, drawers, needs }.
  *
- * - cuts: 'store' = stock boards cut to length only, no rips. 'guided' = full sheets,
- *   with straight through-cuts made on the saw guide.
+ * - cuts: who makes the saw cuts of the sheet plan. 'store' = the store makes every cut
+ *   and the user uses no saw. 'guided' = the user makes the same cuts, straight
+ *   through-cuts with a circular saw on a saw guide.
  * - joinery: 'screws', 'pocket' or 'dado'. It is the highest method available, not a
  *   set: 'dado' does not mean pocket holes are available too. A dado is routed against a
  *   clamped straightedge.

@@ -1,0 +1,788 @@
+{
+  "about": "The sheet plan. Each case is the rows of a cut list in, with the settings when they differ from the starting ones (in inches), and what sheetPlan must resolve to. Lengths are integers in 1/32 inch. The rows hold only what the plan reads: id, label, type, and the cut size (length, width, thickness). The sheet is 96 x 48 in (3072 x 1536) and one saw cut takes 1/8 in (4); both are starting values and are TODO(verify). A board's x runs along the sheet's length and y across its width, from the same corner; strips are lettered through the whole plan.",
+  "cases": [
+    {
+      "name": "a design with no rows has no sheets",
+      "rows": [],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [],
+        "buy": [],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "one board: one sheet, one strip, in the corner the tape starts from",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 560, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 560, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "Balanced at 72 x 96 x 24 in with drawers: two sheets, because the 14 in boards need four strips and a sheet holds three",
+      "rows": [
+        {"id": "panel-1", "label": "Panel 1", "type": "panel", "length": 2664, "width": 448, "thickness": 24},
+        {"id": "panel-2", "label": "Panel 2", "type": "panel", "length": 2664, "width": 448, "thickness": 24},
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 560, "width": 448, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 560, "width": 448, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 560, "width": 448, "thickness": 24},
+        {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "length": 560, "width": 448, "thickness": 24},
+        {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "length": 2304, "width": 448, "thickness": 24},
+        {"id": "kick-1", "label": "Toe kick 1", "type": "kick", "length": 560, "width": 112, "thickness": 24},
+        {"id": "rod-1", "label": "Rod 1", "type": "rod", "length": 960, "width": null, "thickness": null},
+        {"id": "rod-2", "label": "Rod 2", "type": "rod", "length": 960, "width": null, "thickness": null},
+        {"id": "rod-3", "label": "Rod 3", "type": "rod", "length": 736, "width": null, "thickness": null}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "panel-1", "label": "Panel 1", "strip": "A", "x": 0, "y": 0, "length": 2664, "width": 448},
+              {"row": "panel-2", "label": "Panel 2", "strip": "B", "x": 0, "y": 452, "length": 2664, "width": 448},
+              {"row": "shelf-5", "label": "Shelf 5", "strip": "C", "x": 0, "y": 904, "length": 2304, "width": 448},
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "C", "x": 2308, "y": 904, "length": 560, "width": 448},
+              {"row": "kick-1", "label": "Toe kick 1", "strip": "D", "x": 0, "y": 1356, "length": 560, "width": 112}
+            ]
+          },
+          {
+            "n": 2, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "E", "x": 0, "y": 0, "length": 560, "width": 448},
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "E", "x": 564, "y": 0, "length": 560, "width": 448},
+              {"row": "shelf-4", "label": "Shelf 4", "strip": "E", "x": 1128, "y": 0, "length": 560, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 2}
+        ],
+        "leftOut": [
+          {"what": "rods", "rows": ["rod-1", "rod-2", "rod-3"], "message": "3 rods are not cut from a sheet."}
+        ],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "rods only: nothing to cut from a sheet",
+      "rows": [
+        {"id": "rod-1", "label": "Rod 1", "type": "rod", "length": 960, "width": null, "thickness": null},
+        {"id": "rod-2", "label": "Rod 2", "type": "rod", "length": 736, "width": null, "thickness": null}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [],
+        "buy": [],
+        "leftOut": [
+          {"what": "rods", "rows": ["rod-1", "rod-2"], "message": "2 rods are not cut from a sheet."}
+        ],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a top shelf as long as the sheet takes a whole strip and is named in a note",
+      "rows": [
+        {"id": "panel-1", "label": "Panel 1", "type": "panel", "length": 2664, "width": 448, "thickness": 24},
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 3072, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3072, "width": 448},
+              {"row": "panel-1", "label": "Panel 1", "strip": "B", "x": 0, "y": 452, "length": 2664, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [
+          {"what": "sheet_edge", "rows": ["shelf-1"], "message": "1 board reaches the far end or side of its sheet, or stops less than a saw cut short of it. Check the size of the sheet before you cut."}
+        ],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a board 1/32 in shorter than the sheet is placed, not called too long, and is named in the note",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 3071, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3071, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [
+          {"what": "sheet_edge", "rows": ["shelf-1"], "message": "1 board reaches the far end or side of its sheet, or stops less than a saw cut short of it. Check the size of the sheet before you cut."}
+        ],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a board one saw cut shorter than the sheet has room for its cut, so there is no note",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 3068, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3068, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a board longer than the sheet is left out by name and the rest is planned",
+      "rows": [
+        {"id": "panel-1", "label": "Panel 1", "type": "panel", "length": 2664, "width": 448, "thickness": 24},
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 3840, "width": 448, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 656, "width": 448, "thickness": 24},
+        {"id": "rod-1", "label": "Rod 1", "type": "rod", "length": 1760, "width": null, "thickness": null}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "panel-1", "label": "Panel 1", "strip": "A", "x": 0, "y": 0, "length": 2664, "width": 448},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 452, "length": 656, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [
+          {"what": "size", "rows": ["shelf-1"], "message": "1 board is bigger than a sheet, so it is not in this plan."},
+          {"what": "rods", "rows": ["rod-1"], "message": "1 rod is not cut from a sheet."}
+        ],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a board wider than the sheet is left out the same way",
+      "rows": [
+        {"id": "panel-1", "label": "Panel 1", "type": "panel", "length": 2664, "width": 1600, "thickness": 24},
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 560, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 560, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [
+          {"what": "size", "rows": ["panel-1"], "message": "1 board is bigger than a sheet, so it is not in this plan."}
+        ],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a board of an odd depth takes a strip of its own, and here a second sheet",
+      "rows": [
+        {"id": "panel-1", "label": "Panel 1", "type": "panel", "length": 2664, "width": 448, "thickness": 24},
+        {"id": "panel-2", "label": "Panel 2", "type": "panel", "length": 2664, "width": 448, "thickness": 24},
+        {"id": "panel-3", "label": "Panel 3", "type": "panel", "length": 2664, "width": 448, "thickness": 24},
+        {"id": "divider-1", "label": "Divider 1", "type": "divider", "length": 320, "width": 432, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "panel-1", "label": "Panel 1", "strip": "A", "x": 0, "y": 0, "length": 2664, "width": 448},
+              {"row": "panel-2", "label": "Panel 2", "strip": "B", "x": 0, "y": 452, "length": 2664, "width": 448},
+              {"row": "panel-3", "label": "Panel 3", "strip": "C", "x": 0, "y": 904, "length": 2664, "width": 448}
+            ]
+          },
+          {
+            "n": 2, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "divider-1", "label": "Divider 1", "strip": "D", "x": 0, "y": 0, "length": 320, "width": 432}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 2}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "boards 12 in deep: three strips to a sheet, not four, because each cut takes its saw cut",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 3000, "width": 384, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 3000, "width": 384, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 3000, "width": 384, "thickness": 24},
+        {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "length": 3000, "width": 384, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3000, "width": 384},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 388, "length": 3000, "width": 384},
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "C", "x": 0, "y": 776, "length": 3000, "width": 384}
+            ]
+          },
+          {
+            "n": 2, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-4", "label": "Shelf 4", "strip": "D", "x": 0, "y": 0, "length": 3000, "width": 384}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 2}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "boards 15 7/8 in deep: three strips and the two saw cuts between them leave one saw cut to spare, so there is no note",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 3000, "width": 508, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 3000, "width": 508, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 3000, "width": 508, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3000, "width": 508},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 512, "length": 3000, "width": 508},
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "C", "x": 0, "y": 1024, "length": 3000, "width": 508}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "boards 15 29/32 in deep: the last strip stops less than a saw cut short of the far side, so its board is named in the note",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 3000, "width": 509, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 3000, "width": 509, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 3000, "width": 509, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3000, "width": 509},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 513, "length": 3000, "width": 509},
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "C", "x": 0, "y": 1026, "length": 3000, "width": 509}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [
+          {"what": "sheet_edge", "rows": ["shelf-3"], "message": "1 board reaches the far end or side of its sheet, or stops less than a saw cut short of it. Check the size of the sheet before you cut."}
+        ],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "two thicknesses never share a sheet, and the thicker boards come first",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 560, "width": 448, "thickness": 16},
+        {"id": "panel-1", "label": "Panel 1", "type": "panel", "length": 2664, "width": 448, "thickness": 24},
+        {"id": "kick-1", "label": "Toe kick 1", "type": "kick", "length": 560, "width": 112, "thickness": 16},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 560, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "panel-1", "label": "Panel 1", "strip": "A", "x": 0, "y": 0, "length": 2664, "width": 448},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 452, "length": 560, "width": 448}
+            ]
+          },
+          {
+            "n": 2, "thickness": 16, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "C", "x": 0, "y": 0, "length": 560, "width": 448},
+              {"row": "kick-1", "label": "Toe kick 1", "strip": "D", "x": 0, "y": 452, "length": 560, "width": 112}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1},
+          {"thickness": 16, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "equal boards fill a strip in the order of the rows, not of their ids, then start the next strip",
+      "rows": [
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 600, "width": 448, "thickness": 24},
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 600, "width": 448, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 600, "width": 448, "thickness": 24},
+        {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "length": 600, "width": 448, "thickness": 24},
+        {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "length": 600, "width": 448, "thickness": 24},
+        {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "length": 600, "width": 448, "thickness": 24},
+        {"id": "shelf-7", "label": "Shelf 7", "type": "shelf", "length": 600, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "A", "x": 0, "y": 0, "length": 600, "width": 448},
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 604, "y": 0, "length": 600, "width": 448},
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "A", "x": 1208, "y": 0, "length": 600, "width": 448},
+              {"row": "shelf-4", "label": "Shelf 4", "strip": "A", "x": 1812, "y": 0, "length": 600, "width": 448},
+              {"row": "shelf-5", "label": "Shelf 5", "strip": "A", "x": 2416, "y": 0, "length": 600, "width": 448},
+              {"row": "shelf-6", "label": "Shelf 6", "strip": "B", "x": 0, "y": 452, "length": 600, "width": 448},
+              {"row": "shelf-7", "label": "Shelf 7", "strip": "B", "x": 604, "y": 452, "length": 600, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a narrower board goes after a wider one, even when it is longer and comes first in the rows",
+      "rows": [
+        {"id": "kick-1", "label": "Toe kick 1", "type": "kick", "length": 700, "width": 112, "thickness": 24},
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 600, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 600, "width": 448},
+              {"row": "kick-1", "label": "Toe kick 1", "strip": "B", "x": 0, "y": 452, "length": 700, "width": 112}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a shorter board goes back into the first strip with room, not the newest one",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 2000, "width": 448, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 1500, "width": 448, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 1000, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 2000, "width": 448},
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "A", "x": 2004, "y": 0, "length": 1000, "width": 448},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 452, "length": 1500, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a board as wide and as long as the sheet is the whole sheet, and is named in the note",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 3072, "width": 1536, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3072, "width": 1536}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [
+          {"what": "sheet_edge", "rows": ["shelf-1"], "message": "1 board reaches the far end or side of its sheet, or stops less than a saw cut short of it. Check the size of the sheet before you cut."}
+        ],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "four strips of 11 29/32 in and their three saw cuts come to the sheet width exactly, and the last is named in the note",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 3000, "width": 381, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 3000, "width": 381, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 3000, "width": 381, "thickness": 24},
+        {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "length": 3000, "width": 381, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3000, "width": 381},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 385, "length": 3000, "width": 381},
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "C", "x": 0, "y": 770, "length": 3000, "width": 381},
+              {"row": "shelf-4", "label": "Shelf 4", "strip": "D", "x": 0, "y": 1155, "length": 3000, "width": 381}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [
+          {"what": "sheet_edge", "rows": ["shelf-4"], "message": "1 board reaches the far end or side of its sheet, or stops less than a saw cut short of it. Check the size of the sheet before you cut."}
+        ],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "two boards in the last strip, both less than a saw cut from the far side: the note names both",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 1500, "width": 509, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 1500, "width": 509, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 1500, "width": 509, "thickness": 24},
+        {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "length": 1500, "width": 509, "thickness": 24},
+        {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "length": 1500, "width": 509, "thickness": 24},
+        {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "length": 1500, "width": 509, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 1500, "width": 509},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "A", "x": 1504, "y": 0, "length": 1500, "width": 509},
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "B", "x": 0, "y": 513, "length": 1500, "width": 509},
+              {"row": "shelf-4", "label": "Shelf 4", "strip": "B", "x": 1504, "y": 513, "length": 1500, "width": 509},
+              {"row": "shelf-5", "label": "Shelf 5", "strip": "C", "x": 0, "y": 1026, "length": 1500, "width": 509},
+              {"row": "shelf-6", "label": "Shelf 6", "strip": "C", "x": 1504, "y": 1026, "length": 1500, "width": 509}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [
+          {"what": "sheet_edge", "rows": ["shelf-5", "shelf-6"], "message": "2 boards reach the far end or side of their sheet, or stop less than a saw cut short of it. Check the size of the sheet before you cut."}
+        ],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "two boards bigger than the sheet and two rows of unknown types: each entry names both",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 4000, "width": 448, "thickness": 24},
+        {"id": "cleat-1", "label": "Cleat 1", "type": "cleat", "length": 2304, "width": 80, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 448, "width": 2000, "thickness": 24},
+        {"id": "cleat-2", "label": "Cleat 2", "type": "cleat", "length": 900, "width": 80, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 448, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "A", "x": 0, "y": 0, "length": 448, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [
+          {"what": "size", "rows": ["shelf-1", "shelf-2"], "message": "2 boards are bigger than a sheet, so they are not in this plan."},
+          {"what": "other", "rows": ["cleat-1", "cleat-2"], "message": "2 parts are not cut from a sheet."}
+        ],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a strip filled to the end: four boards of 23 29/32 in and their three saw cuts come to the sheet length exactly, and the last is named in the note",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 765, "width": 448, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 765, "width": 448, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 765, "width": 448, "thickness": 24},
+        {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "length": 765, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 765, "width": 448},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "A", "x": 769, "y": 0, "length": 765, "width": 448},
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "A", "x": 1538, "y": 0, "length": 765, "width": 448},
+              {"row": "shelf-4", "label": "Shelf 4", "strip": "A", "x": 2307, "y": 0, "length": 765, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [
+          {"what": "sheet_edge", "rows": ["shelf-4"], "message": "1 board reaches the far end or side of its sheet, or stops less than a saw cut short of it. Check the size of the sheet before you cut."}
+        ],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "one more 1/32 in on each and the fourth board starts a new strip",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 766, "width": 448, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 766, "width": 448, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 766, "width": 448, "thickness": 24},
+        {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "length": 766, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 766, "width": 448},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "A", "x": 770, "y": 0, "length": 766, "width": 448},
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "A", "x": 1540, "y": 0, "length": 766, "width": 448},
+              {"row": "shelf-4", "label": "Shelf 4", "strip": "B", "x": 0, "y": 452, "length": 766, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a row of a type the plan does not know is never put on a sheet, whatever sizes it carries",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 560, "width": 448, "thickness": 24},
+        {"id": "cleat-1", "label": "Cleat 1", "type": "cleat", "length": 2304, "width": 80, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 560, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [
+          {"what": "other", "rows": ["cleat-1"], "message": "1 part is not cut from a sheet."}
+        ],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a wider saw cut moves every board after the first",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 600, "width": 448, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 600, "width": 448, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 600, "width": 448, "thickness": 24}
+      ],
+      "settings": {"kerf": 0.25},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 600, "width": 448},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "A", "x": 608, "y": 0, "length": 600, "width": 448},
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "A", "x": 1216, "y": 0, "length": 600, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 8
+      }
+    },
+    {
+      "name": "a smaller sheet, 48 x 48 in: two boards to a strip",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 700, "width": 448, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 700, "width": 448, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 700, "width": 448, "thickness": 24}
+      ],
+      "settings": {"sheetL": 48, "sheetW": 48},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 1536, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 700, "width": 448},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "A", "x": 704, "y": 0, "length": 700, "width": 448},
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "B", "x": 0, "y": 452, "length": 700, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 1536, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a saw cut that is not a whole number of 1/32 in is refused, not rounded",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 560, "width": 448, "thickness": 24}
+      ],
+      "settings": {"kerf": 0.1},
+      "result": {
+        "ready": false,
+        "blockers": [
+          {"reason": "settings", "message": "The sheet size and the saw cut must each be a whole number of 1/32 in, above zero.", "names": ["kerf"]}
+        ],
+        "sheets": [],
+        "buy": [],
+        "leftOut": [],
+        "notes": [],
+        "kerf": null
+      }
+    }
+  ]
+}

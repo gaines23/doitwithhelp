@@ -1,15 +1,24 @@
-import { ZONE_DIMENSIONS, toUnits, validateParts } from '../schema.js'
+import { UNITS_PER_INCH, ZONE_DIMENSIONS, toUnits, validateParts } from '../schema.js'
 import { unmeasured } from '../measure/index.js'
 import { capabilities } from '../tools/index.js'
 import { CHECK_DEFAULTS, buildProblems } from '../validate/index.js'
 import { drawerMessage, toolsAnswered } from '../validate/tools.js'
 import { boardRows, wallEnds } from './boards.js'
+import { stripPlan } from './sheets.js'
 
 export { partLabel } from './boards.js'
 
 // Starting values, in inches. The buildability check's, so the list and the check agree
-// on how thick a board is.
-export const MATERIALS_DEFAULTS = { ...CHECK_DEFAULTS }
+// on how thick a board is, and three more for the sheet plan.
+export const MATERIALS_DEFAULTS = {
+  ...CHECK_DEFAULTS,
+  sheetL: 96,    // sheet length. TODO(verify): the build guide's 4 x 8 ft sheet; a sheet as sold may differ
+  sheetW: 48,    // sheet width. TODO(verify): as sheetL
+  kerf: 0.125,   // what one saw cut removes. TODO(verify): no source yet. Too wide wastes a little wood; too narrow leaves a board short
+}
+
+// The settings the sheet plan reads. Each must be a whole number of 1/32 in above zero.
+const SHEET_SETTINGS = ['sheetL', 'sheetW', 'kerf']
 
 /**
  * The cut list: every board and rod the design needs, at the size to cut it.
@@ -42,6 +51,32 @@ export async function cutList(design, options = {}, settings = MATERIALS_DEFAULT
   const s = { boardT: toUnits(settings.boardT), rodR: toUnits(settings.rodR) }
   const rows = boardRows(design.parts, s)
   return { ready: true, blockers: [], rows, leftOut: leftOutOf(design, rows, s) }
+}
+
+/**
+ * The sheet plan: how many sheets to buy and where each board of a cut list is cut from.
+ * Resolves to { ready, blockers, sheets, buy, leftOut, notes, kerf }.
+ *
+ * - ready: false only when a setting can't be used. The sheet size and the saw cut are
+ *   taken in whole 1/32 in steps and are never rounded: a saw cut rounded down would plan
+ *   boards the blade then leaves short. `blockers` is then [{ reason: 'settings', message,
+ *   names }], where `names` holds the settings at fault, the rest is empty and kerf is null.
+ * - sheets, buy, leftOut, notes, kerf: see stripPlan in sheets.js.
+ *
+ * `rows` are the rows of a cut list that is ready. A list that is not ready has no rows,
+ * and gives a plan with no sheets. The plan is the same whoever makes the cuts, so it
+ * takes no tool answers. Async because materials/ is on the engine's cold path.
+ */
+export async function sheetPlan(rows, settings = MATERIALS_DEFAULTS) {
+  const usable = (inches) => typeof inches === 'number' && inches > 0 && Number.isSafeInteger(inches * UNITS_PER_INCH)
+  const names = SHEET_SETTINGS.filter((name) => !usable(settings[name]))
+  if (names.length > 0) {
+    const message = 'The sheet size and the saw cut must each be a whole number of 1/32 in, above zero.'
+    return { ready: false, blockers: [{ reason: 'settings', message, names }], sheets: [], buy: [], leftOut: [], notes: [], kerf: null }
+  }
+
+  const s = { sheetL: toUnits(settings.sheetL), sheetW: toUnits(settings.sheetW), kerf: toUnits(settings.kerf) }
+  return { ready: true, blockers: [], ...stripPlan(rows, s) }
 }
 
 function blockersOf(design, required, settings) {

@@ -3,6 +3,7 @@ import { Stack, Text, TextLink } from '../../ui/ui';
 import { cutList } from '../../engine';
 import { requiredToMeasure } from './tapeGroups';
 import { tapeText } from './tapeText';
+import SheetPlan from './SheetPlan';
 
 // The cut list for the design, or what stands in its way.
 export default function CutList({ design, onSelect }) {
@@ -62,6 +63,7 @@ export default function CutList({ design, onSelect }) {
                         </ul>
                     </div>
                 )}
+                {list.ready && <SheetPlan rows={list.rows} onSelect={onSelect} />}
             </Stack>
         </section>
     );
