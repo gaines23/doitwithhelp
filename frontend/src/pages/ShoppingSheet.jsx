@@ -1,4 +1,4 @@
-import { H1, H2, Text } from '../ui/ui';
+import { H1, H2, Text, TextLink } from '../ui/ui';
 import { lengthText } from '../engine';
 
 // The shopping list as a sheet of paper. Everything on it comes from `sheet`, a plain
@@ -73,6 +73,21 @@ export default function ShoppingSheet({ sheet }) {
                                         </ul>
                                         <Text small className="text-muted">{lengthText(row.total_length)} in all</Text>
                                     </>
+                                )}
+
+                                {/* Not for paper: hidden when the page is printed. */}
+                                {row.links?.length > 0 && (
+                                    <Text small className="text-muted print:hidden">
+                                        Search:{" "}
+                                        {row.links.map((link, index) => (
+                                            <span key={link.store}>
+                                                {index > 0 && " · "}
+                                                <TextLink href={link.url} target="_blank" rel="noopener noreferrer" aria-label={`Search ${link.store} for ${row.name}`}>
+                                                    {link.store}
+                                                </TextLink>
+                                            </span>
+                                        ))}
+                                    </Text>
                                 )}
                             </div>
                         </li>

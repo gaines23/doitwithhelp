@@ -3,6 +3,21 @@ import { lengthText } from '../engine';
 // "48 in" without its unit, for a size written as "48 x 96 in".
 const bare = (units) => lengthText(units).replace(" in", "");
 
+// The stores a row's search links open. A link carries the item's words and nothing else:
+// nothing about the design or the person.
+const STORES = [
+    { store: "Home Depot", url: (words) => `https://www.homedepot.com/s/${encodeURIComponent(words)}` },
+    { store: "Lowe's", url: (words) => `https://www.lowes.com/search?searchTerm=${encodeURIComponent(words)}` },
+];
+
+// The words to search a store for, for one shopping line.
+function searchWords(line) {
+    if (line.what === "sheets") return `${lengthText(line.thickness)} ${line.color} board ${bare(line.width)} x ${lengthText(line.length)}`;
+    if (line.what === "edge_banding") return `${line.color} edge banding ${lengthText(line.thickness)}`;
+    if (line.what === "rods") return `closet rod ${line.material} ${lengthText(line.diameter)}`;
+    return `closet rod socket ${lengthText(line.diameter)}`;
+}
+
 // The engine's shopping lines as the rows the sheet shows:
 //   { id, qty, unit, name, spec, lengths, total_length, unverified }
 // `qty` and `unit` are the big figure and the small word under it. `spec` is a second line
@@ -11,7 +26,8 @@ const bare = (units) => lengthText(units).replace(" in", "");
 // No engine line is one today.
 export function materialRows(lines) {
     return lines.map((line) => {
-        const row = { id: line.id, spec: null, lengths: null, total_length: null, unverified: false };
+        const links = STORES.map(({ store, url }) => ({ store, url: url(searchWords(line)) }));
+        const row = { id: line.id, spec: null, lengths: null, total_length: null, unverified: false, links };
         if (line.what === "sheets") {
             return {
                 ...row,
