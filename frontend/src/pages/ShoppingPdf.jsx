@@ -1,5 +1,6 @@
 import { Document, Page, Path, StyleSheet, Svg, Text, View, pdf } from '@react-pdf/renderer';
 import { lengthText } from '../engine';
+import { STATUS_WORDS } from './shoppingRows';
 
 // The design is drawn 816 px wide for a Letter page, which is 612 points: each size here is
 // the design's in px times 0.75.
@@ -39,6 +40,15 @@ function sheetStyles(colors) {
         tags: { flexDirection: "row", flexWrap: "wrap", marginTop: 6 },
         tag: { marginRight: 6, marginBottom: 4.5, paddingVertical: 3, paddingHorizontal: 7.5, borderWidth: 1.1, borderColor: colors.ink, borderRadius: 3, fontFamily: "Helvetica-Bold", fontSize: 11.25, lineHeight: 1.2 },
         unverified: { marginLeft: 6, paddingHorizontal: 4, borderWidth: 1.1, borderColor: colors.ink, borderRadius: 3, fontSize: 9, lineHeight: 1.3 },
+
+        // Two columns: each tool's row is a little under half the width.
+        toolGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
+        toolRow: { width: "48%", flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 6.75, borderBottomWidth: 0.75, borderBottomColor: colors.rule },
+        toolName: { fontSize: 12 },
+        toolNameBold: { fontFamily: "Helvetica-Bold", fontSize: 12 },
+        have: { fontSize: 9.75, color: colors.muted },
+        get: { paddingVertical: 2.25, paddingHorizontal: 6, borderWidth: 1.1, borderColor: colors.ink, borderRadius: 3, fontFamily: "Helvetica-Bold", fontSize: 9.75 },
+        unknown: { paddingVertical: 2.25, paddingHorizontal: 6, borderWidth: 1.1, borderStyle: "dashed", borderColor: colors.ink, borderRadius: 3, fontFamily: "Helvetica-Bold", fontSize: 9.75 },
 
         // On every page, at the bottom: the note at the left, the page number at the right.
         footer: { position: "absolute", left: SIDE, right: SIDE, bottom: BOTTOM, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingTop: 10.5, borderTopWidth: 0.75, borderTopColor: colors.ink },
@@ -108,6 +118,24 @@ function shoppingDocument(sheet, colors) {
                         </View>
                     </View>
                 ))}
+
+                {sheet.tools?.length > 0 && (
+                    // wrap={false}: the heading and its tools stay on one page.
+                    <View wrap={false}>
+                        <View style={styles.sectionHead}>
+                            <Text style={styles.h2}>Tools for this build</Text>
+                            <Text style={styles.small}>From your tool answers</Text>
+                        </View>
+                        <View style={styles.toolGrid}>
+                            {sheet.tools.map((tool) => (
+                                <View key={tool.id} style={styles.toolRow}>
+                                    <Text style={tool.status === "have" ? styles.toolName : styles.toolNameBold}>{tool.name}</Text>
+                                    <Text style={styles[tool.status]}>{STATUS_WORDS[tool.status]}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    </View>
+                )}
 
                 {/* fixed: on every page. */}
                 <View style={styles.footer} fixed>

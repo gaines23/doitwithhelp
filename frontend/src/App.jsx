@@ -40,6 +40,7 @@ const Health = lazy(() => import('./pages/Health.jsx'));
 const Editor = lazy(() => import('./pages/Editor/EditorLayout.jsx'));
 const NewDesign = lazy(() => import('./pages/NewDesign.jsx'));
 const ShoppingList = lazy(() => import('./pages/ShoppingList.jsx'));
+const CutPlan = lazy(() => import('./pages/CutPlan.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
 // Opening another design from the side menu changes only :id, so the same Editor would stay
@@ -67,6 +68,7 @@ export default function App() {
             <Route path="/designs/new" element={<NewDesign />} />
             <Route path="/designs/:id" element={<KeyedEditor />}/>
             <Route path="/designs/:id/shopping-list" element={<ShoppingList />} />
+            <Route path="/designs/:id/cut-list" element={<CutPlan />} />
           </Route>
         </Route>
         <Route path="/health" element={<Health />} />

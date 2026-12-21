@@ -1,5 +1,16 @@
 import { H1, H2, Text, TextLink } from '../ui/ui';
 import { lengthText } from '../engine';
+import { STATUS_WORDS } from './shoppingRows';
+import SheetHeader from './SheetHeader';
+
+// How a tool's row looks for each status. No status is told by colour alone: each has its
+// own words, and the two that need doing have a border, solid or dashed. `order` puts what
+// is still to get first on a phone; from 640 px wide the rows keep the order they come in.
+const TOOL_LOOK = {
+    get: { order: "order-1 sm:order-none", name: "font-semibold", words: "rounded-sm border-[1.5px] border-ink px-2 py-0.5 font-semibold" },
+    unknown: { order: "order-2 sm:order-none", name: "font-semibold", words: "rounded-sm border-[1.5px] border-dashed border-ink px-2 py-0.5 font-semibold" },
+    have: { order: "order-3 sm:order-none", name: "font-medium", words: "text-muted" },
+};
 
 // The shopping list as a sheet of paper. Everything on it comes from `sheet`, a plain
 // object the page builds. The sheet works nothing out, so a PDF can show the same object.
@@ -21,25 +32,7 @@ export default function ShoppingSheet({ sheet }) {
 
     return (
         <article className="flex flex-col gap-6 bg-surface px-5 pt-7 pb-6 sm:px-14 sm:pt-13 sm:pb-11">
-            {/* On a wide sheet the mark and the revision sit at the right of the header. */}
-            <header className="flex flex-col gap-1.5 border-b-2 border-ink pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-                <div className="flex flex-col gap-1.5">
-                    <Text className="text-xs font-semibold tracking-[0.12em] text-accent uppercase">Do It With Help</Text>
-                    <H1 className="text-[32px] leading-[1.1] font-bold tracking-[-0.02em] sm:text-[40px]">Shopping list</H1>
-                    <Text className="text-muted">{sheet.design_name} · {sheet.design_kind}</Text>
-                </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2 sm:mt-0 sm:flex-col sm:items-end sm:gap-1.5">
-                    {sheet.all_measured && (
-                        <Text small as="div" className="flex items-center gap-1.5 rounded-sm border-[1.5px] border-accent px-2.5 py-1 font-semibold text-accent">
-                            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M2.5 7.5l3 3 6-7" />
-                            </svg>
-                            All dimensions measured
-                        </Text>
-                    )}
-                    <Text small className="text-muted">Revision {sheet.revision} · {sheet.generated_on}</Text>
-                </div>
-            </header>
+            <SheetHeader title="Shopping list" sheet={sheet} />
 
             <section aria-label="Materials">
                 <div className="flex items-baseline justify-between pb-1">
@@ -94,6 +87,23 @@ export default function ShoppingSheet({ sheet }) {
                     ))}
                 </ul>
             </section>
+
+            {sheet.tools?.length > 0 && (
+                <section aria-label="Tools for this build">
+                    <div className="flex items-baseline justify-between pb-1">
+                        <H2 className="text-xl font-bold">Tools for this build</H2>
+                        <Text small className="text-muted">From your <span className="hidden sm:inline">tool </span>answers</Text>
+                    </div>
+                    <ul className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-7">
+                        {sheet.tools.map((tool) => (
+                            <li key={tool.id} className={`flex items-center justify-between gap-3 border-b border-line-strong py-2.5 ${TOOL_LOOK[tool.status].order}`}>
+                                <Text className={`text-base ${TOOL_LOOK[tool.status].name}`}>{tool.name}</Text>
+                                <Text small as="span" className={TOOL_LOOK[tool.status].words}>{STATUS_WORDS[tool.status]}</Text>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
             <footer className="border-t border-ink pt-3">
                 <Text className="max-w-118 text-xs leading-[1.45] text-muted">

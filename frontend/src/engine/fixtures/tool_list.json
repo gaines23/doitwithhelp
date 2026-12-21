@@ -1,0 +1,93 @@
+{
+  "about": "The tools a build needs. Each case is a stored tool profile and what toolList(profile) must give: the tools in the order they are listed, each with a status. 'have' = in the answers, 'get' = not in them, 'unknown' = the tools question has no answer yet. A tape measure is always 'have'. A circular saw and a saw guide are listed only when the user cuts the wood.",
+  "cases": [
+    {
+      "name": "nothing answered yet: the basics, all unknown, and no saw",
+      "profile": {},
+      "tools": [
+        { "tool": "tape_measure", "status": "have" },
+        { "tool": "drill", "status": "unknown" },
+        { "tool": "level", "status": "unknown" },
+        { "tool": "stud_finder", "status": "unknown" }
+      ]
+    },
+    {
+      "name": "\"I don't know yet\" for the tools, and the user cuts: the saws are listed, unknown too",
+      "profile": {"tools": "unknown", "cutting": "self"},
+      "tools": [
+        { "tool": "tape_measure", "status": "have" },
+        { "tool": "drill", "status": "unknown" },
+        { "tool": "level", "status": "unknown" },
+        { "tool": "stud_finder", "status": "unknown" },
+        { "tool": "circular_saw", "status": "unknown" },
+        { "tool": "saw_guide", "status": "unknown" }
+      ]
+    },
+    {
+      "name": "none of the tools, store cuts: every basic is to get, and no saw is needed",
+      "profile": {"tools": [], "cutting": "store", "experience": "none"},
+      "tools": [
+        { "tool": "tape_measure", "status": "have" },
+        { "tool": "drill", "status": "get" },
+        { "tool": "level", "status": "get" },
+        { "tool": "stud_finder", "status": "get" }
+      ]
+    },
+    {
+      "name": "a drill and a level, and the user cuts: the stud finder and both saw tools are to get",
+      "profile": {"tools": ["drill", "level"], "cutting": "self", "experience": "none"},
+      "tools": [
+        { "tool": "tape_measure", "status": "have" },
+        { "tool": "drill", "status": "have" },
+        { "tool": "level", "status": "have" },
+        { "tool": "stud_finder", "status": "get" },
+        { "tool": "circular_saw", "status": "get" },
+        { "tool": "saw_guide", "status": "get" }
+      ]
+    },
+    {
+      "name": "everything a build needs, and the user cuts: nothing to get",
+      "profile": {"tools": ["drill", "level", "stud_finder", "circular_saw", "saw_guide"], "cutting": "self", "experience": "kits"},
+      "tools": [
+        { "tool": "tape_measure", "status": "have" },
+        { "tool": "drill", "status": "have" },
+        { "tool": "level", "status": "have" },
+        { "tool": "stud_finder", "status": "have" },
+        { "tool": "circular_saw", "status": "have" },
+        { "tool": "saw_guide", "status": "have" }
+      ]
+    },
+    {
+      "name": "a table saw is not a circular saw: both saw tools are still to get",
+      "profile": {"tools": ["drill", "level", "stud_finder", "table_saw"], "cutting": "self", "experience": "none"},
+      "tools": [
+        { "tool": "tape_measure", "status": "have" },
+        { "tool": "drill", "status": "have" },
+        { "tool": "level", "status": "have" },
+        { "tool": "stud_finder", "status": "have" },
+        { "tool": "circular_saw", "status": "get" },
+        { "tool": "saw_guide", "status": "get" }
+      ]
+    },
+    {
+      "name": "store cuts with a saw, a jig and a router owned: no saw is listed, and the jig and the router never are",
+      "profile": {"tools": ["circular_saw", "saw_guide", "pocket_hole_jig", "router"], "cutting": "store", "experience": "built"},
+      "tools": [
+        { "tool": "tape_measure", "status": "have" },
+        { "tool": "drill", "status": "get" },
+        { "tool": "level", "status": "get" },
+        { "tool": "stud_finder", "status": "get" }
+      ]
+    },
+    {
+      "name": "who cuts is not known yet: counted as store cuts, so no saw",
+      "profile": {"tools": ["drill"], "cutting": "unknown"},
+      "tools": [
+        { "tool": "tape_measure", "status": "have" },
+        { "tool": "drill", "status": "have" },
+        { "tool": "level", "status": "get" },
+        { "tool": "stud_finder", "status": "get" }
+      ]
+    }
+  ]
+}

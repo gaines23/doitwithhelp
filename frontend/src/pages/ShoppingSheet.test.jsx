@@ -105,7 +105,52 @@ describe('a sheet that is ready', () => {
   })
 })
 
+describe('the tools of a build', () => {
+  const TOOLS = [
+    { id: 'tape_measure', name: 'Tape measure', status: 'have' },
+    { id: 'stud_finder', name: 'Stud finder', status: 'get' },
+    { id: 'saw_guide', name: 'Saw guide', status: 'unknown' },
+  ]
+  const toolItems = () => within(screen.getByRole('region', { name: 'Tools for this build' })).getAllByRole('listitem')
+
+  it('lists each tool with the words for its status, in the order given', () => {
+    renderSheet({ ...SHEET, tools: TOOLS })
+    expect(screen.getByRole('heading', { level: 2, name: 'Tools for this build' })).toBeInTheDocument()
+    expect(toolItems().map((item) => [...item.children].map((part) => part.textContent))).toEqual([
+      ['Tape measure', 'You have it'],
+      ['Stud finder', 'Buy or borrow'],
+      ['Saw guide', 'Not sure yet, check'],
+    ])
+  })
+
+  it('tells the statuses apart without colour: a solid border to get, a dashed one when not sure, none when had', () => {
+    renderSheet({ ...SHEET, tools: TOOLS })
+    const [have, get, unknown] = toolItems().map((item) => item.lastElementChild.className)
+    expect(get).toMatch(/\bborder-ink\b/)
+    expect(get).not.toMatch(/border-dashed/)
+    expect(unknown).toMatch(/border-dashed/)
+    expect(have).not.toMatch(/border/)
+  })
+
+  it('puts what is still to get first on a phone: get, then not sure, then had', () => {
+    renderSheet({ ...SHEET, tools: TOOLS })
+    const order = (item) => item.className.match(/\border-(\d)\b/)[1]
+    expect(toolItems().map(order)).toEqual(['3', '1', '2'])
+    // From 640 px wide the rows keep the order they are given.
+    for (const item of toolItems()) expect(item.className).toMatch(/sm:order-none/)
+  })
+
+  it('shows no tools heading when the sheet has no tools', () => {
+    renderSheet({ ...SHEET, tools: [] })
+    expect(screen.queryByText('Tools for this build')).not.toBeInTheDocument()
+    cleanup()
+    renderSheet(SHEET)
+    expect(screen.queryByText('Tools for this build')).not.toBeInTheDocument()
+  })
+})
+
 describe('a sheet that is not ready', () => {
+
   const NOT_READY = { ...SHEET, all_measured: false, not_ready: ['Measure the space with a tape first.', 'Fix the problems in the design first.'], materials: [] }
 
   it('says so, with each reason, and shows nothing else', () => {

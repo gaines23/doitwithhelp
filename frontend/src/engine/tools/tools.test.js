@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CUTTING, EXPERIENCE, TOOLS, capabilities, drawerGaps, grade, toolUnlocks, validateToolProfile } from './index.js'
+import { CUTTING, EXPERIENCE, TOOLS, capabilities, drawerGaps, grade, toolList, toolUnlocks, validateToolProfile } from './index.js'
 import fixtures from '../fixtures/tools.json'
+import toolListFixtures from '../fixtures/tool_list.json'
 import shapeFixtures from '../fixtures/tool_profile.json'
 
 // ---------- every profile ----------
@@ -303,6 +304,62 @@ describe('every profile', () => {
       if (show(profile) !== before) changed.push(before)
     }
     expect(changed).toEqual([])
+  })
+})
+
+// ---------- toolList ----------
+
+describe('toolList: golden cases', () => {
+  it.each(toolListFixtures.cases)('$name', (c) => {
+    expect(toolList(c.profile)).toEqual(c.tools)
+  })
+})
+
+describe('toolList', () => {
+  const BASIC = ['drill', 'level', 'stud_finder']
+  const SAWS = ['circular_saw', 'saw_guide']
+
+  it('lists a tape measure first, then the basics, then the saws only when the user cuts', () => {
+    for (const profile of PROFILES) {
+      const expected = ['tape_measure', ...BASIC, ...(profile.cutting === 'self' ? SAWS : [])]
+      expect(toolList(profile).map((entry) => entry.tool), show(profile)).toEqual(expected)
+    }
+  })
+
+  it('says have, get or unknown from the tools answer alone, and a tape measure is always had', () => {
+    for (const profile of PROFILES) {
+      for (const { tool, status } of toolList(profile)) {
+        let expected = 'unknown'
+        if (tool === 'tape_measure') expected = 'have'
+        else if (Array.isArray(profile.tools)) expected = profile.tools.includes(tool) ? 'have' : 'get'
+        expect(status, `${show(profile)} ${tool}`).toBe(expected)
+      }
+    }
+  })
+
+  it('agrees with capabilities on which basics are missing', () => {
+    for (const profile of PROFILES.filter((p) => Array.isArray(p.tools))) {
+      const toGet = toolList(profile).filter((entry) => entry.status === 'get' && BASIC.includes(entry.tool)).map((entry) => entry.tool)
+      expect(toGet, show(profile)).toEqual(capabilities(profile).needs)
+    }
+  })
+
+  it('never lists a tool that no plan needs today', () => {
+    const listed = new Set(PROFILES.flatMap((profile) => toolList(profile).map((entry) => entry.tool)))
+    expect([...listed].sort()).toEqual(['circular_saw', 'drill', 'level', 'saw_guide', 'stud_finder', 'tape_measure'])
+  })
+
+  it('reads a profile that is missing or not an object as nothing answered', () => {
+    const nothing = toolList({})
+    for (const profile of [undefined, null, 'unknown', []]) expect(toolList(profile), String(profile)).toEqual(nothing)
+  })
+
+  it('changes nothing it is given, and gives new objects each time', () => {
+    const profile = Object.freeze({ tools: Object.freeze(['drill']), cutting: 'self' })
+    const first = toolList(profile)
+    const second = toolList(profile)
+    expect(second).toEqual(first)
+    first.forEach((entry, i) => expect(entry).not.toBe(second[i]))
   })
 })
 

@@ -1,4 +1,5 @@
 import { lengthText } from '../engine';
+import { TOOL_OPTIONS } from '../ui/options';
 
 // "48 in" without its unit, for a size written as "48 x 96 in".
 const bare = (units) => lengthText(units).replace(" in", "");
@@ -59,6 +60,19 @@ export function materialRows(lines) {
         // Two for each rod, so never one.
         return { ...row, qty: line.count, unit: "sockets", name: "Rod sockets", spec: `For a ${lengthText(line.diameter)} rod` };
     });
+}
+
+// What a tool is called on the sheet: the tool questions' own labels. A tape measure is not
+// one of the questions, so it is named here.
+const TOOL_LABELS = { tape_measure: "Tape measure", ...Object.fromEntries(TOOL_OPTIONS.map((option) => [option.value, option.label])) };
+
+// What the sheet and the PDF say for each tool status.
+export const STATUS_WORDS = { have: "You have it", get: "Buy or borrow", unknown: "Not sure yet, check" };
+
+// The engine's tool list as the rows the sheet shows: { id, name, status }, where status
+// is "have", "get" or "unknown".
+export function toolRows(list) {
+    return list.map(({ tool, status }) => ({ id: tool, name: TOOL_LABELS[tool], status }));
 }
 
 // The PDF's file name: "closet-test-shopping-list-rev194.pdf". Lower case, and anything

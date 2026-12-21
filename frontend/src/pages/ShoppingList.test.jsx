@@ -114,6 +114,8 @@ describe('the Download PDF button', () => {
     expect(colors).toEqual({ ink: '#1B1B19', muted: '#6E6C66', accent: '#2F6F5E', rule: '#BDB9B0' })
     expect(sheet).toMatchObject({ design_name: 'Hall closet', design_kind: 'Closet', revision: 12, all_measured: true, not_ready: [] })
     expect(sheet.materials.map((row) => row.unit)).toEqual(['sheets', 'inches', 'rods', 'sockets'])
+    // The fixture's design has no tool answers yet: the basics, all not sure, and no saw.
+    expect(sheet.tools.map((tool) => [tool.name, tool.status])).toEqual([['Tape measure', 'have'], ['Drill', 'unknown'], ['Level', 'unknown'], ['Stud finder', 'unknown']])
 
     finish()
     expect(await screen.findByRole('button', { name: 'Download PDF' })).toBeEnabled()

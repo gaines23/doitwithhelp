@@ -1,7 +1,8 @@
 // The rows of the shopping sheet and the PDF's file name. The lines come from the engine's
 // own golden cases, so these tests break if the engine's list and the sheet's rows drift apart.
 import { describe, it, expect } from 'vitest'
-import { materialRows, pdfName } from './shoppingRows'
+import { STATUS_WORDS, materialRows, pdfName, toolRows } from './shoppingRows'
+import { toolList } from '../engine'
 import fixtures from '../engine/fixtures/shopping.json'
 
 const linesOf = (start) => fixtures.cases.find((c) => c.name.startsWith(start)).result.lines
@@ -66,7 +67,34 @@ describe('materialRows', () => {
   })
 })
 
+describe('toolRows', () => {
+  it('names each tool as the tool questions do, and keeps its status and the order', () => {
+    const list = toolList({ tools: ['drill', 'level'], cutting: 'self' })
+    expect(toolRows(list)).toEqual([
+      { id: 'tape_measure', name: 'Tape measure', status: 'have' },
+      { id: 'drill', name: 'Drill', status: 'have' },
+      { id: 'level', name: 'Level', status: 'have' },
+      { id: 'stud_finder', name: 'Stud finder', status: 'get' },
+      { id: 'circular_saw', name: 'Circular saw', status: 'get' },
+      { id: 'saw_guide', name: 'Saw guide', status: 'get' },
+    ])
+  })
+
+  it('has a name for every tool the engine can list, and words for every status', () => {
+    for (const cutting of ['self', 'store']) {
+      for (const tools of [['drill'], 'unknown']) {
+        for (const row of toolRows(toolList({ tools, cutting }))) {
+          expect(row.name, row.id).toMatch(/^[A-Z]/)
+          expect(STATUS_WORDS[row.status], row.status).toMatch(/\w/)
+        }
+      }
+    }
+    expect(toolRows([])).toEqual([])
+  })
+})
+
 describe('pdfName', () => {
+
   it('is the design\'s name in lower case with hyphens, then the revision', () => {
     expect(pdfName({ design_name: 'Closet Test', revision: 194 })).toBe('closet-test-shopping-list-rev194.pdf')
   })

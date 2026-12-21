@@ -7,7 +7,8 @@ const fits = (board) => board.width >= NAME_SIZE * 1.15 && board.length >= board
 
 // One sheet of the plan, drawn to scale: the sheet, and each board where it is cut from.
 // The viewBox is the sheet in stored units, so a board's x, y, length and width are used as
-// they come from the plan.
+// they come from the plan. Without `onSelect` it is only a picture: no board can be clicked.
+
 export default function SheetDrawing({ sheet, selected, onSelect }) {
     return (
         <svg
@@ -20,9 +21,8 @@ export default function SheetDrawing({ sheet, selected, onSelect }) {
             {sheet.boards.map((board) => (
                 <g
                     key={board.row}
-                    onClick={(event) => { if (event.detail < 2)
-                    onSelect(board.row) }}
-                    className="group cursor-pointer select-none"
+                    onClick={onSelect ? (event) => { if (event.detail < 2) onSelect(board.row) } : undefined}
+                    className={onSelect ? "group cursor-pointer select-none" : undefined}
                 >
                     <title>{board.label}</title>
                     <rect

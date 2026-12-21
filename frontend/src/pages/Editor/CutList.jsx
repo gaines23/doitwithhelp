@@ -29,11 +29,16 @@ export default function CutList({ design, selection, onSelect }) {
         <section aria-label="Cut list" className="max-w-sm mx-auto px-6 pt-6">
             <Stack gap="sm">
                 <Text small className="font-medium">Cut list</Text>
-                {list.ready && 
+                                {list.ready && 
                     <Button component={Link} to={`/designs/${design.id}/shopping-list`}>
                         Shopping list
                     </Button>
                 }
+                {list.ready && (
+                    <Button variant="secondary" component={Link} to={`/designs/${design.id}/cut-list`}>
+                        Printable cut list
+                    </Button>
+                )}
                 {!list.ready && list.blockers.map((blocker) => <Text small key={blocker.reason}>{blocker.message}</Text>)}
                 {list.ready && (
                     <table className="w-full text-left text-sm">
