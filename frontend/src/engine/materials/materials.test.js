@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MATERIALS_DEFAULTS, cutList, partLabel, sheetPlan } from './index.js'
+import { MATERIALS_DEFAULTS, cutList, partLabel, sheetPlan, shoppingList } from './index.js'
 import { validateParts } from '../schema.js'
 import { sections } from '../geometry/sections.jsx'
 import { BALANCED_DEFAULTS, balanced } from '../solve/balanced.js'
@@ -7,6 +7,7 @@ import { hanging } from '../solve/hanging.jsx'
 import { shelving } from '../solve/shelving.jsx'
 import fixtures from '../fixtures/materials.json'
 import sheetFixtures from '../fixtures/sheets.json'
+import shoppingFixtures from '../fixtures/shopping.json'
 
 const T = 24   // the board thickness in stored units, 3/4 in
 
@@ -707,5 +708,243 @@ describe('sheetPlan', () => {
       expect([plan.sheets, plan.buy, plan.leftOut, plan.notes, plan.kerf], JSON.stringify(settings)).toEqual([[], [], [], [], null])
     }
     expect((await sheetPlan(rows, { ...MATERIALS_DEFAULTS, kerf: 0.09375 })).kerf).toBe(3)
+  })
+})
+
+describe('shoppingList: golden cases', () => {
+  for (const c of shoppingFixtures.cases) {
+    it(c.name, async () => {
+      expect(await shoppingList(c.list, c.finish, { ...MATERIALS_DEFAULTS, ...c.settings })).toEqual(c.result)
+    })
+  }
+})
+
+// The shopping list's check. Every row of the cut list is bought for, or named as left
+// out, and nothing is counted twice. These tests share no code with the list: they read
+// only what it returns, the cut list and the sheet plan.
+describe('shoppingList: every row is bought for, once', () => {
+  const FINISH = { color: 'birch', rod: 'metal' }
+  const total = (lengths) => lengths.reduce((sum, length) => sum + length, 0)
+
+  // Every layout's cut list, and each golden case's: [name, list, settings].
+  async function everyList() {
+    const lists = []
+    for (const [name, design] of await everyLayout()) lists.push([name, await cutList(design), MATERIALS_DEFAULTS])
+    for (const c of shoppingFixtures.cases) lists.push([c.name, c.list, { ...MATERIALS_DEFAULTS, ...c.settings }])
+    return lists
+  }
+
+  it('buys the sheets the sheet plan buys, in its order', async () => {
+    let sheets = 0
+    for (const [name, list, settings] of await everyList()) {
+      const shop = await shoppingList(list, FINISH, settings)
+      const plan = await sheetPlan(list.rows, settings)
+      if (!shop.ready) continue
+      const lines = shop.lines.filter((line) => line.what === 'sheets')
+      expect(lines.map((line) => [line.count, line.thickness, line.length, line.width]), name)
+        .toEqual(plan.buy.map((line) => [line.count, line.thickness, line.length, line.width]))
+      for (const line of lines) expect(line.color, name).toBe('birch')
+      sheets += total(lines.map((line) => line.count))
+    }
+    expect(sheets).toBeGreaterThan(40)
+  })
+
+  it('bands the front edge of every panel, divider and shelf once, and of nothing else', async () => {
+    let edges = 0
+    for (const [name, list, settings] of await everyList()) {
+      const shop = await shoppingList(list, FINISH, settings)
+      if (!shop.ready) continue
+      const lines = shop.lines.filter((line) => line.what === 'edge_banding')
+      const boards = list.rows.filter((row) => ['panel', 'divider', 'shelf'].includes(row.type))
+      // Each board is in one line, the line for its thickness.
+      expect(lines.flatMap((line) => line.rows).sort(), name).toEqual(boards.map((row) => row.id).sort())
+      for (const line of lines) {
+        const mine = list.rows.filter((row) => line.rows.includes(row.id))
+        expect(mine.map((row) => row.id), name).toEqual(line.rows)
+        expect(new Set(mine.map((row) => row.thickness)), name).toEqual(new Set([line.thickness]))
+        expect(line.length, name).toBe(total(mine.map((row) => row.length)))
+        expect(line.length, name).toBeGreaterThan(0)
+        expect(line.color, name).toBe('birch')
+      }
+      const thicknesses = lines.map((line) => line.thickness)
+      expect(thicknesses, name).toEqual([...new Set(thicknesses)].sort((a, b) => b - a))
+      edges += boards.length
+    }
+    expect(edges).toBeGreaterThan(250)
+  })
+
+  it('lists every rod at its cut length, with two sockets each', async () => {
+    let seen = 0
+    for (const [name, list, settings] of await everyList()) {
+      const shop = await shoppingList(list, FINISH, settings)
+      if (!shop.ready) continue
+      const rods = list.rows.filter((row) => row.type === 'rod')
+      const line = shop.lines.filter((entry) => entry.what === 'rods')
+      const sockets = shop.lines.filter((entry) => entry.what === 'rod_sockets')
+      if (rods.length === 0) {
+        expect([line, sockets], name).toEqual([[], []])
+        continue
+      }
+      expect(line, name).toEqual([{
+        id: 'rods',
+        what: 'rods',
+        count: rods.length,
+        lengths: rods.map((row) => row.length),
+        length: total(rods.map((row) => row.length)),
+        diameter: 42,
+        material: 'metal',
+        rows: rods.map((row) => row.id),
+      }])
+      expect(sockets, name).toEqual([{ id: 'rod_sockets', what: 'rod_sockets', count: 2 * rods.length, diameter: 42 }])
+      seen += rods.length
+    }
+    expect(seen).toBeGreaterThan(50)
+  })
+
+  it('gives each line its own id, in the order sheets, edge banding, rods, sockets', async () => {
+    const ORDER = ['sheets', 'edge_banding', 'rods', 'rod_sockets']
+    for (const [name, list, settings] of await everyList()) {
+      const { lines } = await shoppingList(list, FINISH, settings)
+      expect(new Set(lines.map((line) => line.id)).size, name).toBe(lines.length)
+      const places = lines.map((line) => ORDER.indexOf(line.what))
+      expect(places.includes(-1), name).toBe(false)
+      expect(places, name).toEqual([...places].sort((a, b) => a - b))
+    }
+  })
+
+  it('names what it leaves out: first the boards the plan put on no sheet, then the cut list\'s entries', async () => {
+    let offSheet = 0
+    for (const [name, list, settings] of await everyList()) {
+      const shop = await shoppingList(list, FINISH, settings)
+      if (!shop.ready) continue
+      const plan = await sheetPlan(list.rows, settings)
+      const fromPlan = plan.leftOut.filter((entry) => entry.what === 'size' || entry.what === 'other')
+      const mine = shop.leftOut.slice(0, fromPlan.length)
+      expect(mine.map((entry) => [entry.what, entry.rows]), name).toEqual(fromPlan.map((entry) => [entry.what, entry.rows]))
+      for (const entry of mine) {
+        // Said for a shopping list: the plan's own words name a plan the reader is not looking at.
+        expect(Object.keys(entry).sort(), name).toEqual(['message', 'rows', 'what'])
+        expect(entry.message, name).not.toMatch(/plan/)
+        expect(entry.message.startsWith(entry.rows.length === 1 ? '1 ' : `${entry.rows.length} `), name).toBe(true)
+      }
+      expect(shop.leftOut.slice(fromPlan.length), name).toEqual(list.leftOut)
+      const whats = shop.leftOut.map((entry) => entry.what)
+      expect(new Set(whats).size, name).toBe(whats.length)
+      // Every board is on a bought sheet or in an entry, so none is missing unsaid.
+      const placed = plan.sheets.flatMap((sheet) => sheet.boards.map((board) => board.row))
+      const said = shop.leftOut.flatMap((entry) => entry.rows ?? [])
+      for (const row of list.rows.filter((row) => row.type !== 'rod')) {
+        expect(placed.includes(row.id) !== said.includes(row.id), `${name}: ${row.id}`).toBe(true)
+      }
+      offSheet += mine.length
+    }
+    expect(offSheet).toBeGreaterThan(3)
+  })
+
+  it('says how many boards are bigger than a sheet, for one and for more', async () => {
+    const shelf = (n, length) => ({ id: `shelf-${n}`, label: `Shelf ${n}`, type: 'shelf', length, width: 448, thickness: 24 })
+    const part = (n) => ({ id: `door-${n}`, label: `Door ${n}`, type: 'door', length: 600, width: 448, thickness: 24 })
+    const messages = async (rows) => (await shoppingList({ ready: true, blockers: [], rows, leftOut: [] })).leftOut.map((entry) => entry.message)
+    expect(await messages([shelf(1, 3200)])).toEqual(['1 board is bigger than a sheet, so no sheet is bought for it.'])
+    expect(await messages([shelf(1, 3200), shelf(2, 3300)])).toEqual(['2 boards are bigger than a sheet, so no sheet is bought for them.'])
+    expect(await messages([part(1)])).toEqual(['1 part is not cut from a sheet, so nothing in this list is for it.'])
+    expect(await messages([part(1), part(2), shelf(1, 3200)])).toEqual([
+      '1 board is bigger than a sheet, so no sheet is bought for it.',
+      '2 parts are not cut from a sheet, so nothing in this list is for them.',
+    ])
+  })
+
+  it('lists a board and a rod at the size to cut, not the size the design stores', async () => {
+    const rows = [
+      { id: 'shelf-1', label: 'Shelf 1', type: 'shelf', length: 592, width: 448, thickness: 24, nominal: { length: 600, width: 448 }, allowances: [{ name: 'made up', on: 'length', amount: 8 }] },
+      { id: 'rod-1', label: 'Rod 1', type: 'rod', length: 952, width: null, thickness: null, nominal: { length: 960, width: null }, allowances: [{ name: 'made up', on: 'length', amount: 8 }] },
+    ]
+    const { lines } = await shoppingList({ ready: true, blockers: [], rows, leftOut: [] }, FINISH)
+    expect(lines.find((line) => line.what === 'edge_banding').length).toBe(592)
+    expect(lines.find((line) => line.what === 'rods')).toMatchObject({ lengths: [952], length: 952 })
+  })
+
+  it('takes the diameter from the rod radius setting: twice the radius in whole units', async () => {
+    const list = shoppingFixtures.cases.find((c) => c.name.startsWith('one rod')).list
+    // 0.64 in is 20.48 units: the radius comes to 20 and the diameter to 40, not to 41.
+    for (const [rodR, diameter] of [[0.5, 32], [0.64, 40], [0.65, 42], [0.03125, 2]]) {
+      const { lines } = await shoppingList(list, FINISH, { ...MATERIALS_DEFAULTS, rodR })
+      expect(lines.filter((line) => 'diameter' in line).map((line) => [line.what, line.diameter]), String(rodR)).toEqual([['rods', diameter], ['rod_sockets', diameter]])
+    }
+  })
+
+  it('refuses a rod radius it can\'t use when there is a rod, and only then', async () => {
+    const withRod = shoppingFixtures.cases.find((c) => c.name.startsWith('one rod')).list
+    const noRod = shoppingFixtures.cases.find((c) => c.name.startsWith('a toe kick alone')).list
+    const sheetOnly = { sheetL: 96, sheetW: 48, kerf: 0.125 }
+    const bad = [sheetOnly, ...[undefined, null, NaN, Infinity, -0.65, 0, 0.01, '0.65'].map((rodR) => ({ ...MATERIALS_DEFAULTS, rodR }))]
+    for (const settings of bad) {
+      const shop = await shoppingList(withRod, FINISH, settings)
+      expect(shop, JSON.stringify(settings)).toEqual({
+        ready: false,
+        blockers: [{ reason: 'rod', message: 'The rod radius must be 1/32 in or more.', names: ['rodR'] }],
+        lines: [],
+        leftOut: [],
+      })
+      const without = await shoppingList(noRod, FINISH, settings)
+      expect(without.ready, JSON.stringify(settings)).toBe(true)
+      for (const line of without.lines) for (const value of Object.values(line)) expect(Number.isNaN(value)).toBe(false)
+    }
+  })
+
+  it('gives whole numbers for every size and count', async () => {
+    for (const [name, list, settings] of await everyList()) {
+      const { lines } = await shoppingList(list, FINISH, settings)
+      for (const line of lines) {
+        const numbers = Object.values(line).flat().filter((value) => typeof value === 'number')
+        for (const value of numbers) expect(Number.isSafeInteger(value) && value > 0, `${name}: ${JSON.stringify(line)}`).toBe(true)
+      }
+    }
+  })
+
+  it('uses the starting settings and birch and metal when given only a list', async () => {
+    const c = shoppingFixtures.cases.find((c) => c.name.startsWith('the same closet with no finish stored'))
+    expect(await shoppingList(c.list)).toEqual(c.result)
+    const { lines } = await shoppingList(c.list)
+    expect(lines.map((line) => line.color ?? line.material ?? null)).toEqual(['birch', 'birch', 'metal', null])
+  })
+
+  it('changes nothing it is given, and gives the same list twice', async () => {
+    const freeze = (value) => {
+      if (value && typeof value === 'object') Object.values(Object.freeze(value)).forEach(freeze)
+      return value
+    }
+    for (const c of shoppingFixtures.cases) {
+      const list = freeze(structuredClone(c.list))
+      const finish = freeze(structuredClone(c.finish))
+      const settings = freeze({ ...MATERIALS_DEFAULTS, ...c.settings })
+      const first = await shoppingList(list, finish, settings)
+      expect(await shoppingList(list, finish, settings), c.name).toEqual(first)
+      expect(first, c.name).toEqual(c.result)
+    }
+  })
+
+  it('shares no object with what it is given, or between two results', async () => {
+    const objects = (value, found = new Set()) => {
+      if (value && typeof value === 'object') {
+        found.add(value)
+        Object.values(value).forEach((inner) => objects(inner, found))
+      }
+      return found
+    }
+    for (const c of shoppingFixtures.cases) {
+      const settings = { ...MATERIALS_DEFAULTS, ...c.settings }
+      const given = objects([c.list, c.finish, settings])
+      const first = objects(await shoppingList(c.list, c.finish, settings))
+      const second = objects(await shoppingList(c.list, c.finish, settings))
+      for (const object of first) {
+        expect(given.has(object), `${c.name}: ${JSON.stringify(object)}`).toBe(false)
+        expect(second.has(object), `${c.name}: ${JSON.stringify(object)}`).toBe(false)
+      }
+    }
+    // Within one result no list is used twice.
+    const shop = await shoppingList(shoppingFixtures.cases[0].list, shoppingFixtures.cases[0].finish)
+    const lists = [...shop.lines.flatMap((line) => [line.rows, line.lengths]), ...shop.leftOut.flatMap((entry) => [entry.rows, entry.parts])].filter(Boolean)
+    expect(new Set(lists).size).toBe(lists.length)
   })
 })

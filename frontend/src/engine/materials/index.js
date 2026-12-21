@@ -5,6 +5,7 @@ import { CHECK_DEFAULTS, buildProblems } from '../validate/index.js'
 import { drawerMessage, toolsAnswered } from '../validate/tools.js'
 import { boardRows, wallEnds } from './boards.js'
 import { stripPlan } from './sheets.js'
+import { offSheet, shoppingLines } from './shopping.js'
 
 export { partLabel } from './boards.js'
 
@@ -78,6 +79,46 @@ export async function sheetPlan(rows, settings = MATERIALS_DEFAULTS) {
 
   const s = { sheetL: toUnits(settings.sheetL), sheetW: toUnits(settings.sheetW), kerf: toUnits(settings.kerf) }
   return { ready: true, blockers: [], ...stripPlan(rows, s) }
+}
+
+/**
+ * The shopping list: everything the cut list needs bought, one line for each thing.
+ * Resolves to { ready, blockers, lines, leftOut }.
+ *
+ * - ready: false when the cut list is not ready, or a setting can't be used. `blockers`
+ *   then says why and the rest is empty. A cut list that is not ready gives its own
+ *   blockers and nothing more. Otherwise they are the sheet plan's 'settings' blocker,
+ *   and { reason: 'rod', message, names: ['rodR'] } when the list has a rod and the rod
+ *   radius is not a number that comes to 1/32 in or more.
+ * - lines: the sheets, the edge banding, the rods and the rod sockets. See shoppingLines
+ *   in shopping.js.
+ * - leftOut: what has to be bought that no line covers, as a list of { what, message }
+ *   in which no `what` comes twice. First the boards the sheet plan put on no sheet
+ *   ('size', 'other': see offSheet in shopping.js), each with `rows`, the ids of the
+ *   rows it is about. They come first because the sheets line must not be read without
+ *   them. Then the cut list's entries ('drawers', 'walls', 'fixings'), each with
+ *   `parts`, the ids of the stored parts it is about, as cutList gives them.
+ *
+ * Nothing in the result is an object of `list`'s. `list` is what cutList resolved to.
+ * `finish` is the design's finish, { color, rod }. The sheets are the ones sheetPlan
+ * gives for the list's rows with the same settings. Async because materials/ is on the
+ * engine's cold path.
+ */
+export async function shoppingList(list, finish = {}, settings = MATERIALS_DEFAULTS) {
+  const none = (blockers) => ({ ready: false, blockers, lines: [], leftOut: [] })
+  if (!list.ready) return none(structuredClone(list.blockers))
+
+  const plan = await sheetPlan(list.rows, settings)
+  const blockers = [...plan.blockers]
+  const rodR = typeof settings.rodR === 'number' ? toUnits(settings.rodR) : NaN
+  const usable = Number.isSafeInteger(rodR) && rodR >= 1
+  if (!usable && list.rows.some((row) => row.type === 'rod')) {
+    blockers.push({ reason: 'rod', message: 'The rod radius must be 1/32 in or more.', names: ['rodR'] })
+  }
+  if (blockers.length > 0) return none(blockers)
+
+  const lines = shoppingLines(list.rows, plan, finish, { rodR })
+  return { ready: true, blockers: [], lines, leftOut: [...offSheet(plan), ...structuredClone(list.leftOut)] }
 }
 
 function blockersOf(design, required, settings) {

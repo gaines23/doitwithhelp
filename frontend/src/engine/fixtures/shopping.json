@@ -1,0 +1,608 @@
+{
+  "about": "The shopping list. Each case is what cutList resolved to (its rows hold only what the list reads: id, label, type and the cut size), the design's finish, the settings when they differ from the starting ones (in inches), and what shoppingList must resolve to. Lengths are integers in 1/32 inch. The sheets are the sheet plan's for the rows: 96 x 48 in (3072 x 1536) with a 1/8 in saw cut. Edge banding is the front edge of each panel, divider and shelf: a panel's or divider's height, a shelf's span. A rod is 1 5/16 in across (42): the rod radius setting of 0.65 in comes to 21 in stored units, and the diameter is twice that. It has two sockets. A color or a rod material that is missing or empty counts as birch or metal. All of these are starting values and are TODO(verify).",
+  "cases": [
+    {
+      "name": "a closet of two panels, seven shelves, a toe kick and three rods, birch with the rod left empty, which counts as metal: two sheets, the front edges of nine boards, three rods and six sockets",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"panel-1","label":"Panel 1","type":"panel","length":2664,"width":448,"thickness":24},
+          {"id":"panel-2","label":"Panel 2","type":"panel","length":2664,"width":448,"thickness":24},
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-2","label":"Shelf 2","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-3","label":"Shelf 3","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-4","label":"Shelf 4","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-5","label":"Shelf 5","type":"shelf","length":2304,"width":448,"thickness":24},
+          {"id":"shelf-6","label":"Shelf 6","type":"shelf","length":696,"width":448,"thickness":24},
+          {"id":"shelf-7","label":"Shelf 7","type":"shelf","length":696,"width":448,"thickness":24},
+          {"id":"kick-1","label":"Toe kick 1","type":"kick","length":600,"width":112,"thickness":24},
+          {"id":"rod-1","label":"Rod 1","type":"rod","length":960,"width":null,"thickness":null},
+          {"id":"rod-2","label":"Rod 2","type":"rod","length":960,"width":null,"thickness":null},
+          {"id":"rod-3","label":"Rod 3","type":"rod","length":696,"width":null,"thickness":null}
+        ],
+        "leftOut": [
+          {"what":"drawers","parts":["drawer-1","drawer-2","drawer-3"],"message":"Drawer boxes are more than your tool answers cover yet. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."},
+          {"what":"walls","parts":["shelf-5","shelf-6","shelf-7","rod-1","rod-2","rod-3"],"message":"7 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.","ends":[{"row":"shelf-5","end":"left"},{"row":"shelf-5","end":"right"},{"row":"shelf-6","end":"right"},{"row":"shelf-7","end":"right"},{"row":"rod-1","end":"left"},{"row":"rod-2","end":"left"},{"row":"rod-3","end":"right"}]},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"birch","rod":""},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":2,"thickness":24,"length":3072,"width":1536,"color":"birch"},
+          {"id":"edge_banding-24","what":"edge_banding","length":11424,"thickness":24,"color":"birch","rows":["panel-1","panel-2","shelf-1","shelf-2","shelf-3","shelf-4","shelf-5","shelf-6","shelf-7"]},
+          {"id":"rods","what":"rods","count":3,"lengths":[960,960,696],"length":2616,"diameter":42,"material":"metal","rows":["rod-1","rod-2","rod-3"]},
+          {"id":"rod_sockets","what":"rod_sockets","count":6,"diameter":42}
+        ],
+        "leftOut": [
+          {"what":"drawers","parts":["drawer-1","drawer-2","drawer-3"],"message":"Drawer boxes are more than your tool answers cover yet. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."},
+          {"what":"walls","parts":["shelf-5","shelf-6","shelf-7","rod-1","rod-2","rod-3"],"message":"7 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.","ends":[{"row":"shelf-5","end":"left"},{"row":"shelf-5","end":"right"},{"row":"shelf-6","end":"right"},{"row":"shelf-7","end":"right"},{"row":"rod-1","end":"left"},{"row":"rod-2","end":"left"},{"row":"rod-3","end":"right"}]},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "the same closet in white with wood rods: only the color and the material change",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"panel-1","label":"Panel 1","type":"panel","length":2664,"width":448,"thickness":24},
+          {"id":"panel-2","label":"Panel 2","type":"panel","length":2664,"width":448,"thickness":24},
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-2","label":"Shelf 2","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-3","label":"Shelf 3","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-4","label":"Shelf 4","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-5","label":"Shelf 5","type":"shelf","length":2304,"width":448,"thickness":24},
+          {"id":"shelf-6","label":"Shelf 6","type":"shelf","length":696,"width":448,"thickness":24},
+          {"id":"shelf-7","label":"Shelf 7","type":"shelf","length":696,"width":448,"thickness":24},
+          {"id":"kick-1","label":"Toe kick 1","type":"kick","length":600,"width":112,"thickness":24},
+          {"id":"rod-1","label":"Rod 1","type":"rod","length":960,"width":null,"thickness":null},
+          {"id":"rod-2","label":"Rod 2","type":"rod","length":960,"width":null,"thickness":null},
+          {"id":"rod-3","label":"Rod 3","type":"rod","length":696,"width":null,"thickness":null}
+        ],
+        "leftOut": [
+          {"what":"drawers","parts":["drawer-1","drawer-2","drawer-3"],"message":"Drawer boxes are more than your tool answers cover yet. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."},
+          {"what":"walls","parts":["shelf-5","shelf-6","shelf-7","rod-1","rod-2","rod-3"],"message":"7 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.","ends":[{"row":"shelf-5","end":"left"},{"row":"shelf-5","end":"right"},{"row":"shelf-6","end":"right"},{"row":"shelf-7","end":"right"},{"row":"rod-1","end":"left"},{"row":"rod-2","end":"left"},{"row":"rod-3","end":"right"}]},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"white","rod":"wood"},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":2,"thickness":24,"length":3072,"width":1536,"color":"white"},
+          {"id":"edge_banding-24","what":"edge_banding","length":11424,"thickness":24,"color":"white","rows":["panel-1","panel-2","shelf-1","shelf-2","shelf-3","shelf-4","shelf-5","shelf-6","shelf-7"]},
+          {"id":"rods","what":"rods","count":3,"lengths":[960,960,696],"length":2616,"diameter":42,"material":"wood","rows":["rod-1","rod-2","rod-3"]},
+          {"id":"rod_sockets","what":"rod_sockets","count":6,"diameter":42}
+        ],
+        "leftOut": [
+          {"what":"drawers","parts":["drawer-1","drawer-2","drawer-3"],"message":"Drawer boxes are more than your tool answers cover yet. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."},
+          {"what":"walls","parts":["shelf-5","shelf-6","shelf-7","rod-1","rod-2","rod-3"],"message":"7 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.","ends":[{"row":"shelf-5","end":"left"},{"row":"shelf-5","end":"right"},{"row":"shelf-6","end":"right"},{"row":"shelf-7","end":"right"},{"row":"rod-1","end":"left"},{"row":"rod-2","end":"left"},{"row":"rod-3","end":"right"}]},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "the same closet with no finish stored counts as birch and metal, as the editor shows it",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"panel-1","label":"Panel 1","type":"panel","length":2664,"width":448,"thickness":24},
+          {"id":"panel-2","label":"Panel 2","type":"panel","length":2664,"width":448,"thickness":24},
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-2","label":"Shelf 2","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-3","label":"Shelf 3","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-4","label":"Shelf 4","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-5","label":"Shelf 5","type":"shelf","length":2304,"width":448,"thickness":24},
+          {"id":"shelf-6","label":"Shelf 6","type":"shelf","length":696,"width":448,"thickness":24},
+          {"id":"shelf-7","label":"Shelf 7","type":"shelf","length":696,"width":448,"thickness":24},
+          {"id":"kick-1","label":"Toe kick 1","type":"kick","length":600,"width":112,"thickness":24},
+          {"id":"rod-1","label":"Rod 1","type":"rod","length":960,"width":null,"thickness":null},
+          {"id":"rod-2","label":"Rod 2","type":"rod","length":960,"width":null,"thickness":null},
+          {"id":"rod-3","label":"Rod 3","type":"rod","length":696,"width":null,"thickness":null}
+        ],
+        "leftOut": [
+          {"what":"drawers","parts":["drawer-1","drawer-2","drawer-3"],"message":"Drawer boxes are more than your tool answers cover yet. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."},
+          {"what":"walls","parts":["shelf-5","shelf-6","shelf-7","rod-1","rod-2","rod-3"],"message":"7 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.","ends":[{"row":"shelf-5","end":"left"},{"row":"shelf-5","end":"right"},{"row":"shelf-6","end":"right"},{"row":"shelf-7","end":"right"},{"row":"rod-1","end":"left"},{"row":"rod-2","end":"left"},{"row":"rod-3","end":"right"}]},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":2,"thickness":24,"length":3072,"width":1536,"color":"birch"},
+          {"id":"edge_banding-24","what":"edge_banding","length":11424,"thickness":24,"color":"birch","rows":["panel-1","panel-2","shelf-1","shelf-2","shelf-3","shelf-4","shelf-5","shelf-6","shelf-7"]},
+          {"id":"rods","what":"rods","count":3,"lengths":[960,960,696],"length":2616,"diameter":42,"material":"metal","rows":["rod-1","rod-2","rod-3"]},
+          {"id":"rod_sockets","what":"rod_sockets","count":6,"diameter":42}
+        ],
+        "leftOut": [
+          {"what":"drawers","parts":["drawer-1","drawer-2","drawer-3"],"message":"Drawer boxes are more than your tool answers cover yet. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."},
+          {"what":"walls","parts":["shelf-5","shelf-6","shelf-7","rod-1","rod-2","rod-3"],"message":"7 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.","ends":[{"row":"shelf-5","end":"left"},{"row":"shelf-5","end":"right"},{"row":"shelf-6","end":"right"},{"row":"shelf-7","end":"right"},{"row":"rod-1","end":"left"},{"row":"rod-2","end":"left"},{"row":"rod-3","end":"right"}]},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a finish that is not an object counts as none stored",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"panel-1","label":"Panel 1","type":"panel","length":2664,"width":448,"thickness":24},
+          {"id":"panel-2","label":"Panel 2","type":"panel","length":2664,"width":448,"thickness":24},
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-2","label":"Shelf 2","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-3","label":"Shelf 3","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-4","label":"Shelf 4","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-5","label":"Shelf 5","type":"shelf","length":2304,"width":448,"thickness":24},
+          {"id":"shelf-6","label":"Shelf 6","type":"shelf","length":696,"width":448,"thickness":24},
+          {"id":"shelf-7","label":"Shelf 7","type":"shelf","length":696,"width":448,"thickness":24},
+          {"id":"kick-1","label":"Toe kick 1","type":"kick","length":600,"width":112,"thickness":24},
+          {"id":"rod-1","label":"Rod 1","type":"rod","length":960,"width":null,"thickness":null},
+          {"id":"rod-2","label":"Rod 2","type":"rod","length":960,"width":null,"thickness":null},
+          {"id":"rod-3","label":"Rod 3","type":"rod","length":696,"width":null,"thickness":null}
+        ],
+        "leftOut": [
+          {"what":"drawers","parts":["drawer-1","drawer-2","drawer-3"],"message":"Drawer boxes are more than your tool answers cover yet. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."},
+          {"what":"walls","parts":["shelf-5","shelf-6","shelf-7","rod-1","rod-2","rod-3"],"message":"7 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.","ends":[{"row":"shelf-5","end":"left"},{"row":"shelf-5","end":"right"},{"row":"shelf-6","end":"right"},{"row":"shelf-7","end":"right"},{"row":"rod-1","end":"left"},{"row":"rod-2","end":"left"},{"row":"rod-3","end":"right"}]},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": null,
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":2,"thickness":24,"length":3072,"width":1536,"color":"birch"},
+          {"id":"edge_banding-24","what":"edge_banding","length":11424,"thickness":24,"color":"birch","rows":["panel-1","panel-2","shelf-1","shelf-2","shelf-3","shelf-4","shelf-5","shelf-6","shelf-7"]},
+          {"id":"rods","what":"rods","count":3,"lengths":[960,960,696],"length":2616,"diameter":42,"material":"metal","rows":["rod-1","rod-2","rod-3"]},
+          {"id":"rod_sockets","what":"rod_sockets","count":6,"diameter":42}
+        ],
+        "leftOut": [
+          {"what":"drawers","parts":["drawer-1","drawer-2","drawer-3"],"message":"Drawer boxes are more than your tool answers cover yet. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."},
+          {"what":"walls","parts":["shelf-5","shelf-6","shelf-7","rod-1","rod-2","rod-3"],"message":"7 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.","ends":[{"row":"shelf-5","end":"left"},{"row":"shelf-5","end":"right"},{"row":"shelf-6","end":"right"},{"row":"shelf-7","end":"right"},{"row":"rod-1","end":"left"},{"row":"rod-2","end":"left"},{"row":"rod-3","end":"right"}]},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a finish with both left empty is birch and metal too, not an empty text",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"panel-1","label":"Panel 1","type":"panel","length":2664,"width":448,"thickness":24},
+          {"id":"panel-2","label":"Panel 2","type":"panel","length":2664,"width":448,"thickness":24},
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-2","label":"Shelf 2","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-3","label":"Shelf 3","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-4","label":"Shelf 4","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-5","label":"Shelf 5","type":"shelf","length":2304,"width":448,"thickness":24},
+          {"id":"shelf-6","label":"Shelf 6","type":"shelf","length":696,"width":448,"thickness":24},
+          {"id":"shelf-7","label":"Shelf 7","type":"shelf","length":696,"width":448,"thickness":24},
+          {"id":"kick-1","label":"Toe kick 1","type":"kick","length":600,"width":112,"thickness":24},
+          {"id":"rod-1","label":"Rod 1","type":"rod","length":960,"width":null,"thickness":null},
+          {"id":"rod-2","label":"Rod 2","type":"rod","length":960,"width":null,"thickness":null},
+          {"id":"rod-3","label":"Rod 3","type":"rod","length":696,"width":null,"thickness":null}
+        ],
+        "leftOut": [
+          {"what":"drawers","parts":["drawer-1","drawer-2","drawer-3"],"message":"Drawer boxes are more than your tool answers cover yet. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."},
+          {"what":"walls","parts":["shelf-5","shelf-6","shelf-7","rod-1","rod-2","rod-3"],"message":"7 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.","ends":[{"row":"shelf-5","end":"left"},{"row":"shelf-5","end":"right"},{"row":"shelf-6","end":"right"},{"row":"shelf-7","end":"right"},{"row":"rod-1","end":"left"},{"row":"rod-2","end":"left"},{"row":"rod-3","end":"right"}]},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"","rod":""},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":2,"thickness":24,"length":3072,"width":1536,"color":"birch"},
+          {"id":"edge_banding-24","what":"edge_banding","length":11424,"thickness":24,"color":"birch","rows":["panel-1","panel-2","shelf-1","shelf-2","shelf-3","shelf-4","shelf-5","shelf-6","shelf-7"]},
+          {"id":"rods","what":"rods","count":3,"lengths":[960,960,696],"length":2616,"diameter":42,"material":"metal","rows":["rod-1","rod-2","rod-3"]},
+          {"id":"rod_sockets","what":"rod_sockets","count":6,"diameter":42}
+        ],
+        "leftOut": [
+          {"what":"drawers","parts":["drawer-1","drawer-2","drawer-3"],"message":"Drawer boxes are more than your tool answers cover yet. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."},
+          {"what":"walls","parts":["shelf-5","shelf-6","shelf-7","rod-1","rod-2","rod-3"],"message":"7 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.","ends":[{"row":"shelf-5","end":"left"},{"row":"shelf-5","end":"right"},{"row":"shelf-6","end":"right"},{"row":"shelf-7","end":"right"},{"row":"rod-1","end":"left"},{"row":"rod-2","end":"left"},{"row":"rod-3","end":"right"}]},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a list with no rows has nothing to buy and nothing left out",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [],
+        "leftOut": []
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [],
+        "leftOut": []
+      }
+    },
+    {
+      "name": "rods only, the shorter one first: no sheet and no edge banding, the lengths in the rows' order, and the plan's note that rods are not cut from a sheet is not carried over",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"rod-1","label":"Rod 1","type":"rod","length":700,"width":null,"thickness":null},
+          {"id":"rod-2","label":"Rod 2","type":"rod","length":960,"width":null,"thickness":null}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"rods","what":"rods","count":2,"lengths":[700,960],"length":1660,"diameter":42,"material":"metal","rows":["rod-1","rod-2"]},
+          {"id":"rod_sockets","what":"rod_sockets","count":4,"diameter":42}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "one rod has two sockets",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":960,"width":448,"thickness":24},
+          {"id":"rod-1","label":"Rod 1","type":"rod","length":960,"width":null,"thickness":null}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":1,"thickness":24,"length":3072,"width":1536,"color":"birch"},
+          {"id":"edge_banding-24","what":"edge_banding","length":960,"thickness":24,"color":"birch","rows":["shelf-1"]},
+          {"id":"rods","what":"rods","count":1,"lengths":[960],"length":960,"diameter":42,"material":"metal","rows":["rod-1"]},
+          {"id":"rod_sockets","what":"rod_sockets","count":2,"diameter":42}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a toe kick alone: a sheet to buy and no edge banding, its face shows and not an edge",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"kick-1","label":"Toe kick 1","type":"kick","length":600,"width":112,"thickness":24}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":1,"thickness":24,"length":3072,"width":1536,"color":"birch"}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a divider is banded like a panel, on its height",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"panel-1","label":"Panel 1","type":"panel","length":2664,"width":448,"thickness":24},
+          {"id":"divider-1","label":"Divider 1","type":"divider","length":320,"width":448,"thickness":24},
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":600,"width":448,"thickness":24}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"white","rod":"metal"},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":1,"thickness":24,"length":3072,"width":1536,"color":"white"},
+          {"id":"edge_banding-24","what":"edge_banding","length":3584,"thickness":24,"color":"white","rows":["panel-1","divider-1","shelf-1"]}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a shelf too long for a sheet: no sheet is bought for it, its edge is still banded, and that no sheet is bought for it is said first, before what the cut list leaves out",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":3200,"width":448,"thickness":24},
+          {"id":"shelf-2","label":"Shelf 2","type":"shelf","length":600,"width":448,"thickness":24}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":1,"thickness":24,"length":3072,"width":1536,"color":"birch"},
+          {"id":"edge_banding-24","what":"edge_banding","length":3800,"thickness":24,"color":"birch","rows":["shelf-1","shelf-2"]}
+        ],
+        "leftOut": [
+          {"what":"size","rows":["shelf-1"],"message":"1 board is bigger than a sheet, so no sheet is bought for it."},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "boards of two thicknesses: a line of sheets and a line of edge banding for each, the thickest first whatever the order of the rows",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":600,"width":448,"thickness":8},
+          {"id":"shelf-2","label":"Shelf 2","type":"shelf","length":700,"width":448,"thickness":24},
+          {"id":"panel-1","label":"Panel 1","type":"panel","length":2000,"width":448,"thickness":8}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":1,"thickness":24,"length":3072,"width":1536,"color":"birch"},
+          {"id":"sheets-8","what":"sheets","count":1,"thickness":8,"length":3072,"width":1536,"color":"birch"},
+          {"id":"edge_banding-24","what":"edge_banding","length":700,"thickness":24,"color":"birch","rows":["shelf-2"]},
+          {"id":"edge_banding-8","what":"edge_banding","length":2600,"thickness":8,"color":"birch","rows":["shelf-1","panel-1"]}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a row that is neither a board nor a rod has no line, and is named as left out",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"door-1","label":"Door 1","type":"door","length":600,"width":448,"thickness":24}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":1,"thickness":24,"length":3072,"width":1536,"color":"birch"},
+          {"id":"edge_banding-24","what":"edge_banding","length":600,"thickness":24,"color":"birch","rows":["shelf-1"]}
+        ],
+        "leftOut": [
+          {"what":"other","rows":["door-1"],"message":"1 part is not cut from a sheet, so nothing in this list is for it."},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "the closet on sheets 48 in long: the sheets line follows the settings, and the panels and the long shelf are too big for a sheet",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"panel-1","label":"Panel 1","type":"panel","length":2664,"width":448,"thickness":24},
+          {"id":"panel-2","label":"Panel 2","type":"panel","length":2664,"width":448,"thickness":24},
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-2","label":"Shelf 2","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-3","label":"Shelf 3","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-4","label":"Shelf 4","type":"shelf","length":600,"width":448,"thickness":24},
+          {"id":"shelf-5","label":"Shelf 5","type":"shelf","length":2304,"width":448,"thickness":24},
+          {"id":"shelf-6","label":"Shelf 6","type":"shelf","length":696,"width":448,"thickness":24},
+          {"id":"shelf-7","label":"Shelf 7","type":"shelf","length":696,"width":448,"thickness":24},
+          {"id":"kick-1","label":"Toe kick 1","type":"kick","length":600,"width":112,"thickness":24},
+          {"id":"rod-1","label":"Rod 1","type":"rod","length":960,"width":null,"thickness":null},
+          {"id":"rod-2","label":"Rod 2","type":"rod","length":960,"width":null,"thickness":null},
+          {"id":"rod-3","label":"Rod 3","type":"rod","length":696,"width":null,"thickness":null}
+        ],
+        "leftOut": [
+          {"what":"drawers","parts":["drawer-1","drawer-2","drawer-3"],"message":"Drawer boxes are more than your tool answers cover yet. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."},
+          {"what":"walls","parts":["shelf-5","shelf-6","shelf-7","rod-1","rod-2","rod-3"],"message":"7 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.","ends":[{"row":"shelf-5","end":"left"},{"row":"shelf-5","end":"right"},{"row":"shelf-6","end":"right"},{"row":"shelf-7","end":"right"},{"row":"rod-1","end":"left"},{"row":"rod-2","end":"left"},{"row":"rod-3","end":"right"}]},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "settings": {"sheetL":48},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":1,"thickness":24,"length":1536,"width":1536,"color":"birch"},
+          {"id":"edge_banding-24","what":"edge_banding","length":11424,"thickness":24,"color":"birch","rows":["panel-1","panel-2","shelf-1","shelf-2","shelf-3","shelf-4","shelf-5","shelf-6","shelf-7"]},
+          {"id":"rods","what":"rods","count":3,"lengths":[960,960,696],"length":2616,"diameter":42,"material":"metal","rows":["rod-1","rod-2","rod-3"]},
+          {"id":"rod_sockets","what":"rod_sockets","count":6,"diameter":42}
+        ],
+        "leftOut": [
+          {"what":"size","rows":["panel-1","panel-2","shelf-5"],"message":"3 boards are bigger than a sheet, so no sheet is bought for them."},
+          {"what":"drawers","parts":["drawer-1","drawer-2","drawer-3"],"message":"Drawer boxes are more than your tool answers cover yet. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."},
+          {"what":"walls","parts":["shelf-5","shelf-6","shelf-7","rod-1","rod-2","rod-3"],"message":"7 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.","ends":[{"row":"shelf-5","end":"left"},{"row":"shelf-5","end":"right"},{"row":"shelf-6","end":"right"},{"row":"shelf-7","end":"right"},{"row":"rod-1","end":"left"},{"row":"rod-2","end":"left"},{"row":"rod-3","end":"right"}]},
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a rod radius that comes to nothing blocks a list with a rod",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":960,"width":448,"thickness":24},
+          {"id":"rod-1","label":"Rod 1","type":"rod","length":960,"width":null,"thickness":null}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "settings": {"rodR":0.01},
+      "result": {
+        "ready": false,
+        "blockers": [
+          {"reason":"rod","message":"The rod radius must be 1/32 in or more.","names":["rodR"]}
+        ],
+        "lines": [],
+        "leftOut": []
+      }
+    },
+    {
+      "name": "the same radius does not block a list with no rod",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":960,"width":448,"thickness":24}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "settings": {"rodR":0.01},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":1,"thickness":24,"length":3072,"width":1536,"color":"birch"},
+          {"id":"edge_banding-24","what":"edge_banding","length":960,"thickness":24,"color":"birch","rows":["shelf-1"]}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a saw cut and a rod radius that both can't be used give two blockers, the plan's first",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":960,"width":448,"thickness":24},
+          {"id":"rod-1","label":"Rod 1","type":"rod","length":960,"width":null,"thickness":null}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "settings": {"kerf":0.1,"rodR":0},
+      "result": {
+        "ready": false,
+        "blockers": [
+          {"reason":"settings","message":"The sheet size and the saw cut must each be a whole number of 1/32 in, above zero.","names":["kerf"]},
+          {"reason":"rod","message":"The rod radius must be 1/32 in or more.","names":["rodR"]}
+        ],
+        "lines": [],
+        "leftOut": []
+      }
+    },
+    {
+      "name": "a cut list that is not ready and a saw cut that can't be used: the cut list's blockers alone",
+      "list": {
+        "ready": false,
+        "blockers": [
+          {"reason":"measure","message":"Measure the space with a tape first.","paths":["width"]}
+        ],
+        "rows": [],
+        "leftOut": []
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "settings": {"kerf":0.1},
+      "result": {
+        "ready": false,
+        "blockers": [
+          {"reason":"measure","message":"Measure the space with a tape first.","paths":["width"]}
+        ],
+        "lines": [],
+        "leftOut": []
+      }
+    },
+    {
+      "name": "a cut list that is not ready gives its blockers and nothing else",
+      "list": {
+        "ready": false,
+        "blockers": [
+          {"reason":"measure","message":"Measure the space with a tape first.","paths":["width"]}
+        ],
+        "rows": [],
+        "leftOut": []
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "result": {
+        "ready": false,
+        "blockers": [
+          {"reason":"measure","message":"Measure the space with a tape first.","paths":["width"]}
+        ],
+        "lines": [],
+        "leftOut": []
+      }
+    },
+    {
+      "name": "a saw cut the sheet plan can't use gives the plan's blocker and nothing else",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":600,"width":448,"thickness":24}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "settings": {"kerf":0.1},
+      "result": {
+        "ready": false,
+        "blockers": [
+          {"reason":"settings","message":"The sheet size and the saw cut must each be a whole number of 1/32 in, above zero.","names":["kerf"]}
+        ],
+        "lines": [],
+        "leftOut": []
+      }
+    }
+  ]
+}
