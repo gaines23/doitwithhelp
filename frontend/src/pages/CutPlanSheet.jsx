@@ -61,17 +61,20 @@ export default function CutPlanSheet({ plan }) {
                 </table>
             </section>
 
-            {plan.sheets.length > 0 && (
+            {/* A plan with no sheet can still have something to say: a board too big for one. */}
+            {(plan.sheets.length > 0 || plan.sheet_notes.length > 0) && (
                 <section aria-label="Sheets">
                     <div className="flex items-baseline justify-between pb-1">
                         <H2 className="text-xl font-bold">Sheets</H2>
                         <Text small className="text-muted">{plan.sheets.length} to cut up</Text>
                     </div>
-                    <Text>
-                        Measure each rip from the top edge of its piece in the drawing, and each crosscut from
-                        the left end. Keep the saw cut past the mark, so the piece you measured keeps its full
-                        size. The plan allows {lengthText(plan.kerf)} for each saw cut.
-                    </Text>
+                    {plan.sheets.length > 0 && (
+                        <Text>
+                            Measure each rip from the top edge of its piece in the drawing, and each crosscut from
+                            the left end. Keep the saw cut past the mark, so the piece you measured keeps its full
+                            size. The plan allows {lengthText(plan.kerf)} for each saw cut.
+                        </Text>
+                    )}
                     {plan.sheet_notes.length > 0 && (
                         <ul className="list-disc pt-2 pl-5">
                             {plan.sheet_notes.map((note) => <Text as="li" key={note}>{note}</Text>)}
@@ -85,6 +88,10 @@ export default function CutPlanSheet({ plan }) {
                                 <span className="font-normal text-muted"> · {lengthText(sheet.thickness)} board, {lengthText(sheet.width).replace(" in", "")} x {lengthText(sheet.length)}</span>
                             </Text>
                             <SheetDrawing sheet={sheet} />
+                            {/* No cut names this board, and the drawing is one picture to a screen reader. */}
+                            {sheet.cuts.length === 0 && (
+                                <Text small>No cuts: the whole sheet is {sheet.boards.map((board) => board.label).join(", ")}.</Text>
+                            )}
                             <SheetCuts sheet={sheet} />
                             <SheetOffcuts sheet={sheet} />
                         </div>

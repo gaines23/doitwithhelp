@@ -3,6 +3,10 @@ import { lengthText } from '../engine';
 import { cutTexts, offcutTexts } from './Editor/cutText';
 import { CONTENT, baseStyles, pdfFooter, pdfHeader, savePdf } from './pdfParts';
 
+// A sheet with this many cuts or fewer is kept whole on one page. Every layout the app makes
+// today is within it; a hand-built design can go past it.
+const WHOLE_CUTS = 14;
+
 // The looks only the cut list's PDF has. `colors` also holds `canvas` and `paper`, for the
 // sheet and the boards in a drawing.
 function planStyles(colors) {
@@ -76,30 +80,52 @@ function cutPlanDocument(plan, colors) {
                     </View>
                 ))}
 
-                {plan.sheets.length > 0 && (
-                    <>
-                        <View style={styles.sectionHead} wrap={false}>
+                {/* A plan with no sheet can still have something to say: a board too big for one. */}
+                {plan.sheets.length === 0 && plan.sheet_notes.length > 0 && (
+                    <View wrap={false}>
+                        <View style={styles.sectionHead}>
                             <Text style={styles.h2}>Sheets</Text>
-                            <Text style={styles.small}>{plan.sheets.length} to cut up</Text>
+                            <Text style={styles.small}>0 to cut up</Text>
                         </View>
-                        <Text style={styles.text}>
-                            Measure each rip from the top edge of its piece in the drawing, and each crosscut from the left end. Keep the saw cut past the mark, so the piece you measured keeps its full size. The plan allows {lengthText(plan.kerf)} for each saw cut.
-                        </Text>
                         {plan.sheet_notes.map((note) => <Text key={note} style={styles.bullet}>· {note}</Text>)}
-                        {plan.sheets.map((sheet) => (
-                            // wrap={false}: a sheet's drawing, cuts and leftovers stay on one page.
-                            <View key={sheet.n} style={styles.sheetBlock} wrap={false}>
-                                <Text style={styles.sheetTitle}>
+                    </View>
+                )}
+                {plan.sheets.map((sheet, index) => {
+                    const texts = cutTexts(sheet);
+                    // A sheet with few cuts stays whole on one page. One with more keeps its drawing
+                    // whole and lets its cuts run on to the next page: kept whole it would be taller
+                    // than a page, and its last cuts would be lost off the paper.
+                    const whole = texts.length <= WHOLE_CUTS;
+
+                    return (
+                        <View key={sheet.n} style={styles.sheetBlock} wrap={!whole}>
+                            {/* The section's heading and how to measure go with the first drawing, so
+                                the heading is never left alone at the foot of a page. */}
+                            <View wrap={false}>
+                                {index === 0 && (
+                                    <>
+                                        <View style={styles.sectionHead}>
+                                            <Text style={styles.h2}>Sheets</Text>
+                                            <Text style={styles.small}>{plan.sheets.length} to cut up</Text>
+                                        </View>
+                                        <Text style={styles.text}>
+                                            Measure each rip from the top edge of its piece in the drawing, and each crosscut from the left end. Keep the saw cut past the mark, so the piece you measured keeps its full size. The plan allows {lengthText(plan.kerf)} for each saw cut.
+                                        </Text>
+                                        {plan.sheet_notes.map((note) => <Text key={note} style={styles.bullet}>· {note}</Text>)}
+                                    </>
+                                )}
+                                <Text style={[styles.sheetTitle, index === 0 && { marginTop: 12 }]}>
                                     Sheet {sheet.n}
                                     <Text style={styles.sheetSize}> · {lengthText(sheet.thickness)} board, {lengthText(sheet.width).replace(" in", "")} x {lengthText(sheet.length)}</Text>
                                 </Text>
                                 {sheetDrawing(sheet, styles)}
-                                {cutTexts(sheet).map((text, index) => <Text key={index} style={styles.cut}>{index + 1}. {text}</Text>)}
-                                {sheet.offcuts.length > 0 && <Text style={[styles.small, { marginTop: 4 }]}>Left over: {offcutTexts(sheet).join(", ")}</Text>}
+                                {texts.length === 0 && <Text style={styles.cut}>No cuts: the whole sheet is {sheet.boards.map((board) => board.label).join(", ")}.</Text>}
                             </View>
-                        ))}
-                    </>
-                )}
+                            {texts.map((text, cut) => <Text key={cut} style={styles.cut} wrap={false}>{cut + 1}. {text}</Text>)}
+                            {sheet.offcuts.length > 0 && <Text style={[styles.small, { marginTop: 4 }]}>Left over: {offcutTexts(sheet).join(", ")}</Text>}
+                        </View>
+                    );
+                })}
 
                 {plan.notes.length > 0 && (
                     <View wrap={false}>

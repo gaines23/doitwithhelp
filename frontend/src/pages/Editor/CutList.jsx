@@ -5,7 +5,6 @@ import { cutList } from '../../engine';
 import { requiredToMeasure } from './tapeGroups';
 import { tapeText } from './tapeText';
 import SheetPlan from './SheetPlan';
-import ShoppingList from './ShoppingList';
 
 // The cut list for the design, or what stands in its way.
 export default function CutList({ design, selection, onSelect }) {
@@ -81,7 +80,6 @@ export default function CutList({ design, selection, onSelect }) {
                     </div>
                 )}
                 {list.ready && <SheetPlan rows={list.rows} onSelect={onSelect} selected={selectedRow?.id} />}
-                {list.ready && <ShoppingList list={list} finish={design.finish} />}
             </Stack>
         </section>
     );

@@ -70,16 +70,20 @@ export default function ShoppingList() {
     return (
         // No wider than a Letter page.
         <div className="mx-auto w-full max-w-204 sm:p-5">
-            <TextLink component={Link} to={`/designs/${id}`}>Back to the design</TextLink>
-            {/* Outside the sheet, so it is not part of the PDF. */}
-            {sheet.not_ready.length === 0 && (
-                <div className="my-3">
-                    <Button onClick={download} disabled={pdfState === "working"}>
-                        {pdfState === "working" ? "Making the PDF…" : "Download PDF"}
-                    </Button>
-                    {pdfState === "failed" && <Text small role="alert">The PDF could not be made. Try again.</Text>}
-                </div>
-            )}
+            <div className="flex">
+                <span className="w-max h-max my-auto mr-auto">
+                    <TextLink component={Link} to={`/designs/${id}`}>Back to the design</TextLink>
+                </span>
+                {/* Outside the sheet, so it is not part of the PDF. */}
+                {sheet.not_ready.length === 0 && (
+                    <div className="my-3">
+                        <Button onClick={download} disabled={pdfState === "working"}>
+                            {pdfState === "working" ? "Making the PDF…" : "Download PDF"}
+                        </Button>
+                        {pdfState === "failed" && <Text small role="alert">The PDF could not be made. Try again.</Text>}
+                    </div>
+                )}
+            </div>
             <ShoppingSheet sheet={sheet} />
         </div>
     );

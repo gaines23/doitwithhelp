@@ -106,4 +106,9 @@ describe('pdfName', () => {
   it('still gives a name when the design\'s name has no letter or digit', () => {
     expect(pdfName({ design_name: ' -- ', revision: 1 })).toBe('design-shopping-list-rev1.pdf')
   })
+
+  it('names the cut list\'s PDF when asked for that kind', () => {
+    expect(pdfName({ design_name: 'Closet Test', revision: 194 }, 'cut-list')).toBe('closet-test-cut-list-rev194.pdf')
+    expect(pdfName({ design_name: ' -- ', revision: 1 }, 'cut-list')).toBe('design-cut-list-rev1.pdf')
+  })
 })

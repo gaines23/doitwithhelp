@@ -51,6 +51,13 @@ function KeyedEditor() {
   return <Editor key={id} />;
 }
 
+// The same for a page that only reads a design: a key per id, so going from one design's
+// list to another's never shows the last design's list, its not-found page or its error.
+function Keyed({ page: Page }) {
+  const { id } = useParams();
+  return <Page key={id} />;
+}
+
 export default function App() {
   const { login, signupEnabled } = useAuth();
   const location = useLocation();
@@ -67,8 +74,8 @@ export default function App() {
             <Route path="/" element={<Home/>} />
             <Route path="/designs/new" element={<NewDesign />} />
             <Route path="/designs/:id" element={<KeyedEditor />}/>
-            <Route path="/designs/:id/shopping-list" element={<ShoppingList />} />
-            <Route path="/designs/:id/cut-list" element={<CutPlan />} />
+            <Route path="/designs/:id/shopping-list" element={<Keyed page={ShoppingList} />} />
+            <Route path="/designs/:id/cut-list" element={<Keyed page={CutPlan} />} />
           </Route>
         </Route>
         <Route path="/health" element={<Health />} />

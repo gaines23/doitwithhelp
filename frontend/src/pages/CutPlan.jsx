@@ -56,7 +56,11 @@ export default function CutPlan() {
         // The sheet plan as the engine gives it: each sheet with its boards, cuts and offcuts.
         sheets: layout.sheets,
         kerf: layout.kerf,
-        sheet_notes: [...layout.leftOut, ...layout.notes].map((entry) => entry.message),
+        // What the plan says beside its sheets. With no sheet to cut up, the note that rods are
+        // not cut from one says nothing, so it is left out, as it is in the editor.
+        sheet_notes: [...layout.leftOut, ...layout.notes]
+            .filter((entry) => layout.sheets.length > 0 || entry.what !== "rods")
+            .map((entry) => entry.message),
     };
 
     // Makes the PDF and hands it to the browser. The PDF code is big, so it is loaded only
@@ -78,16 +82,20 @@ export default function CutPlan() {
     return (
         // No wider than a Letter page.
         <div className="mx-auto w-full max-w-204 sm:p-5">
-            <TextLink component={Link} to={`/designs/${id}`}>Back to the design</TextLink>
-            {/* Outside the sheet, so it is not part of the PDF. */}
-            {plan.not_ready.length === 0 ? (
-                <div className="my-3">
-                    <Button onClick={download} disabled={pdfState === "working"}>
-                        {pdfState === "working" ? "Making the PDF…" : "Download PDF"}
-                    </Button>
-                    {pdfState === "failed" && <Text small role="alert">The PDF could not be made. Try again.</Text>}
-                </div>
-            ) : <div className="mb-3" />}
+            <div className="flex">
+                <span className="w-max h-max my-auto mr-auto">
+                    <TextLink component={Link} to={`/designs/${id}`}>Back to the design</TextLink>
+                </span>
+                {/* Outside the sheet, so it is not part of the PDF. */}
+                {plan.not_ready.length === 0 ? (
+                    <div className="my-3">
+                        <Button onClick={download} disabled={pdfState === "working"}>
+                            {pdfState === "working" ? "Making the PDF…" : "Download PDF"}
+                        </Button>
+                        {pdfState === "failed" && <Text small role="alert">The PDF could not be made. Try again.</Text>}
+                    </div>
+                ) : <div className="mb-3" />}
+            </div>
             <CutPlanSheet plan={plan} />
         </div>
     );
