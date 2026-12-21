@@ -75,9 +75,10 @@ export function toolRows(list) {
     return list.map(({ tool, status }) => ({ id: tool, name: TOOL_LABELS[tool], status }));
 }
 
-// The PDF's file name: "closet-test-shopping-list-rev194.pdf". Lower case, and anything
-// that is not a letter or a digit becomes a hyphen.
-export function pdfName(sheet) {
+// A PDF's file name: "closet-test-shopping-list-rev194.pdf". Lower case, and anything that
+// is not a letter or a digit becomes a hyphen. `kind` says which list: "shopping-list" or
+// "cut-list".
+export function pdfName(sheet, kind = "shopping-list") {
     const name = sheet.design_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    return `${name || "design"}-shopping-list-rev${sheet.revision}.pdf`;
+    return `${name || "design"}-${kind}-rev${sheet.revision}.pdf`;
 }
