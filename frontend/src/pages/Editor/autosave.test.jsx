@@ -98,6 +98,68 @@ describe("useAutosave", () => {
         expect(result.current).toBe("saved");
     });
 
+    it("saves an edit made during a save that puts the design back to the last saved value", async () => {
+        const first = deferred();
+        api.updateDesign.mockImplementationOnce(() => first.promise).mockImplementation(saveOk);
+        const { result, rerender } = setup();
+
+        // "b" is on its way to the server when the name is put back to "a", the last saved value.
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);
+        expect(api.updateDesign).toHaveBeenCalledTimes(1);
+        rerender({ design: DESIGN });
+        await wait(1000);
+        // Still one request: the second waits for the first to finish.
+        expect(api.updateDesign).toHaveBeenCalledTimes(1);
+
+        await act(async () => { first.resolve({ ...DESIGN, name: "b", version: 4 }); });
+        await wait(0);
+        // The server now holds "b", so "a" has to be sent, with the version the first save returned.
+        expect(api.updateDesign).toHaveBeenCalledTimes(2);
+        expect(api.updateDesign).toHaveBeenLastCalledWith(7, 4, DESIGN);
+        expect(result.current).toBe("saved");
+
+        // And nothing more goes out once the two agree.
+        await wait(10000);
+        expect(api.updateDesign).toHaveBeenCalledTimes(2);
+    });
+
+    it("saves that edit when the running save answers before the edit's own wait is over", async () => {
+        const first = deferred();
+        api.updateDesign.mockImplementationOnce(() => first.promise).mockImplementation(saveOk);
+        const { result, rerender } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);
+        rerender({ design: DESIGN });
+        // The usual order with a real server: the answer is back well inside the second.
+        await wait(200);
+        await act(async () => { first.resolve({ ...DESIGN, name: "b", version: 4 }); });
+        await wait(0);
+        expect(api.updateDesign).toHaveBeenCalledTimes(1);
+
+        // The edit's own wait ends, and "a" goes out with the version the first save returned.
+        await wait(800);
+        expect(api.updateDesign).toHaveBeenCalledTimes(2);
+        expect(api.updateDesign).toHaveBeenLastCalledWith(7, 4, DESIGN);
+        expect(result.current).toBe("saved");
+    });
+
+    it("does not save again when an edit during a save leaves the design as the save sent it", async () => {
+        const first = deferred();
+        api.updateDesign.mockImplementationOnce(() => first.promise).mockImplementation(saveOk);
+        const { rerender } = setup();
+
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);
+        // A new object with the same content as the one being saved.
+        rerender({ design: { ...DESIGN, name: "b" } });
+        await wait(1000);
+        await act(async () => { first.resolve({ ...DESIGN, name: "b", version: 4 }); });
+        await wait(10000);
+        expect(api.updateDesign).toHaveBeenCalledTimes(1);
+    });
+
     it("stops autosaving after a 409", async () => {
         api.updateDesign.mockRejectedValue(conflict());
         const { result, rerender } = setup();

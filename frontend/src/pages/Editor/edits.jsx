@@ -545,11 +545,29 @@ export function newErrors(before, after) {
 
 // The last step of a refit: removes parts until the design has no error that `before`
 // did not have. Of the parts in an error, the narrowest goes, so a divider goes before a
-// shelf and a shelf in one section before the top shelf. Panels and toe kicks are never
-// removed here, so an error only they can fix is left for the check to report.
+// shelf and a shelf in one section before the top shelf. A panel or a toe kick is never
+// removed to make room, so an error only they can fix is left for the check to report.
+// One panel does go: a panel the new size has left with no height or no depth. There is no
+// board left to build, and no edit removes a panel. A shelf or rod that it held then goes
+// like any other part that does not fit. A toe kick that ran to it goes here, because no
+// check reports a toe kick with an open end, and its drawers go after it.
 export function dropUnbuildable(before, design) {
     const wide = (p) => ("x0" in p ? p.x1 - p.x0 : BOARD_T);
+    const sizeless = newErrors(before, design).filter((error) => error.check === "size").flatMap((error) => error.parts);
+    const noBoard = (p) => p.type === "panel" && sizeless.includes(p.id);
+    // The same array when nothing goes, so a refit that changes nothing is seen as no change.
     let parts = design.parts;
+    if (parts.some(noBoard)) {
+        parts = parts.filter((p) => !noBoard(p));
+        // A toe kick runs from a panel or a side wall to a panel or a side wall. One that has
+        // lost an end goes. The drawers on it then have nothing under them, which the check
+        // reports, so the loop below removes them, with their dividers.
+        const width = design.zone.width?.value;
+        const panels = parts.filter((p) => p.type === "panel");
+        const held = (kick) => (kick.x0 === 0 || panels.some((p) => p.x + BOARD_T === kick.x0))
+            && (kick.x1 === width || panels.some((p) => p.x === kick.x1));
+        parts = parts.filter((p) => p.type !== "kick" || held(p));
+    }
     for (let i = design.parts.length; i > 0; i--) {
         // The first new error with a part that can be removed. One about only a panel or a
         // toe kick is passed over, so it does not hide the errors after it.
