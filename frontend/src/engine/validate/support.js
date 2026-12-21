@@ -5,9 +5,11 @@ import { name, problem } from './problem.js'
 //
 // A board (panel or divider) holds an end that meets its face, when the board covers the
 // part's full height there. It also holds a shelf end that rests on its top edge.
-// Shelves that meet end to end at the same height are one board, so each holds the
-// other's end: the halves of a split shelf are held at their outer ends. Halves at
-// different heights do not meet, and their inner ends are not held.
+// Shelves that meet end to end at the same height, the same depth and the same distance
+// from the back wall are one board, so each holds the other's end: the halves of a split
+// shelf are held at their outer ends. Halves at different heights, or of different
+// depths, are two boards, and their inner ends are not held. The cut list has the same
+// rule (materials/boards.js).
 export function supportProblems(items, zone) {
   const boards = items.filter(({ part }) => part.type === 'panel' || part.type === 'divider')
   const shelves = items.filter(({ part }) => part.type === 'shelf')
@@ -33,7 +35,7 @@ export function supportProblems(items, zone) {
 }
 
 // Whether a board holds the end at x of a shelf or rod with box b.
-function holds(board, b, x, left, isShelf) {
+export function holds(board, b, x, left, isShelf) {
   // A shelf needs some of the board behind it. A rod's whole end must land on the board.
   const deepEnough = isShelf ? overlapsZ(board, b) : board.z0 <= b.z0 && b.z1 <= board.z1
   if (!deepEnough) return false
@@ -43,7 +45,7 @@ function holds(board, b, x, left, isShelf) {
   return onFace || onTop
 }
 
-// Whether another shelf carries on from this end at the same height.
+// Whether another shelf carries on from this end as the same board.
 function meets(other, b, left) {
-  return other.y1 === b.y1 && (left ? other.x1 === b.x0 : other.x0 === b.x1) && overlapsZ(other, b)
+  return other.y1 === b.y1 && (left ? other.x1 === b.x0 : other.x0 === b.x1) && other.z0 === b.z0 && other.z1 === b.z1
 }

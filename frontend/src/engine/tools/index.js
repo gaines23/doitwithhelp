@@ -107,8 +107,9 @@ function experienceOf(profile) {
 /**
  * What the tool answers allow: { cuts, joinery, drawers, needs }.
  *
- * - cuts: 'store' = stock boards cut to length only, no rips. 'guided' = full sheets,
- *   with straight through-cuts made on the saw guide.
+ * - cuts: who makes the saw cuts of the sheet plan. 'store' = the store makes every cut
+ *   and the user uses no saw. 'guided' = the user makes the same cuts, straight
+ *   through-cuts with a circular saw on a saw guide.
  * - joinery: 'screws', 'pocket' or 'dado'. It is the highest method available, not a
  *   set: 'dado' does not mean pocket holes are available too. A dado is routed against a
  *   clamped straightedge.
@@ -133,6 +134,32 @@ export function capabilities(profile) {
     drawers: sheet && exp !== 'none' && (pocket || dado),
     needs: BASICS.filter((tool) => !has(tool)),
   }
+}
+
+/**
+ * The tools a build needs, and whether the answers say the user has each one:
+ * [{ tool, status }], in the order to list them.
+ *
+ * - Every build needs a tape measure and the basics: a drill, a level and a stud finder.
+ * - A circular saw and a saw guide are needed when the user cuts the wood. With store
+ *   cuts, or no answer yet to who cuts, the user needs no saw.
+ * - status is 'have' when the tool is in the answers, 'get' when it is not (it is then
+ *   bought or borrowed), and 'unknown' when the tools question has no answer yet or the
+ *   answer is "I don't know yet".
+ * - A tape measure is not one of the tool questions. It is always 'have': a list of
+ *   tools is only shown for a design measured with one.
+ *
+ * A pocket-hole jig, a table saw and a router are never listed: nothing the engine plans
+ * today needs them.
+ */
+export function toolList(profile) {
+  const answered = Array.isArray(profile?.tools)
+  const statusOf = (tool) => (!answered ? 'unknown' : profile.tools.includes(tool) ? 'have' : 'get')
+  const saws = profile?.cutting === 'self' ? ['circular_saw', 'saw_guide'] : []
+  return [
+    { tool: 'tape_measure', status: 'have' },
+    ...[...BASICS, ...saws].map((tool) => ({ tool, status: statusOf(tool) })),
+  ]
 }
 
 // The skill grade: { level, name, cuts, joinery, drawers, needs }. `level` and `name` are

@@ -1,0 +1,1123 @@
+{
+  "about": "The cut list. Each case is a design in, with the options when there are any, and what cutList must resolve to. Lengths are integers in 1/32 inch. The space is 72 x 96 x 24 in (2304 x 3072 x 768), measured, and most designs are the Balanced layout or its tower. A row's length is a panel's or divider's height and the span of a shelf, toe kick or rod; its width is the board's depth, or a toe kick's height. The board thickness, 24, is the layouts' starting value and is TODO(verify).",
+  "cases": [
+    {
+      "name": "Balanced at 72 x 96 x 24 in with drawers, measured, before the tool questions",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"}
+        ],
+        "doors": {},
+        "tool_profile": {}
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "kick-1", "label": "Toe kick 1", "type": "kick", "parts": ["kick-1"], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "drawers", "parts": ["drawer-1", "drawer-2", "drawer-3"], "message": "Answer the tool questions to see whether drawer boxes can be on this list."},
+          {
+            "what": "walls",
+            "parts": ["shelf-5", "rod-1", "rod-2", "rod-3"],
+            "message": "5 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.",
+            "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}]
+          },
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "the same design with no drawers has nothing left out for them",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 384, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 768, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-6", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-7", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"}
+        ],
+        "doors": {},
+        "tool_profile": {}
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-7", "label": "Shelf 7", "type": "shelf", "parts": ["shelf-7"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+        ],
+        "leftOut": [
+          {
+            "what": "walls",
+            "parts": ["shelf-7", "rod-1", "rod-2", "rod-3"],
+            "message": "5 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.",
+            "ends": [{"row": "shelf-7", "end": "left"}, {"row": "shelf-7", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}]
+          },
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a space with no parts has an empty list",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": []
+      },
+      "result": {"ready": true, "blockers": [], "rows": [], "leftOut": []}
+    },
+    {
+      "name": "a split shelf is one board named after its first half, and the divider on its seam is a board",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1264, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "shelf-6", "type": "shelf", "x0": 1264, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "divider-1", "type": "divider", "x": 1252, "y0": 1152, "h": 360, "z": 0, "d": 432}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1", "shelf-6"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "divider-1", "label": "Divider 1", "type": "divider", "parts": ["divider-1"], "length": 360, "width": 432, "thickness": 24, "nominal": {"length": 360, "width": 432}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "walls", "parts": ["shelf-5"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}]},
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "the first half is the one stored first, whichever side it is on",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 1264, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "shelf-6", "type": "shelf", "x0": 984, "x1": 1264, "y": 1152, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-6", "shelf-1"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "walls", "parts": ["shelf-5"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}]},
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a split shelf, its divider and a toe kick: the divider comes before the toe kick",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1264, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-6", "type": "shelf", "x0": 1264, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "divider-1", "type": "divider", "x": 1252, "y0": 1152, "h": 360, "z": 0, "d": 432}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1", "shelf-6"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "divider-1", "label": "Divider 1", "type": "divider", "parts": ["divider-1"], "length": 360, "width": 432, "thickness": 24, "nominal": {"length": 360, "width": 432}, "allowances": []},
+          {"id": "kick-1", "label": "Toe kick 1", "type": "kick", "parts": ["kick-1"], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "drawers", "parts": ["drawer-1", "drawer-2", "drawer-3"], "message": "Answer the tool questions to see whether drawer boxes can be on this list."},
+          {
+            "what": "walls",
+            "parts": ["shelf-5", "rod-1", "rod-2", "rod-3"],
+            "message": "5 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.",
+            "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}]
+          },
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "shelves of different depths that meet over a panel are two boards",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1264, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "shelf-6", "type": "shelf", "x0": 1264, "x1": 1544, "y": 1152, "z": 0, "d": 384, "contents": "folded"},
+          {"id": "panel-3", "type": "panel", "x": 1252, "h": 1128, "z": 0, "d": 448}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-3", "label": "Panel 3", "type": "panel", "parts": ["panel-3"], "length": 1128, "width": 448, "thickness": 24, "nominal": {"length": 1128, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 280, "width": 448, "thickness": 24, "nominal": {"length": 280, "width": 448}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 280, "width": 384, "thickness": 24, "nominal": {"length": 280, "width": 384}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "walls", "parts": ["shelf-5"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}]},
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "shelves at different distances from the back wall that meet over a panel are two boards",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1264, "y": 1152, "z": 0, "d": 384, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "shelf-6", "type": "shelf", "x0": 1264, "x1": 1544, "y": 1152, "z": 64, "d": 384, "contents": "folded"},
+          {"id": "panel-3", "type": "panel", "x": 1252, "h": 1128, "z": 0, "d": 448}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-3", "label": "Panel 3", "type": "panel", "parts": ["panel-3"], "length": 1128, "width": 448, "thickness": 24, "nominal": {"length": 1128, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 280, "width": 384, "thickness": 24, "nominal": {"length": 280, "width": 384}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 280, "width": 384, "thickness": 24, "nominal": {"length": 280, "width": 384}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "walls", "parts": ["shelf-5"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}]},
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "shelves at different heights that meet end to end are two boards",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1264, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "shelf-6", "type": "shelf", "x0": 1264, "x1": 1544, "y": 1176, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "panel-3", "type": "panel", "x": 1252, "h": 1128, "z": 0, "d": 448},
+          {"id": "divider-2", "type": "divider", "x": 1240, "y0": 1152, "h": 360, "z": 0, "d": 432}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-3", "label": "Panel 3", "type": "panel", "parts": ["panel-3"], "length": 1128, "width": 448, "thickness": 24, "nominal": {"length": 1128, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 280, "width": 448, "thickness": 24, "nominal": {"length": 280, "width": 448}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 280, "width": 448, "thickness": 24, "nominal": {"length": 280, "width": 448}, "allowances": []},
+          {"id": "divider-2", "label": "Divider 2", "type": "divider", "parts": ["divider-2"], "length": 360, "width": 432, "thickness": 24, "nominal": {"length": 360, "width": 432}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "walls", "parts": ["shelf-5"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}]},
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a split top shelf running wall to wall is one board with two wall ends",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 1264, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "shelf-6", "type": "shelf", "x0": 1264, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5", "shelf-6"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []}
+        ],
+        "leftOut": [
+          {
+            "what": "walls",
+            "parts": ["shelf-5", "shelf-6"],
+            "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.",
+            "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}]
+          },
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "shelves with ids of another form keep the order they are stored in",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "right", "type": "shelf", "x0": 1568, "x1": 2304, "y": 1152, "z": 0, "d": 448, "contents": "shoes"},
+          {"id": "shelf-", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "none"},
+          {"id": "left", "type": "shelf", "x0": 0, "x1": 960, "y": 1152, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "right", "label": "Shelf right", "type": "shelf", "parts": ["right"], "length": 736, "width": 448, "thickness": 24, "nominal": {"length": 736, "width": 448}, "allowances": []},
+          {"id": "shelf-", "label": "Shelf shelf-", "type": "shelf", "parts": ["shelf-"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "left", "label": "Shelf left", "type": "shelf", "parts": ["left"], "length": 960, "width": 448, "thickness": 24, "nominal": {"length": 960, "width": 448}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "walls", "parts": ["right", "left"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "right", "end": "right"}, {"row": "left", "end": "left"}]},
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a right end at a wall that rests on a panel standing there is held by the panel",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 1280, "h": 1000, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 2280, "h": 1000, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 1280, "x1": 2304, "y": 1024, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 1000, "width": 448, "thickness": 24, "nominal": {"length": 1000, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 1000, "width": 448, "thickness": 24, "nominal": {"length": 1000, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 1024, "width": 448, "thickness": 24, "nominal": {"length": 1024, "width": 448}, "allowances": []}
+        ],
+        "leftOut": [{"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}]
+      }
+    },
+    {
+      "name": "an end at a wall that rests on a divider standing there is held by the divider",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 0, "x1": 960, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "divider-1", "type": "divider", "x": 0, "y0": 1152, "h": 360, "z": 0, "d": 432},
+          {"id": "shelf-2", "type": "shelf", "x0": 0, "x1": 960, "y": 1536, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 960, "width": 448, "thickness": 24, "nominal": {"length": 960, "width": 448}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 960, "width": 448, "thickness": 24, "nominal": {"length": 960, "width": 448}, "allowances": []},
+          {"id": "divider-1", "label": "Divider 1", "type": "divider", "parts": ["divider-1"], "length": 360, "width": 432, "thickness": 24, "nominal": {"length": 360, "width": 432}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "walls", "parts": ["shelf-1"], "message": "1 end is held only by a wall. The board and fixings that hold it there are not in this list yet.", "ends": [{"row": "shelf-1", "end": "left"}]},
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "an end at a wall that rests on a panel standing there is held by the panel",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 0, "h": 1000, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1000, "h": 1000, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 0, "x1": 1024, "y": 1024, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 1000, "width": 448, "thickness": 24, "nominal": {"length": 1000, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 1000, "width": 448, "thickness": 24, "nominal": {"length": 1000, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 1024, "width": 448, "thickness": 24, "nominal": {"length": 1024, "width": 448}, "allowances": []}
+        ],
+        "leftOut": [{"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}]
+      }
+    },
+    {
+      "name": "one end at a wall",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [{"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448}, {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2176, "z": 352, "contents": "long"}]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "walls", "parts": ["rod-1"], "message": "1 end is held only by a wall. The board and fixings that hold it there are not in this list yet.", "ends": [{"row": "rod-1", "end": "left"}]},
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "ids of another form are used whole in the label and sort last",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "left", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-x", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-10", "type": "panel", "x": 400, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-9", "type": "panel", "x": 200, "h": 2664, "z": 0, "d": 448}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-9", "label": "Panel 9", "type": "panel", "parts": ["panel-9"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-10", "label": "Panel 10", "type": "panel", "parts": ["panel-10"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "left", "label": "Panel left", "type": "panel", "parts": ["left"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-x", "label": "Panel panel-x", "type": "panel", "parts": ["panel-x"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []}
+        ],
+        "leftOut": [{"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}]
+      }
+    },
+    {
+      "name": "tool answers that do not cover drawers: the reasons are the buildability warning's",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"}
+        ],
+        "tool_profile": {"tools": ["drill"], "cutting": "store", "experience": "none"}
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "kick-1", "label": "Toe kick 1", "type": "kick", "parts": ["kick-1"], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+        ],
+        "leftOut": [
+          {
+            "what": "drawers",
+            "parts": ["drawer-1", "drawer-2", "drawer-3"],
+            "message": "Drawer boxes are more than your tool answers cover yet. They need parts you cut yourself, and you chose store cuts. They are a big step for a first build. They need a circular saw, a saw guide and a pocket-hole jig."
+          },
+          {
+            "what": "walls",
+            "parts": ["shelf-5", "rod-1", "rod-2", "rod-3"],
+            "message": "5 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.",
+            "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}]
+          },
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "tool answers that cover drawers: the boxes are still to come",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"}
+        ],
+        "tool_profile": {"tools": ["circular_saw", "saw_guide", "pocket_hole_jig"], "cutting": "self", "experience": "kits"}
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "kick-1", "label": "Toe kick 1", "type": "kick", "parts": ["kick-1"], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "drawers", "parts": ["drawer-1", "drawer-2", "drawer-3"], "message": "Drawer boxes and their slides are not in this list yet."},
+          {
+            "what": "walls",
+            "parts": ["shelf-5", "rod-1", "rod-2", "rod-3"],
+            "message": "5 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.",
+            "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}]
+          },
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a typed size is not a measured one: nothing is listed",
+      "design": {
+        "zone": {"width": {"value": 2304, "source": "entered"}, "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}}, "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}},
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "result": {"ready": false, "blockers": [{"reason": "measure", "message": "Measure the space with a tape first.", "paths": ["width.top", "width.middle", "width.bottom"]}], "rows": [], "leftOut": []}
+    },
+    {
+      "name": "an estimated size with one reading still needs the others",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "estimated", "readings": {"left": 772}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "result": {"ready": false, "blockers": [{"reason": "measure", "message": "Measure the space with a tape first.", "paths": ["depth.right"]}], "rows": [], "leftOut": []}
+    },
+    {
+      "name": "the screen says what else must be measured",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}},
+          "opening": {"width": {"value": 1920, "source": "measured"}},
+          "obstacles": []
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "options": {"required": ["width", "height", "depth", "opening.width", "opening.height", "baseboard.height", "obstacles"]},
+      "result": {"ready": false, "blockers": [{"reason": "measure", "message": "Measure the space with a tape first.", "paths": ["opening.height", "baseboard.height"]}], "rows": [], "leftOut": []}
+    },
+    {
+      "name": "the three sizes must be measured even when the screen names none of them",
+      "design": {
+        "zone": {"width": {"value": 2304, "source": "estimated"}, "height": {"value": 3072, "source": "estimated"}, "depth": {"value": 768, "source": "estimated"}, "opening": {"left": {"value": 0, "source": "measured"}}},
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "options": {"required": ["opening.left"]},
+      "result": {
+        "ready": false,
+        "blockers": [{"reason": "measure", "message": "Measure the space with a tape first.", "paths": ["width.top", "width.middle", "width.bottom", "height.left", "height.right", "depth.left", "depth.right"]}],
+        "rows": [],
+        "leftOut": []
+      }
+    },
+    {
+      "name": "an empty list from the screen still needs the three sizes",
+      "design": {
+        "zone": {"width": {"value": 2304, "source": "estimated"}, "height": {"value": 3072, "source": "estimated"}, "depth": {"value": 768, "source": "estimated"}},
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "options": {"required": []},
+      "result": {
+        "ready": false,
+        "blockers": [{"reason": "measure", "message": "Measure the space with a tape first.", "paths": ["width.top", "width.middle", "width.bottom", "height.left", "height.right", "depth.left", "depth.right"]}],
+        "rows": [],
+        "leftOut": []
+      }
+    },
+    {
+      "name": "everything the screen asks for is measured",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}},
+          "baseboard": {"height": {"value": 0, "source": "measured"}, "thickness": {"value": 0, "source": "measured"}},
+          "obstacles": []
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 384, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 768, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-6", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-7", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"}
+        ]
+      },
+      "options": {"required": ["width", "height", "depth", "baseboard.height", "baseboard.thickness", "obstacles"]},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-7", "label": "Shelf 7", "type": "shelf", "parts": ["shelf-7"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+        ],
+        "leftOut": [
+          {
+            "what": "walls",
+            "parts": ["shelf-7", "rod-1", "rod-2", "rod-3"],
+            "message": "5 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.",
+            "ends": [{"row": "shelf-7", "end": "left"}, {"row": "shelf-7", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}]
+          },
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a design with an error is not listed, and the warning beside it is not among the reasons",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1500, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "rod-4", "type": "rod", "x0": 1568, "x1": 2304, "y": 640, "z": 352, "contents": "short"}
+        ]
+      },
+      "result": {
+        "ready": false,
+        "blockers": [{"reason": "problems", "message": "Fix the problems in the design first.", "problems": [{"check": "support", "severity": "error", "parts": ["shelf-2"], "message": "The right end of a shelf isn't held by a panel, a divider or a wall."}]}],
+        "rows": [],
+        "leftOut": []
+      }
+    },
+    {
+      "name": "a design that is neither measured nor buildable gets both reasons, what to measure first",
+      "design": {
+        "zone": {"width": {"value": 2304, "source": "entered"}, "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}}, "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}},
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1500, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "result": {
+        "ready": false,
+        "blockers": [
+          {"reason": "measure", "message": "Measure the space with a tape first.", "paths": ["width.top", "width.middle", "width.bottom"]},
+          {"reason": "problems", "message": "Fix the problems in the design first.", "problems": [{"check": "support", "severity": "error", "parts": ["shelf-2"], "message": "The right end of a shelf isn't held by a panel, a divider or a wall."}]}
+        ],
+        "rows": [],
+        "leftOut": []
+      }
+    },
+    {
+      "name": "a warning alone does not stop the list",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 384, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 768, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-6", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-7", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "rod-4", "type": "rod", "x0": 1568, "x1": 2304, "y": 640, "z": 352, "contents": "short"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
+          {"id": "shelf-7", "label": "Shelf 7", "type": "shelf", "parts": ["shelf-7"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []},
+          {"id": "rod-4", "label": "Rod 4", "type": "rod", "parts": ["rod-4"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+        ],
+        "leftOut": [
+          {
+            "what": "walls",
+            "parts": ["shelf-7", "rod-1", "rod-2", "rod-3", "rod-4"],
+            "message": "6 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.",
+            "ends": [{"row": "shelf-7", "end": "left"}, {"row": "shelf-7", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}, {"row": "rod-4", "end": "right"}]
+          },
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "a part with a missing field stops the list, and the design is not checked for problems",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1500, "y": 1536, "z": 0, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "result": {"ready": false, "blockers": [{"reason": "parts", "message": "Some parts of this design can't be read, so no list can be made from it.", "errors": [{"path": "3.d", "message": "Required."}]}], "rows": [], "leftOut": []}
+    },
+    {
+      "name": "a part whose type is a list stops the list: it is not read as that type",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-9", "type": ["shelf"], "x0": 0, "x1": 960, "y": 1152, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "result": {
+        "ready": false,
+        "blockers": [{"reason": "parts", "message": "Some parts of this design can't be read, so no list can be made from it.", "errors": [{"path": "14.type", "message": "Must be one of panel, shelf, rod, drawer, divider, kick."}]}],
+        "rows": [],
+        "leftOut": []
+      }
+    },
+    {
+      "name": "a part of an unknown type stops the list: it is not skipped",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "hook-1", "type": "hook", "x": 100, "y": 2000}
+        ]
+      },
+      "result": {
+        "ready": false,
+        "blockers": [{"reason": "parts", "message": "Some parts of this design can't be read, so no list can be made from it.", "errors": [{"path": "14.type", "message": "Must be one of panel, shelf, rod, drawer, divider, kick."}]}],
+        "rows": [],
+        "leftOut": []
+      }
+    },
+    {
+      "name": "no sizes, no parts list",
+      "design": {"zone": {}},
+      "result": {
+        "ready": false,
+        "blockers": [
+          {"reason": "parts", "message": "Some parts of this design can't be read, so no list can be made from it.", "errors": [{"path": "", "message": "Must be a list."}]},
+          {"reason": "measure", "message": "Measure the space with a tape first.", "paths": ["width.top", "width.middle", "width.bottom", "height.left", "height.right", "depth.left", "depth.right"]}
+        ],
+        "rows": [],
+        "leftOut": []
+      }
+    },
+    {
+      "name": "no design",
+      "design": null,
+      "result": {
+        "ready": false,
+        "blockers": [
+          {"reason": "parts", "message": "Some parts of this design can't be read, so no list can be made from it.", "errors": [{"path": "", "message": "Must be a list."}]},
+          {"reason": "measure", "message": "Measure the space with a tape first.", "paths": ["width.top", "width.middle", "width.bottom", "height.left", "height.right", "depth.left", "depth.right"]}
+        ],
+        "rows": [],
+        "leftOut": []
+      }
+    }
+  ]
+}

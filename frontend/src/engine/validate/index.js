@@ -7,6 +7,7 @@ import { doorProblems, drawerReach } from './door.js'
 import { obstacleProblems } from './obstacle.js'
 import { outsideProblems } from './outside.js'
 import { overlapProblems } from './overlap.js'
+import { sizeProblems } from './size.js'
 import { spaceProblems } from './space.js'
 import { supportProblems } from './support.js'
 import { toolProblems } from './tools.js'
@@ -26,7 +27,7 @@ export const CHECK_DEFAULTS = {
 }
 
 // The buildability check. Returns a list of problems, each
-// { check, severity, parts, message }: the check that found it ('zone', 'overlap',
+// { check, severity, parts, message }: the check that found it ('zone', 'size', 'overlap',
 // 'outside', 'support', 'base', 'clearance', 'obstacle', 'door' or 'tools'), 'error' or
 // 'warning',
 // the ids of the parts involved and a plain-language message. A problem about an obstacle
@@ -48,6 +49,7 @@ export function buildProblems(design, settings = CHECK_DEFAULTS) {
   const { zone, s, items } = ready
 
   return [
+    ...sizeProblems(items),
     ...overlapProblems(items),
     ...outsideProblems(items, zone),
     ...supportProblems(items, zone),

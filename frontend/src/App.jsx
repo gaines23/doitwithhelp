@@ -39,6 +39,8 @@ const Login = lazy(() => import('./pages/Login.jsx'));
 const Health = lazy(() => import('./pages/Health.jsx'));
 const Editor = lazy(() => import('./pages/Editor/EditorLayout.jsx'));
 const NewDesign = lazy(() => import('./pages/NewDesign.jsx'));
+const ShoppingList = lazy(() => import('./pages/ShoppingList.jsx'));
+const CutPlan = lazy(() => import('./pages/CutPlan.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
 // Opening another design from the side menu changes only :id, so the same Editor would stay
@@ -47,6 +49,13 @@ const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 function KeyedEditor() {
   const { id } = useParams();
   return <Editor key={id} />;
+}
+
+// The same for a page that only reads a design: a key per id, so going from one design's
+// list to another's never shows the last design's list, its not-found page or its error.
+function Keyed({ page: Page }) {
+  const { id } = useParams();
+  return <Page key={id} />;
 }
 
 export default function App() {
@@ -65,6 +74,8 @@ export default function App() {
             <Route path="/" element={<Home/>} />
             <Route path="/designs/new" element={<NewDesign />} />
             <Route path="/designs/:id" element={<KeyedEditor />}/>
+            <Route path="/designs/:id/shopping-list" element={<Keyed page={ShoppingList} />} />
+            <Route path="/designs/:id/cut-list" element={<Keyed page={CutPlan} />} />
           </Route>
         </Route>
         <Route path="/health" element={<Health />} />
@@ -75,4 +86,3 @@ export default function App() {
   )
   
 }
-

@@ -142,7 +142,10 @@ export function useAutosave(design, onSaved, onLost) {
 
         clearTimeout(timerRef.current);
         if (stoppedRef.current) return;
-        if (JSON.stringify(design) === lastSavedRef.current) return;
+        // Nothing to save when the design is what the server has. That is only known while no
+        // save is running: a running save is about to make the server hold something else, so
+        // an edit that puts the design back to the last saved value still has to go out.
+        if (!inFlightRef.current && JSON.stringify(design) === lastSavedRef.current) return;
         timerRef.current = setTimeout(save, DELAY_MS);
     }, [design, save]);
 

@@ -28,6 +28,18 @@ function edit(state, design, group = null) {
     return { ...state, design, past: [...state.past, pick(state.design)], future: [], group };
 }
 
+// A document from the history, or a saved copy, with the wall answer the design has now.
+// What the walls are made of is one of the tool questions, stored with the space: it is an
+// answer, not a change to the design. So it adds no undo step, and an undo, a redo or a
+// restored copy leaves it as it is.
+function withWall(doc, design) {
+    if (doc.zone.wall === design.zone.wall) return doc;
+    const zone = { ...doc.zone };
+    if ("wall" in design.zone) zone.wall = design.zone.wall;
+    else delete zone.wall;
+    return { ...doc, zone };
+}
+
 // A selected section is stored by its edges, and an undo or a redo can move the panels
 // under it. Selects the section that is now where its middle was, or nothing.
 function reselect(state) {
@@ -95,7 +107,10 @@ function reduce(state, action) {
             return edit(state, {...state.design, [action.name]: action.value}, action.group);
         case "setIn": {
             const section = {...state.design[action.section], [action.key]: action.value};
-            return edit(state, {...state.design, [action.section]: section}, action.group);
+            const design = {...state.design, [action.section]: section};
+            // The wall answer: saved like any change, but not an undo step. See withWall.
+            if (action.section === "zone" && action.key === "wall") return { ...state, design };
+            return edit(state, design, action.group);
         }
         case "commit": {
             if (!state.group) return state;
@@ -123,14 +138,16 @@ function reduce(state, action) {
                 const [id, key] = state.group.split(".");
                 if (key) ({ design, notice } = typedPart(last, design, id, key));
             }
-            const same = sorted(last) === sorted(pick(design));
+            // The wall answer is no part of a step, so one given while this step was open does
+            // not make the step a change.
+            const same = Boolean(last) && sorted(withWall(last, design)) === sorted(pick(design));
             return { ...state, design, past: same ? state.past.slice(0, -1) : state.past, group: null, notice };
         }
         case "undo": {
             if (state.past.length === 0) return state;
             return reselect({
                 ...state,
-                design: {...state.design, ...state.past[state.past.length - 1]},
+                design: {...state.design, ...withWall(state.past[state.past.length - 1], state.design)},
                 past: state.past.slice(0, -1),
                 future: [pick(state.design), ...state.future],
                 group: null,
@@ -141,7 +158,7 @@ function reduce(state, action) {
             const [next, ...future] = state.future;
             return reselect({
                 ...state,
-                design: {...state.design, ...next},
+                design: {...state.design, ...withWall(next, state.design)},
                 past: [...state.past, pick(state.design)],
                 future,
                 group: null,
@@ -216,7 +233,8 @@ function reduce(state, action) {
             return edit(state, { ...state.design, parts });
         }
         case "restore": {
-            const {zone, doors, finish, parts} = action.snapshot;
+            // The copy's wall answer is the one from when it was saved. See withWall.
+            const {zone, doors, finish, parts} = withWall(action.snapshot, state.design);
             return { ...edit(state, { ...state.design, zone, doors, finish, parts }), selection: null };
         }
         default:

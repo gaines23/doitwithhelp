@@ -597,3 +597,119 @@ describe('obstacles', () => {
     expect(state.past).toHaveLength(0)
   })
 })
+
+describe('the wall answer', () => {
+  // What the walls are made of is a tool question that is stored with the space.
+  const wall = (type) => ({ type: 'setIn', section: 'zone', key: 'wall', value: { type } })
+  const flip = { type: 'flip' }
+  const undo = { type: 'undo' }
+  const redo = { type: 'redo' }
+
+  it('is stored, and adds no undo step', () => {
+    const start = loaded()
+    const state = designReducer(start, wall('drywall'))
+    expect(state.design.zone.wall).toEqual({ type: 'drywall' })
+    expect(state.past).toHaveLength(0)
+    // The rest of the space is as it was.
+    expect(state.design.zone.width).toBe(start.design.zone.width)
+  })
+
+  it('stays as it is when an earlier change is undone, and when it is redone', () => {
+    const answered = run(loaded(), flip, wall('drywall'))
+    expect(answered.past).toHaveLength(1)
+
+    const undone = designReducer(answered, undo)
+    expect(undone.design.parts).toBe(balanced)
+    expect(undone.design.zone.wall).toEqual({ type: 'drywall' })
+
+    // Answered again after the undo: the redo brings back the flip, not the old answer.
+    const redone = run(undone, wall('plaster'), redo)
+    expect(redone.design.parts).toEqual(answered.design.parts)
+    expect(redone.design.zone.wall).toEqual({ type: 'plaster' })
+  })
+
+  it('does not throw away what could be redone', () => {
+    const state = run(loaded(), flip, undo, wall('drywall'))
+    expect(state.future).toHaveLength(1)
+    expect(designReducer(state, redo).design.parts).not.toBe(balanced)
+  })
+
+  it('leaves a design with no wall answer without one after an undo', () => {
+    const state = run(loaded(), flip, undo)
+    expect('wall' in state.design.zone).toBe(false)
+  })
+
+  // A saved copy as the server returns it. It holds the whole space, the wall answer included.
+  const copyOf = (state) => ({
+    id: 7,
+    design: 1,
+    created_on: '2026-12-07T10:00:00Z',
+    ...structuredClone({ zone: state.design.zone, doors: state.design.doors, finish: state.design.finish, parts: state.design.parts }),
+  })
+  const restore = (snapshot) => ({ type: 'restore', snapshot })
+
+  it('stays as it is when a saved copy is restored, and when the restore is undone', () => {
+    const answered = run(loaded(), wall('drywall'))
+    const snapshot = copyOf(answered)
+    const state = run(answered, wall('plaster'), flip, restore(snapshot))
+    expect(state.design.parts).toEqual(balanced)
+    expect(state.design.zone.wall).toEqual({ type: 'plaster' })
+
+    const undone = designReducer(state, undo)
+    expect(undone.design.parts).not.toEqual(balanced)
+    expect(undone.design.zone.wall).toEqual({ type: 'plaster' })
+  })
+
+  it('is not lost to a copy saved before the question was answered', () => {
+    const snapshot = copyOf(loaded())
+    const state = run(loaded(), wall('plaster'), flip, restore(snapshot))
+    expect(state.design.zone.wall).toEqual({ type: 'plaster' })
+    expect(designReducer(state, undo).design.zone.wall).toEqual({ type: 'plaster' })
+  })
+
+  it('is not taken from a copy by a design that has no answer', () => {
+    const snapshot = copyOf(run(loaded(), wall('drywall'), setZone('depth', 30), commit))
+    const state = run(loaded(), restore(snapshot))
+    expect('wall' in state.design.zone).toBe(false)
+    // The rest of the copy's space is restored.
+    expect(state.design.zone.depth).toEqual(size(30))
+  })
+
+  it('does not keep an open step that changed nothing else', () => {
+    // Move up, move back down, answer the question, then click away from the shelf.
+    const move = (y) => ({ type: 'moveY', id: 'shelf-3', y: inches(y), group: 'move:shelf-3' })
+    const moved = run(loaded(), move(61), move(60))
+    expect(moved.past).toHaveLength(1)
+    expect(byId(moved, 'shelf-3').y).toBe(inches(60))
+
+    const state = run(moved, wall('drywall'), { type: 'select', selection: null })
+    expect(state.past).toHaveLength(0)
+    expect(state.design.zone.wall).toEqual({ type: 'drywall' })
+  })
+
+  it('still makes an undo step of any other change to the space', () => {
+    const state = run(loaded(), wall('drywall'), setZone('depth', 30), commit)
+    expect(state.past).toHaveLength(1)
+    const undone = designReducer(state, undo)
+    expect(undone.design.zone.depth).toEqual(size(24))
+    expect(undone.design.zone.wall).toEqual({ type: 'drywall' })
+  })
+})
+
+describe('a height that leaves a panel with no size', () => {
+  it('removes that panel with the parts that no longer fit, in one undo step', () => {
+    // 9 in is a real height typed by mistake on the way to 96: no panel can stand in it.
+    const state = run(loaded(), setZone('height', 9), commit)
+    const panels = state.design.parts.filter((part) => part.type === 'panel')
+    expect(panels.filter((panel) => panel.h <= 0)).toEqual([])
+    expect(errors(state).filter((error) => error.check === 'size')).toEqual([])
+    expect(state.past).toHaveLength(1)
+    // Undo brings every part back.
+    expect(designReducer(state, { type: 'undo' }).design.parts).toBe(balanced)
+  })
+
+  it('keeps every panel when the new height still leaves it a size', () => {
+    const state = run(loaded(), setZone('height', 80), commit)
+    expect(state.design.parts.filter((part) => part.type === 'panel')).toHaveLength(balanced.filter((part) => part.type === 'panel').length)
+  })
+})

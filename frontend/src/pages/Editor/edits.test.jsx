@@ -652,6 +652,78 @@ describe('refitHeight', () => {
     expect(errors(parts, lower)).toEqual([])
   })
 
+  it('leaves a panel with no height for dropUnbuildable, which removes it and what stood on it', () => {
+    const tiny = inches(9)
+    const refit = refitHeight(balanced, H, tiny)
+    // The refit alone leaves the tall panels with less than no height.
+    expect(refit.filter((p) => p.type === 'panel' && p.h <= 0).map((p) => p.id)).toEqual(['panel-1', 'panel-2'])
+
+    const parts = dropUnbuildable({ zone, parts: balanced }, { zone: { ...zone, height: dim(tiny) }, parts: refit })
+    expect(parts.filter((p) => p.type === 'panel')).toEqual([])
+    expect(errors(parts, tiny).filter((error) => error.check === 'size')).toEqual([])
+  })
+
+  it('removes a drawer that stood between panels that are gone, with its toe kick', () => {
+    // The bottom drawer split top and bottom: its lower half ends under 9 in, so it would
+    // fit in a room 12 in high. No check reports a drawer with nothing at its sides.
+    const start = split(balanced, 'drawer-1', 'top', H)
+    const low = inches(12)
+    const refit = refitHeight(start, H, low)
+    expect(byId(refit, 'drawer-1')).toBe(byId(start, 'drawer-1'))
+
+    const parts = dropUnbuildable({ zone, parts: start }, { zone: { ...zone, height: dim(low) }, parts: refit })
+    expect(parts.filter((p) => ['panel', 'drawer', 'kick'].includes(p.type))).toEqual([])
+    expect(errors(parts, low)).toEqual([])
+  })
+
+  it('removes drawers that stood side by side between those panels, with their divider', () => {
+    // Split side by side, then each half top and bottom: two short drawers with a divider
+    // between them. Each has lost the panel at its outer side.
+    const halves = split(balanced, 'drawer-1', 'side', H)
+    const other = added(balanced, halves).find((p) => p.type === 'drawer').id
+    const start = split(split(halves, 'drawer-1', 'top', H), other, 'top', H)
+    const low = inches(12)
+
+    const parts = dropUnbuildable({ zone, parts: start }, { zone: { ...zone, height: dim(low) }, parts: refitHeight(start, H, low) })
+    expect(parts.filter((p) => ['panel', 'drawer', 'kick', 'divider'].includes(p.type))).toEqual([])
+    expect(errors(parts, low)).toEqual([])
+  })
+
+  it('removes what stood against one panel that is gone, and keeps the panel that still has a size', () => {
+    // Not a size any refit gives: one panel alone with no height. The drawers and the toe
+    // kick ran from it to the other panel, so they have lost an end.
+    const halves = split(balanced, 'drawer-1', 'side', H)
+    for (const [gone, kept, rod] of [['panel-1', 'panel-2', 'rod-3'], ['panel-2', 'panel-1', 'rod-1']]) {
+      const broken = halves.map((p) => (p.id === gone ? { ...p, h: 0 } : p))
+      const parts = dropUnbuildable({ zone, parts: halves }, { zone, parts: broken })
+      expect(parts.filter((p) => p.type === 'panel').map((p) => p.id)).toEqual([kept])
+      expect(parts.filter((p) => ['drawer', 'kick', 'divider'].includes(p.type))).toEqual([])
+      // The rod on the far side of the panel that is left was never held by the one that went.
+      expect(byId(parts, rod)).toBe(byId(balanced, rod))
+      expect(errors(parts)).toEqual([])
+    }
+  })
+
+  it('keeps a toe kick and its drawers that stand between a side wall and a panel that is left', () => {
+    // The drawers moved to the left section, from the wall to panel-1, and panel-2 alone
+    // has no height.
+    const leftStack = balanced.map((p) => (
+      p.type === 'kick' || p.type === 'drawer' ? { ...p, x0: 0, x1: byId(balanced, 'panel-1').x } : p
+    )).filter((p) => !p.id.startsWith('rod-'))
+    const broken = leftStack.map((p) => (p.id === 'panel-2' ? { ...p, h: 0 } : p))
+
+    const parts = dropUnbuildable({ zone, parts: leftStack }, { zone, parts: broken })
+    expect(parts.filter((p) => p.type === 'kick' || p.type === 'drawer')).toEqual(leftStack.filter((p) => p.type === 'kick' || p.type === 'drawer'))
+    expect(byId(parts, 'panel-2')).toBeUndefined()
+  })
+
+  it('does not remove a panel that already had no size before the change', () => {
+    // A stored panel with no height is an old error, not something this refit did.
+    const broken = balanced.map((p) => (p.id === 'panel-1' ? { ...p, h: 0 } : p))
+    const design = { zone, parts: broken }
+    expect(dropUnbuildable(design, design)).toBe(broken)
+  })
+
   it('returns the same array while the top shelf is within reach under both ceilings', () => {
     expect(refitHeight(balanced, H, inches(120))).toBe(balanced)
   })
