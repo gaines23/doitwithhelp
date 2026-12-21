@@ -15,6 +15,26 @@ export function toInches(units) {
   return units / UNITS_PER_INCH
 }
 
+// A stored length as text for a reader: "30 in", "21 3/4 in", "3/4 in". The fraction is in
+// lowest terms and nothing is rounded, because a stored length is exact. Throws a TypeError
+// for anything that is not a whole number of units, zero or more: a length that is missing
+// or wrong must not be printed as if it were a size.
+export function lengthText(units) {
+  if (!Number.isSafeInteger(units) || units < 0) {
+    throw new TypeError(`A length must be a whole number of 1/32 in, zero or more. Got ${String(units)}.`)
+  }
+  let top = units % UNITS_PER_INCH
+  let bottom = UNITS_PER_INCH
+  const whole = (units - top) / UNITS_PER_INCH
+  // 16/32 is 1/2: halve both while the top is even.
+  while (top > 0 && top % 2 === 0) {
+    top /= 2
+    bottom /= 2
+  }
+  if (top === 0) return `${whole} in`
+  return whole === 0 ? `${top}/${bottom} in` : `${whole} ${top}/${bottom} in`
+}
+
 // ---------------------------------------------------------------------------
 // Zone shape. Checks structure only, never buildability: a design that can't be
 // built must still save. Kept in step with backend designs/zone.py through the

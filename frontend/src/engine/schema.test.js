@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { UNITS_PER_INCH, roundHalfUp, toInches, toUnits, validateDoors, validateParts, validateZone } from './schema.js'
+import { UNITS_PER_INCH, lengthText, roundHalfUp, toInches, toUnits, validateDoors, validateParts, validateZone } from './schema.js'
 import doorFixtures from './fixtures/doors.json'
 import partFixtures from './fixtures/parts.json'
 import zoneFixtures from './fixtures/zone.json'
@@ -18,8 +18,52 @@ describe('units', () => {
     expect(Number.isInteger(toUnits(1 / 64))).toBe(true)
   })
 
-  it('converts units to inches', () => {
+    it('converts units to inches', () => {
     expect(toInches(48)).toBe(1.5)
+  })
+})
+
+describe('lengthText', () => {
+  it('writes a stored length the way a tape reads it, with its unit', () => {
+    expect(lengthText(960)).toBe('30 in')
+    expect(lengthText(696)).toBe('21 3/4 in')
+    expect(lengthText(42)).toBe('1 5/16 in')
+    expect(lengthText(24)).toBe('3/4 in')
+    expect(lengthText(2616)).toBe('81 3/4 in')
+  })
+
+  it('writes the fraction in lowest terms', () => {
+    expect(lengthText(16)).toBe('1/2 in')
+    expect(lengthText(8)).toBe('1/4 in')
+    expect(lengthText(4)).toBe('1/8 in')
+    expect(lengthText(2)).toBe('1/16 in')
+    expect(lengthText(1)).toBe('1/32 in')
+    expect(lengthText(33)).toBe('1 1/32 in')
+    expect(lengthText(63)).toBe('1 31/32 in')
+  })
+
+  it('writes zero and whole inches with no fraction', () => {
+    expect(lengthText(0)).toBe('0 in')
+    expect(lengthText(32)).toBe('1 in')
+    expect(lengthText(3072)).toBe('96 in')
+  })
+
+  it('reads back to the same length, in lowest terms, for every length up to 10 in', () => {
+    for (let units = 0; units <= 320; units += 1) {
+      const text = lengthText(units)
+      const parts = text.replace(' in', '').split(' ')
+      const inches = Number(parts.find((part) => !part.includes('/')) ?? 0)
+      const [top, bottom] = (parts.find((part) => part.includes('/')) ?? '0/1').split('/').map(Number)
+      expect(inches * 32 + top * (32 / bottom), text).toBe(units)
+      // With 32 underneath, lowest terms means an odd number on top.
+      expect(top === 0 || top % 2 === 1, text).toBe(true)
+    }
+  })
+
+  it('refuses anything that is not a whole number of units, zero or more', () => {
+    for (const bad of [-1, 1.5, NaN, Infinity, '960', null, undefined, true, [960], 2 ** 53]) {
+      expect(() => lengthText(bad), String(bad)).toThrow(TypeError)
+    }
   })
 })
 

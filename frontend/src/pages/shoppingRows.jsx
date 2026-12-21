@@ -1,0 +1,53 @@
+import { lengthText } from '../engine';
+
+// "48 in" without its unit, for a size written as "48 x 96 in".
+const bare = (units) => lengthText(units).replace(" in", "");
+
+// The engine's shopping lines as the rows the sheet shows:
+//   { id, qty, unit, name, spec, lengths, total_length, unverified }
+// `qty` and `unit` are the big figure and the small word under it. `spec` is a second line
+// of text, or null. `lengths` and `total_length` are stored lengths, for a line bought as
+// several cut pieces, or null. `unverified` marks a line whose numbers are not checked yet.
+// No engine line is one today.
+export function materialRows(lines) {
+    return lines.map((line) => {
+        const row = { id: line.id, spec: null, lengths: null, total_length: null, unverified: false };
+        if (line.what === "sheets") {
+            return {
+                ...row,
+                qty: line.count,
+                unit: line.count === 1 ? "sheet" : "sheets",
+                name: `${lengthText(line.thickness)} board, ${line.color}`,
+                spec: `${bare(line.width)} x ${lengthText(line.length)} each`,
+            };
+        }
+        if (line.what === "edge_banding") {
+            return {
+                ...row,
+                qty: bare(line.length),
+                unit: "inches",
+                name: `Edge banding, ${line.color}`,
+                spec: `For ${lengthText(line.thickness)} board`,
+            };
+        }
+        if (line.what === "rods") {
+            return {
+                ...row,
+                qty: line.count,
+                unit: line.count === 1 ? "rod" : "rods",
+                name: `Closet rod, ${line.material}, ${lengthText(line.diameter)} across`,
+                lengths: line.lengths,
+                total_length: line.length,
+            };
+        }
+        // Two for each rod, so never one.
+        return { ...row, qty: line.count, unit: "sockets", name: "Rod sockets", spec: `For a ${lengthText(line.diameter)} rod` };
+    });
+}
+
+// The PDF's file name: "closet-test-shopping-list-rev194.pdf". Lower case, and anything
+// that is not a letter or a digit becomes a hyphen.
+export function pdfName(sheet) {
+    const name = sheet.design_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return `${name || "design"}-shopping-list-rev${sheet.revision}.pdf`;
+}
