@@ -54,7 +54,8 @@ export async function cutList(design, options = {}, settings = MATERIALS_DEFAULT
 }
 
 /**
- * The sheet plan: how many sheets to buy and where each board of a cut list is cut from.
+ * The sheet plan: how many sheets to buy, where each board of a cut list is cut from, and
+ * the saw cuts that get it out.
  * Resolves to { ready, blockers, sheets, buy, leftOut, notes, kerf }.
  *
  * - ready: false only when a setting can't be used. The sheet size and the saw cut are

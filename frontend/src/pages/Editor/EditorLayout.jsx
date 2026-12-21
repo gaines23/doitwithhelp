@@ -180,6 +180,7 @@ export default function EditorLayout() {
                     <Changes past={state.past} design={design} />
                     <CutList
                         design={design}
+                        selection={selection}
                         onSelect={(id) => dispatch({type: "select", selection: {kind: "part", id}})}
                     />
 

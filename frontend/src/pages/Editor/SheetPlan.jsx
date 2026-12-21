@@ -3,10 +3,12 @@ import { Text } from '../../ui/ui';
 import { sheetPlan } from '../../engine';
 import { tapeText } from './tapeText';
 import SheetDrawing from './SheetDrawing';
+import SheetCuts from './SheetCuts';
+import SheetOffcuts from './SheetOffCuts';
 
 // The sheet plan for the rows of a cut list: the sheets to buy, what is not cut from a
 // sheet, and which boards come from each sheet.
-export default function SheetPlan({ rows, onSelect }) {
+export default function SheetPlan({ rows, selected, onSelect }) {
     const [plan, setPlan] = useState(null);
 
     // sheetPlan is async. `current` drops an answer that arrives after the rows changed again.
@@ -42,6 +44,15 @@ export default function SheetPlan({ rows, onSelect }) {
                     ))}
                 </ul>
             )}
+
+            {plan.sheets.some((sheet) => sheet.cuts.length > 0) && (
+                <Text small className="py-4">
+                    Measure each rip from the top edge of its piece in the drawing, and each crosscut from
+                    the left end. Keep the saw cut past the mark, so the piece you measured keeps its full
+                    size. The plan allows {tapeText(plan.kerf)}{"\u00a0"}in for each saw cut.
+                </Text>
+            )}
+
             {/* A no-break space inside each name, so a narrow screen breaks a line after a comma
                 and never between "Shelf" and its number. */}
             {plan.sheets.map((sheet) => (
@@ -49,7 +60,9 @@ export default function SheetPlan({ rows, onSelect }) {
                     <Text small>
                         Sheet {sheet.n}: {sheet.boards.map((board) => board.label.replaceAll(" ", "\u00a0")).join(", ")}
                     </Text>
-                    <SheetDrawing sheet={sheet} onSelect={onSelect} />
+                    <SheetDrawing sheet={sheet} onSelect={onSelect} selected={selected} />
+                    <SheetCuts sheet={sheet} />
+                    <SheetOffcuts sheet={sheet} />
                 </div>
             ))}
         </div>

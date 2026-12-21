@@ -6,7 +6,7 @@ import { tapeText } from './tapeText';
 import SheetPlan from './SheetPlan';
 
 // The cut list for the design, or what stands in its way.
-export default function CutList({ design, onSelect }) {
+export default function CutList({ design, selection, onSelect }) {
     const [list, setList] = useState(null);
     const { zone, parts, doors, tool_profile, space } = design;
 
@@ -20,6 +20,8 @@ export default function CutList({ design, onSelect }) {
     }, [zone, parts, doors, tool_profile, space]);
 
     if (!list) return null;
+
+    const selectedRow = selection?.kind === "part" ? list.rows.find((row) => row.parts.includes(selection.id)) : null;
 
     return (
         <section aria-label="Cut list" className="max-w-sm mx-auto px-6 pt-6">
@@ -39,9 +41,12 @@ export default function CutList({ design, onSelect }) {
                         </thead>
                         <tbody>
                             {list.rows.map((row) => (
-                                <tr key={row.id}>
+                                <tr 
+                                    key={row.id}
+                                    className={row === selectedRow ? "bg-accent-soft" : undefined}
+                                >
                                     <th scope="row" className="py-1 font-normal">
-                                        <TextLink component="button" type="button" className="align-baseline" onClick={() => onSelect(row.id)}>
+                                        <TextLink component="button" type="button" className="align-baseline" aria-current={row === selectedRow ? "true" : undefined} onClick={() => onSelect(row.id)}>
                                             {row.label}
                                         </TextLink>
                                     </th>
@@ -63,7 +68,7 @@ export default function CutList({ design, onSelect }) {
                         </ul>
                     </div>
                 )}
-                {list.ready && <SheetPlan rows={list.rows} onSelect={onSelect} />}
+                {list.ready && <SheetPlan rows={list.rows} onSelect={onSelect} selected={selectedRow?.id} />}
             </Stack>
         </section>
     );

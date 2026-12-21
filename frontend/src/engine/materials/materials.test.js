@@ -360,6 +360,289 @@ describe('sheetPlan: every board is on one sheet, at its cut size, clear of the 
   })
 })
 
+// The cuts' check: a saw on a bench. It starts from the sheet as bought and makes each cut
+// in order, straight through one piece from edge to edge, the saw taking `kerf`. It gives
+// back what is wrong, as a list of sentences: none when every cut can be made as written
+// and the pieces left at the end are exactly the sheet's boards and offcuts. It shares no
+// code with the plan: it reads only what the plan returns.
+function replay(sheet, kerf) {
+  const wrong = []
+  const KEYS = ['kind', 'strip', 'row', 'label', 'x', 'y', 'length', 'width']
+  const KINDS = ['sheet', 'rest', 'strip', 'board', 'offcut']
+  // What each kind of cut can take off a piece, and what it can leave.
+  const MAKES = {
+    rip: { gives: ['strip', 'board'], leaves: ['rest', 'strip', 'board', 'offcut'] },
+    crosscut: { gives: ['board'], leaves: ['rest', 'board', 'offcut'] },
+  }
+  const where = (piece) => ({ x: piece.x, y: piece.y, length: piece.length, width: piece.width })
+  const same = (a, b) => a.x === b.x && a.y === b.y && a.length === b.length && a.width === b.width
+  const alike = (a, b) => KEYS.every((key) => a[key] === b[key])
+  const wellFormed = (piece) => Object.keys(piece).sort().join() === [...KEYS].sort().join() && KINDS.includes(piece.kind)
+    && [piece.x, piece.y, piece.length, piece.width].every(Number.isInteger) && piece.length > 0 && piece.width > 0
+    && (piece.kind === 'board') === (piece.row !== null) && (piece.row === null) === (piece.label === null)
+    && (piece.kind !== 'strip' || piece.strip !== null)
+
+  // The pieces on the bench: where each lies, what the cut that made it called it (null
+  // for the sheet as bought), and the strips it has been said to be part of.
+  let bench = [{ x: 0, y: 0, length: sheet.length, width: sheet.width, name: null, strips: [] }]
+
+  sheet.cuts.forEach((cut, i) => {
+    const say = (what) => wrong.push(`cut ${i + 1} ${what}`)
+    if (cut.n !== i + 1) say(`is numbered ${cut.n}`)
+    if (!['rip', 'crosscut'].includes(cut.type)) return say('is neither a rip nor a crosscut')
+    if (![cut.on, cut.gives, ...(cut.leaves === null ? [] : [cut.leaves])].every((piece) => piece && wellFormed(piece))) return say('names a piece badly')
+    const on = bench.find((piece) => same(piece, cut.on))
+    if (!on) return say('is made on a piece that is not on the bench')
+    if (on.name === null ? cut.on.kind !== 'sheet' : !alike(on.name, cut.on)) say('calls its piece something the cut before did not')
+    if (['board', 'offcut'].includes(cut.on.kind)) say('is made on a finished piece')
+
+    // A rip is made on the sheet or on what is left of it, and a crosscut inside one strip.
+    // What a crosscut makes stays in that strip. What a rip makes is a strip or its one
+    // board, under the strip's name, or wood of no strip.
+    const made = [cut.gives, ...(cut.leaves === null ? [] : [cut.leaves])]
+    if (!MAKES[cut.type].gives.includes(cut.gives.kind) || (cut.leaves !== null && !MAKES[cut.type].leaves.includes(cut.leaves.kind))) say('gives or leaves a piece that kind of cut does not make')
+    if ((cut.type === 'rip') !== (cut.on.strip === null)) say('is a rip inside a strip, or a crosscut on a piece of no strip')
+    if (cut.type === 'crosscut' && made.some((piece) => piece.strip !== cut.on.strip)) say('names a piece for a strip it is not cut from')
+    if (cut.type === 'rip' && made.some((piece) => (piece.strip === null) !== ['rest', 'offcut'].includes(piece.kind))) say('names a strip on wood of no strip, or none on a strip')
+
+    const [at, size] = cut.type === 'rip' ? ['y', 'width'] : ['x', 'length']
+    if (!Number.isInteger(cut.measure) || cut.measure <= 0) return say('has no measure')
+    const left = on[size] - cut.measure - kerf
+    if (left < 0) return say('has no room for the whole saw cut')
+    const near = { ...where(on), [size]: cut.measure }
+    const far = left === 0 ? null : { ...where(on), [at]: on[at] + cut.measure + kerf, [size]: left }
+    if (!same(cut.gives, near)) say('does not give the piece on the near side of the saw')
+    if (far === null ? cut.leaves !== null : cut.leaves === null || !same(cut.leaves, far)) say('does not leave the piece on the far side of the saw')
+
+    const strips = cut.on.strip === null ? on.strips : [...on.strips, cut.on.strip]
+    bench = bench.filter((piece) => piece !== on)
+    bench.push({ ...near, name: cut.gives, strips })
+    if (far) bench.push({ ...far, name: cut.leaves ?? {}, strips })
+  })
+
+  // What is left on the bench: each board once, where the plan lays it, and the offcuts.
+  const loose = [...bench]
+  for (const board of sheet.boards) {
+    const found = loose.filter((piece) => piece.x === board.x && piece.y === board.y)
+    if (found.length !== 1) { wrong.push(`${board.label} is not a piece on the bench`); continue }
+    const [piece] = found
+    loose.splice(loose.indexOf(piece), 1)
+    // At its size, or up to a saw cut bigger where it runs to the sheet's far end or side.
+    const fits = (size, end) => piece[size] === board[size] || (piece[size] > board[size] && piece[size] - board[size] < kerf && end)
+    if (!fits('length', piece.x + piece.length === sheet.length) || !fits('width', piece.y + piece.width === sheet.width)) wrong.push(`${board.label} comes out at the wrong size`)
+    if (piece.name !== null && !(piece.name.kind === 'board' && piece.name.row === board.row && piece.name.label === board.label && piece.name.strip === board.strip)) wrong.push(`${board.label} comes out under another name`)
+    if (piece.strips.some((strip) => strip !== board.strip)) wrong.push(`${board.label} is cut from a piece of another strip`)
+  }
+  for (const piece of loose) {
+    if (piece.name?.kind !== 'offcut') wrong.push(`a piece ${piece.length} x ${piece.width} is left on the bench and is neither a board nor an offcut`)
+    else if (piece.name.strip !== (piece.strips.at(-1) ?? null)) wrong.push('an offcut is named for a strip it is not cut from')
+  }
+  const offcuts = loose.filter((piece) => piece.name?.kind === 'offcut').map((piece) => piece.name)
+  if (offcuts.length !== sheet.offcuts.length || offcuts.some((piece, i) => !alike(piece, sheet.offcuts[i]))) wrong.push('the offcuts are not the ones the cuts leave, in order')
+  return wrong
+}
+
+// A list of rows from a seed, the same every run: sizes that sit on and around the
+// sheet's edges and a saw cut inside them, where the cuts change.
+function seededRows(seed, L, W, kerf) {
+  let state = seed
+  // state * 48271 stays far below 2^53, so every step is exact.
+  const next = (n) => { state = (state * 48271) % 2147483647; return state % n }
+  const lengths = [L, L - 1, L - kerf, L - kerf - 1, L - kerf + 1, L - 2 * kerf, (L - kerf) / 2, (L - kerf) / 2 - 1, (L - 2 * kerf) / 3, 600, 696, 2304, 2664]
+  const widths = [W, W - 1, W - kerf, W - kerf + 1, (W - kerf) / 2, (W - 2 * kerf) / 3, (W - 2 * kerf) / 3 - 1, 448, 448, 384, 112]
+  const whole = (list) => list.filter((size) => Number.isInteger(size) && size > 0)
+  const pick = (list) => list[next(list.length)]
+  // One list in three is all one width, so its boards share strips.
+  const oneWidth = next(3) === 0 ? pick(whole(widths)) : null
+  return Array.from({ length: 1 + next(14) }, (_, i) => ({
+    id: `shelf-${i + 1}`, label: `Shelf ${i + 1}`, type: 'shelf', parts: [`shelf-${i + 1}`],
+    length: pick(whole(lengths)), width: oneWidth ?? pick(whole(widths)), thickness: next(5) === 0 ? 16 : T,
+  }))
+}
+
+describe('sheetPlan: the cuts, made in order, leave exactly the boards and the offcuts', () => {
+  const tenBoards = sheetFixtures.cases.find((c) => c.name.startsWith('ten boards')).result
+
+  it('can make every cut of every plan: each straight through one piece, with room for the saw', async () => {
+    for (const [name, rows, settings] of await everyRowList()) {
+      const { sheets, kerf } = await sheetPlan(rows, settings)
+      for (const sheet of sheets) expect(replay(sheet, kerf), `${name}, sheet ${sheet.n}`).toEqual([])
+    }
+  })
+
+  it('can make every cut of 600 more lists, on three sheet sizes and four saw cuts', async () => {
+    let cuts = 0
+    const seen = new Set()
+    for (let seed = 1; seed <= 600; seed++) {
+      const settings = { ...MATERIALS_DEFAULTS, ...[{}, { sheetL: 48, sheetW: 48 }, { sheetL: 60, sheetW: 60 }][seed % 3], kerf: [0.125, 0.03125, 0.09375, 0.25][seed % 4] }
+      const rows = seededRows(seed, settings.sheetL * 32, settings.sheetW * 32, settings.kerf * 32)
+      const { sheets, leftOut, kerf } = await sheetPlan(rows, settings)
+      expect(sheets.flatMap((sheet) => sheet.boards).length + leftOut.flatMap((entry) => entry.rows).length, `seed ${seed}`).toBe(rows.length)
+      for (const sheet of sheets) {
+        expect(replay(sheet, kerf), `seed ${seed}, sheet ${sheet.n}`).toEqual([])
+        cuts += sheet.cuts.length
+        if (sheet.cuts.length > 2 && sheet.cuts.every((cut) => cut.type === 'crosscut')) seen.add('three boards or more along a sheet that is never ripped')
+        for (const cut of sheet.cuts) {
+          seen.add(`${cut.type} leaves ${cut.leaves?.kind ?? 'nothing'}`)
+          const board = cut.leaves?.kind === 'board' ? sheet.boards.find((each) => each.row === cut.leaves.row) : null
+          if (board && (cut.leaves.length > board.length || cut.leaves.width > board.width)) seen.add(`${cut.type} leaves a board that runs past its size`)
+        }
+      }
+    }
+    expect(cuts).toBeGreaterThan(4000)
+    // The lists must reach every way a cut can end, or the check above proves less than it says.
+    expect([...seen].sort()).toEqual([
+      'crosscut leaves a board that runs past its size', 'crosscut leaves board', 'crosscut leaves nothing', 'crosscut leaves offcut', 'crosscut leaves rest',
+      'rip leaves a board that runs past its size', 'rip leaves board', 'rip leaves nothing', 'rip leaves offcut', 'rip leaves rest', 'rip leaves strip',
+      'three boards or more along a sheet that is never ripped',
+    ])
+  })
+
+  it('makes every rip first, then the crosscuts strip by strip in the order of the strips', async () => {
+    for (const [name, rows, settings] of await everyRowList()) {
+      for (const sheet of (await sheetPlan(rows, settings)).sheets) {
+        const types = sheet.cuts.map((cut) => cut.type)
+        expect(types, name).toEqual([...types.filter((type) => type === 'rip'), ...types.filter((type) => type === 'crosscut')])
+        const crosscut = sheet.cuts.filter((cut) => cut.type === 'crosscut').map((cut) => cut.on.strip)
+        const strips = [...new Set(sheet.boards.map((board) => board.strip))]
+        expect(crosscut, name).toEqual(strips.flatMap((strip) => crosscut.filter((each) => each === strip)))
+        // A crosscut takes off the next board along its strip, at the board's length.
+        const taken = sheet.cuts.filter((cut) => cut.type === 'crosscut').map((cut) => [cut.gives.row, cut.measure])
+        const inOrder = sheet.boards.map((board) => [board.row, board.length])
+        expect(inOrder.filter(([row]) => taken.some(([each]) => each === row)), name).toEqual(taken)
+        // A rip takes off the next strip across the sheet, at the strip's width.
+        const ripped = sheet.cuts.filter((cut) => cut.type === 'rip').map((cut) => [cut.gives.strip, cut.measure])
+        const across = strips.map((strip) => [strip, sheet.boards.find((board) => board.strip === strip).width])
+        expect(across.slice(0, ripped.length), name).toEqual(ripped)
+      }
+    }
+  })
+
+  it('makes no cut where a board runs to the far end or side of its sheet, and a cut everywhere else', async () => {
+    for (const [name, rows, settings] of await everyRowList()) {
+      const { sheets, kerf } = await sheetPlan(rows, settings)
+      for (const sheet of sheets) {
+        const strips = [...new Set(sheet.boards.map((board) => board.strip))]
+        const last = sheet.boards.find((board) => board.strip === strips.at(-1))
+        const rips = strips.length - (sheet.width - (last.y + last.width) < kerf ? 1 : 0)
+        const crosscuts = strips.map((strip) => {
+          const boards = sheet.boards.filter((board) => board.strip === strip)
+          const end = boards.at(-1)
+          return boards.length - (sheet.length - (end.x + end.length) < kerf ? 1 : 0)
+        })
+        expect(sheet.cuts.filter((cut) => cut.type === 'rip').length, name).toBe(rips)
+        expect(sheet.cuts.filter((cut) => cut.type === 'crosscut').length, name).toBe(crosscuts.reduce((sum, n) => sum + n, 0))
+      }
+    }
+  })
+
+  it('leaves the last board of a strip running to the sheet\'s end when it stops less than a saw cut short of it', async () => {
+    const rows = [1534, 1533].map((length, i) => ({ id: `shelf-${i + 1}`, label: `Shelf ${i + 1}`, type: 'shelf', length, width: 448, thickness: T }))
+    const { sheets: [sheet], notes, kerf } = await sheetPlan(rows)
+    expect(replay(sheet, kerf)).toEqual([])
+    // Shelf 2 ends 1/32 in short of the sheet: its piece is 1534 long, the board 1533.
+    const crosscuts = sheet.cuts.filter((cut) => cut.type === 'crosscut')
+    expect(crosscuts.map(({ measure, leaves }) => [measure, leaves.kind, leaves.label, leaves.x, leaves.length])).toEqual([[1534, 'board', 'Shelf 2', 1538, 1534]])
+    expect(sheet.boards.map((board) => [board.label, board.x, board.length])).toEqual([['Shelf 1', 0, 1534], ['Shelf 2', 1538, 1533]])
+    expect(notes.map((note) => note.rows)).toEqual([['shelf-2']])
+  })
+
+  it('gives every cut pieces of its own: no two in a plan are one object', async () => {
+    for (const [name, rows, settings] of await everyRowList()) {
+      const { sheets } = await sheetPlan(rows, settings)
+      const pieces = sheets.flatMap((sheet) => [...sheet.cuts.flatMap((cut) => [cut.on, cut.gives, cut.leaves]), ...sheet.offcuts, ...sheet.boards]).filter(Boolean)
+      expect(new Set(pieces).size, name).toBe(pieces.length)
+    }
+  })
+
+  it('needs 16 cuts for ten boards on two sheets, and rips the toe kick strip from the 5 5/8 in that is left', async () => {
+    const { sheets } = await sheetPlan(sheetFixtures.cases.find((c) => c.name.startsWith('ten boards')).rows)
+    expect(sheets.map((sheet) => sheet.cuts.length)).toEqual([9, 7])
+    const [, , , fourth] = sheets[0].cuts
+    expect([fourth.type, fourth.on.kind, fourth.on.width, fourth.measure, fourth.leaves.kind, fourth.leaves.width]).toEqual(['rip', 'rest', 180, 112, 'offcut', 64])
+  })
+
+  // The check must be able to fail. Each of these is a plan with one thing wrong.
+  it('refuses a plan whose cuts cannot be made as written, or leave something else', () => {
+    const good = tenBoards.sheets[0]
+    const kerf = tenBoards.kerf
+    expect(replay(good, kerf)).toEqual([])
+    const copy = () => structuredClone(good)
+    const renumber = (sheet) => sheet.cuts.forEach((cut, i) => { cut.n = i + 1 })
+    // Each is [what to break, the sentence the check must say].
+    const broken = {
+      'a crosscut of a strip before the rip that makes it': [(sheet) => { sheet.cuts.unshift(...sheet.cuts.splice(5, 1)); renumber(sheet) }, 'cut 1 is made on a piece that is not on the bench'],
+      'a cut left out': [(sheet) => { sheet.cuts.splice(7, 1); renumber(sheet) }, 'Shelf 6 comes out at the wrong size'],
+      'the last cut left out, and its offcut with it': [(sheet) => { sheet.cuts.pop(); sheet.offcuts.pop() }, 'Toe kick 1 comes out at the wrong size'],
+      'no cuts at all': [(sheet) => { sheet.cuts = []; sheet.offcuts = [] }, 'Panel 2 is not a piece on the bench'],
+      'one cut through two pieces': [(sheet) => { sheet.cuts[4].on.width = 900 }, 'cut 5 is made on a piece that is not on the bench'],
+      'a cut that forgets the saw cut': [(sheet) => { sheet.cuts[0].leaves.y -= kerf; sheet.cuts[0].leaves.width += kerf; sheet.cuts[1].on = { ...sheet.cuts[0].leaves } }, 'cut 1 does not leave the piece on the far side of the saw'],
+      'a cut with no room for the saw': [(sheet) => { sheet.cuts[3].measure = 178; sheet.cuts[3].gives.width = 178; sheet.cuts[3].leaves = null }, 'cut 4 has no room for the whole saw cut'],
+      'a cut with no measure': [(sheet) => { sheet.cuts[4].measure = 0 }, 'cut 5 has no measure'],
+      'a cut that gives a piece of another size': [(sheet) => { sheet.cuts[4].gives.length = 2000 }, 'cut 5 does not give the piece on the near side of the saw'],
+      'a cut that leaves nothing where wood is left': [(sheet) => { sheet.cuts[8].leaves = null; sheet.offcuts.pop() }, 'cut 9 does not leave the piece on the far side of the saw'],
+      'a cut on a finished board': [(sheet) => { const { gives } = sheet.cuts[4]; sheet.cuts.push({ n: 10, type: 'crosscut', on: { ...gives }, measure: 1000, gives: { ...gives, length: 1000 }, leaves: { ...gives, x: 1004, length: 1660 } }) }, 'cut 10 is made on a finished piece'],
+      'a cut that calls its piece by another strip\'s name': [(sheet) => { sheet.cuts[5].on.strip = 'A' }, 'cut 6 calls its piece something the cut before did not'],
+      'a piece with a field of its own': [(sheet) => { sheet.cuts[0].gives.note = 'mine' }, 'cut 1 names a piece badly'],
+      'a piece of no known kind': [(sheet) => { sheet.cuts[3].leaves.kind = 'scrap' }, 'cut 4 names a piece badly'],
+      'a piece at half a unit': [(sheet) => { sheet.cuts[0].gives.width = 448.5 }, 'cut 1 names a piece badly'],
+      'a piece of no size': [(sheet) => { sheet.cuts[3].leaves.width = 0 }, 'cut 4 names a piece badly'],
+      'a board with no row or label': [(sheet) => { sheet.cuts[4].gives.row = null; sheet.cuts[4].gives.label = null }, 'cut 5 names a piece badly'],
+      'a board with no label': [(sheet) => { sheet.cuts[4].gives.label = null }, 'cut 5 names a piece badly'],
+      'a strip with no name': [(sheet) => { sheet.cuts[0].gives.strip = null }, 'cut 1 names a piece badly'],
+      'an offcut the list does not name': [(sheet) => { sheet.offcuts.splice(1, 1) }, 'the offcuts are not the ones the cuts leave, in order'],
+      'an offcut that is not there': [(sheet) => { sheet.offcuts.push({ ...sheet.offcuts[0], y: 1500, width: 36 }) }, 'the offcuts are not the ones the cuts leave, in order'],
+      'an offcut at another size in the list': [(sheet) => { sheet.offcuts[1].length -= 1 }, 'the offcuts are not the ones the cuts leave, in order'],
+      'the offcuts in another order': [(sheet) => { sheet.offcuts.reverse() }, 'the offcuts are not the ones the cuts leave, in order'],
+      'an offcut named for another strip': [(sheet) => { sheet.cuts[4].leaves.strip = 'B'; sheet.offcuts[1].strip = 'B' }, 'an offcut is named for a strip it is not cut from'],
+      'a board the cuts do not free': [(sheet) => { sheet.boards[3].x += 1 }, 'Shelf 6 is not a piece on the bench'],
+      'a board at another size': [(sheet) => { sheet.boards[0].length -= 1 }, 'Panel 1 comes out at the wrong size'],
+      'a board under another board\'s row': [(sheet) => { sheet.cuts[4].gives.row = 'panel-2' }, 'Panel 1 comes out under another name'],
+      'a board under another board\'s label': [(sheet) => { sheet.cuts[4].gives.label = 'Panel 2' }, 'Panel 1 comes out under another name'],
+      'a board named for another strip': [(sheet) => { sheet.cuts[4].gives.strip = 'B' }, 'Panel 1 comes out under another name'],
+      'a board cut from a piece named for another strip': [(sheet) => { sheet.cuts[0].gives.strip = 'B'; sheet.cuts[4].on.strip = 'B' }, 'Panel 1 is cut from a piece of another strip'],
+      'a piece called a strip that is never cut again': [(sheet) => { sheet.cuts[8].leaves.kind = 'strip' }, 'a piece 2468 x 112 is left on the bench and is neither a board nor an offcut'],
+      'a cut numbered out of order': [(sheet) => { sheet.cuts[2].n = 7 }, 'cut 3 is numbered 7'],
+      'a cut of no known type': [(sheet) => { sheet.cuts[0].type = 'mitre' }, 'cut 1 is neither a rip nor a crosscut'],
+      'a rip written as a crosscut': [(sheet) => { sheet.cuts[0].type = 'crosscut' }, 'cut 1 does not give the piece on the near side of the saw'],
+      'a piece of no length': [(sheet) => { sheet.cuts[3].leaves.length = 0 }, 'cut 4 names a piece badly'],
+      'a first cut on a piece not called the sheet': [(sheet) => { sheet.cuts[0].on.kind = 'rest' }, 'cut 1 calls its piece something the cut before did not'],
+      'a cut on an offcut': [(sheet) => { const [offcut] = sheet.offcuts; sheet.cuts.push({ n: 10, type: 'crosscut', on: { ...offcut }, measure: 1000, gives: { ...offcut, length: 1000 }, leaves: { ...offcut, x: 1004, length: 2068 } }) }, 'cut 10 is made on a finished piece'],
+      'a cut measured at half a unit': [(sheet) => { sheet.cuts[4].measure = 2664.5 }, 'cut 5 has no measure'],
+      'a cut that leaves wood where the saw takes it all': [(sheet) => { sheet.cuts[3].measure = 176; sheet.cuts[3].gives.width = 176 }, 'cut 4 does not leave the piece on the far side of the saw'],
+      'a board at another width': [(sheet) => { sheet.boards[0].width -= 1 }, 'Panel 1 comes out at the wrong size'],
+      'an offcut under another strip\'s name in the list': [(sheet) => { sheet.offcuts[1].strip = 'B' }, 'the offcuts are not the ones the cuts leave, in order'],
+      'what is left of a strip under no strip\'s name': [(sheet) => { sheet.cuts[6].leaves.strip = null; sheet.cuts[7].on.strip = null }, 'cut 7 names a piece for a strip it is not cut from'],
+      'what is left of a strip called a strip': [(sheet) => { sheet.cuts[6].leaves.kind = 'strip'; sheet.cuts[7].on.kind = 'strip' }, 'cut 7 gives or leaves a piece that kind of cut does not make'],
+      'what is left of the sheet called the sheet': [(sheet) => { sheet.cuts[0].leaves.kind = 'sheet'; sheet.cuts[1].on.kind = 'sheet' }, 'cut 1 gives or leaves a piece that kind of cut does not make'],
+      'a strip called what is left': [(sheet) => { sheet.cuts[0].gives.kind = 'rest'; sheet.cuts[4].on.kind = 'rest' }, 'cut 1 gives or leaves a piece that kind of cut does not make'],
+      'a rip on a piece named for a strip': [(sheet) => { sheet.cuts[0].on.strip = 'A' }, 'cut 1 is a rip inside a strip, or a crosscut on a piece of no strip'],
+      'the offcut beside the strips named for a strip': [(sheet) => { sheet.cuts[3].leaves.strip = 'D'; sheet.offcuts[0].strip = 'D' }, 'cut 4 names a strip on wood of no strip, or none on a strip'],
+    }
+    for (const [name, [breakIt, sentence]] of Object.entries(broken)) {
+      const sheet = copy()
+      breakIt(sheet)
+      expect(replay(sheet, kerf), name).toContain(sentence)
+    }
+    // A saw that takes more, or less, than the plan allowed for is refused too.
+    expect(replay(good, kerf + 1)).toContain('cut 1 does not leave the piece on the far side of the saw')
+    expect(replay(good, kerf - 1)).toContain('cut 1 does not leave the piece on the far side of the saw')
+  })
+
+  it('refuses a board that would need a cut it does not get: up to a saw cut too big is allowed only at the sheet\'s far end or side', () => {
+    const fills = sheetFixtures.cases.find((c) => c.name.startsWith('two boards that fill a strip')).result
+    expect(replay(fills.sheets[0], fills.kerf)).toEqual([])
+    const short = structuredClone(fills.sheets[0])
+    short.boards[0].length -= 2    // Shelf 1 is not at the sheet's end: its piece must be its size
+    expect(replay(short, fills.kerf)).toContain('Shelf 1 comes out at the wrong size')
+    const edge = structuredClone(fills.sheets[0])
+    edge.boards[1].length -= 2     // Shelf 2 runs to the sheet's end: 1/16 in over is the trusted edge
+    expect(replay(edge, fills.kerf)).toEqual([])
+    edge.boards[1].length -= 2     // a whole saw cut over is not
+    expect(replay(edge, fills.kerf)).toContain('Shelf 2 comes out at the wrong size')
+  })
+})
+
 describe('sheetPlan', () => {
   const rows = sheetFixtures.cases.find((c) => c.name.startsWith('Balanced')).rows
 

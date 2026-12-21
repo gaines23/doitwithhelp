@@ -1,5 +1,5 @@
 {
-  "about": "The sheet plan. Each case is the rows of a cut list in, with the settings when they differ from the starting ones (in inches), and what sheetPlan must resolve to. Lengths are integers in 1/32 inch. The rows hold only what the plan reads: id, label, type, and the cut size (length, width, thickness). The sheet is 96 x 48 in (3072 x 1536) and one saw cut takes 1/8 in (4); both are starting values and are TODO(verify). A board's x runs along the sheet's length and y across its width, from the same corner; strips are lettered through the whole plan.",
+  "about": "The sheet plan. Each case is the rows of a cut list in, with the settings when they differ from the starting ones (in inches), and what sheetPlan must resolve to. Lengths are integers in 1/32 inch. The rows hold only what the plan reads: id, label, type, and the cut size (length, width, thickness). The sheet is 96 x 48 in (3072 x 1536) and one saw cut takes 1/8 in (4); both are starting values and are TODO(verify). A board's x runs along the sheet's length and y across its width, from the same corner; strips are lettered through the whole plan. Each sheet's cuts are in the order to make them, every rip and then each strip's crosscuts, and each names the piece it is made on, the measure from that piece's near edge to the saw cut, the piece it gives and the piece it leaves; a sheet's offcuts are the pieces no board comes from. Each sheet's cuts are in the order to make them, every rip and then each strip's crosscuts, and each names the piece it is made on, the measure from that piece's near edge to the saw cut, the piece it gives and the piece it leaves; a sheet's offcuts are the pieces no board comes from.",
   "cases": [
     {
       "name": "a design with no rows has no sheets",
@@ -27,6 +27,24 @@
             "n": 1, "thickness": 24, "length": 3072, "width": 1536,
             "boards": [
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 560, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 560,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 560, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 564, "y": 0, "length": 2508, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 564, "y": 0, "length": 2508, "width": 448}
             ]
           }
         ],
@@ -65,6 +83,69 @@
               {"row": "shelf-5", "label": "Shelf 5", "strip": "C", "x": 0, "y": 904, "length": 2304, "width": 448},
               {"row": "shelf-1", "label": "Shelf 1", "strip": "C", "x": 2308, "y": 904, "length": 560, "width": 448},
               {"row": "kick-1", "label": "Toe kick 1", "strip": "D", "x": 0, "y": 1356, "length": 560, "width": 112}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632}
+              },
+              {
+                "n": 3, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632},
+                "gives": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 1356, "length": 3072, "width": 180}
+              },
+              {
+                "n": 4, "type": "rip", "measure": 112,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 1356, "length": 3072, "width": 180},
+                "gives": {"kind": "strip", "strip": "D", "row": null, "label": null, "x": 0, "y": 1356, "length": 3072, "width": 112},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 1472, "length": 3072, "width": 64}
+              },
+              {
+                "n": 5, "type": "crosscut", "measure": 2664,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "panel-1", "label": "Panel 1", "x": 0, "y": 0, "length": 2664, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2668, "y": 0, "length": 404, "width": 448}
+              },
+              {
+                "n": 6, "type": "crosscut", "measure": 2664,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "B", "row": "panel-2", "label": "Panel 2", "x": 0, "y": 452, "length": 2664, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 2668, "y": 452, "length": 404, "width": 448}
+              },
+              {
+                "n": 7, "type": "crosscut", "measure": 2304,
+                "on": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "C", "row": "shelf-5", "label": "Shelf 5", "x": 0, "y": 904, "length": 2304, "width": 448},
+                "leaves": {"kind": "rest", "strip": "C", "row": null, "label": null, "x": 2308, "y": 904, "length": 764, "width": 448}
+              },
+              {
+                "n": 8, "type": "crosscut", "measure": 560,
+                "on": {"kind": "rest", "strip": "C", "row": null, "label": null, "x": 2308, "y": 904, "length": 764, "width": 448},
+                "gives": {"kind": "board", "strip": "C", "row": "shelf-1", "label": "Shelf 1", "x": 2308, "y": 904, "length": 560, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 2872, "y": 904, "length": 200, "width": 448}
+              },
+              {
+                "n": 9, "type": "crosscut", "measure": 560,
+                "on": {"kind": "strip", "strip": "D", "row": null, "label": null, "x": 0, "y": 1356, "length": 3072, "width": 112},
+                "gives": {"kind": "board", "strip": "D", "row": "kick-1", "label": "Toe kick 1", "x": 0, "y": 1356, "length": 560, "width": 112},
+                "leaves": {"kind": "offcut", "strip": "D", "row": null, "label": null, "x": 564, "y": 1356, "length": 2508, "width": 112}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 1472, "length": 3072, "width": 64},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2668, "y": 0, "length": 404, "width": 448},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 2668, "y": 452, "length": 404, "width": 448},
+              {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 2872, "y": 904, "length": 200, "width": 448},
+              {"kind": "offcut", "strip": "D", "row": null, "label": null, "x": 564, "y": 1356, "length": 2508, "width": 112}
             ]
           },
           {
@@ -73,6 +154,36 @@
               {"row": "shelf-2", "label": "Shelf 2", "strip": "E", "x": 0, "y": 0, "length": 560, "width": 448},
               {"row": "shelf-3", "label": "Shelf 3", "strip": "E", "x": 564, "y": 0, "length": 560, "width": 448},
               {"row": "shelf-4", "label": "Shelf 4", "strip": "E", "x": 1128, "y": 0, "length": 560, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "E", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 560,
+                "on": {"kind": "strip", "strip": "E", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "E", "row": "shelf-2", "label": "Shelf 2", "x": 0, "y": 0, "length": 560, "width": 448},
+                "leaves": {"kind": "rest", "strip": "E", "row": null, "label": null, "x": 564, "y": 0, "length": 2508, "width": 448}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 560,
+                "on": {"kind": "rest", "strip": "E", "row": null, "label": null, "x": 564, "y": 0, "length": 2508, "width": 448},
+                "gives": {"kind": "board", "strip": "E", "row": "shelf-3", "label": "Shelf 3", "x": 564, "y": 0, "length": 560, "width": 448},
+                "leaves": {"kind": "rest", "strip": "E", "row": null, "label": null, "x": 1128, "y": 0, "length": 1944, "width": 448}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 560,
+                "on": {"kind": "rest", "strip": "E", "row": null, "label": null, "x": 1128, "y": 0, "length": 1944, "width": 448},
+                "gives": {"kind": "board", "strip": "E", "row": "shelf-4", "label": "Shelf 4", "x": 1128, "y": 0, "length": 560, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "E", "row": null, "label": null, "x": 1692, "y": 0, "length": 1380, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+              {"kind": "offcut", "strip": "E", "row": null, "label": null, "x": 1692, "y": 0, "length": 1380, "width": 448}
             ]
           }
         ],
@@ -119,6 +230,30 @@
             "boards": [
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3072, "width": 448},
               {"row": "panel-1", "label": "Panel 1", "strip": "B", "x": 0, "y": 452, "length": 2664, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 2664,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "B", "row": "panel-1", "label": "Panel 1", "x": 0, "y": 452, "length": 2664, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 2668, "y": 452, "length": 404, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 2668, "y": 452, "length": 404, "width": 448}
             ]
           }
         ],
@@ -145,6 +280,17 @@
             "n": 1, "thickness": 24, "length": 3072, "width": 1536,
             "boards": [
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3071, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
             ]
           }
         ],
@@ -171,6 +317,23 @@
             "n": 1, "thickness": 24, "length": 3072, "width": 1536,
             "boards": [
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3068, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 3068,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 3068, "width": 448},
+                "leaves": null
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
             ]
           }
         ],
@@ -199,6 +362,37 @@
             "boards": [
               {"row": "panel-1", "label": "Panel 1", "strip": "A", "x": 0, "y": 0, "length": 2664, "width": 448},
               {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 452, "length": 656, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 2664,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "panel-1", "label": "Panel 1", "x": 0, "y": 0, "length": 2664, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2668, "y": 0, "length": 404, "width": 448}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 656,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "B", "row": "shelf-2", "label": "Shelf 2", "x": 0, "y": 452, "length": 656, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 660, "y": 452, "length": 2412, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2668, "y": 0, "length": 404, "width": 448},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 660, "y": 452, "length": 2412, "width": 448}
             ]
           }
         ],
@@ -227,6 +421,24 @@
             "n": 1, "thickness": 24, "length": 3072, "width": 1536,
             "boards": [
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 560, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 560,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 560, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 564, "y": 0, "length": 2508, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 564, "y": 0, "length": 2508, "width": 448}
             ]
           }
         ],
@@ -258,12 +470,74 @@
               {"row": "panel-1", "label": "Panel 1", "strip": "A", "x": 0, "y": 0, "length": 2664, "width": 448},
               {"row": "panel-2", "label": "Panel 2", "strip": "B", "x": 0, "y": 452, "length": 2664, "width": 448},
               {"row": "panel-3", "label": "Panel 3", "strip": "C", "x": 0, "y": 904, "length": 2664, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632}
+              },
+              {
+                "n": 3, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632},
+                "gives": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 1356, "length": 3072, "width": 180}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 2664,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "panel-1", "label": "Panel 1", "x": 0, "y": 0, "length": 2664, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2668, "y": 0, "length": 404, "width": 448}
+              },
+              {
+                "n": 5, "type": "crosscut", "measure": 2664,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "B", "row": "panel-2", "label": "Panel 2", "x": 0, "y": 452, "length": 2664, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 2668, "y": 452, "length": 404, "width": 448}
+              },
+              {
+                "n": 6, "type": "crosscut", "measure": 2664,
+                "on": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "C", "row": "panel-3", "label": "Panel 3", "x": 0, "y": 904, "length": 2664, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 2668, "y": 904, "length": 404, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 1356, "length": 3072, "width": 180},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2668, "y": 0, "length": 404, "width": 448},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 2668, "y": 452, "length": 404, "width": 448},
+              {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 2668, "y": 904, "length": 404, "width": 448}
             ]
           },
           {
             "n": 2, "thickness": 24, "length": 3072, "width": 1536,
             "boards": [
               {"row": "divider-1", "label": "Divider 1", "strip": "D", "x": 0, "y": 0, "length": 320, "width": 432}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 432,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "D", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 432},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 436, "length": 3072, "width": 1100}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 320,
+                "on": {"kind": "strip", "strip": "D", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 432},
+                "gives": {"kind": "board", "strip": "D", "row": "divider-1", "label": "Divider 1", "x": 0, "y": 0, "length": 320, "width": 432},
+                "leaves": {"kind": "offcut", "strip": "D", "row": null, "label": null, "x": 324, "y": 0, "length": 2748, "width": 432}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 436, "length": 3072, "width": 1100},
+              {"kind": "offcut", "strip": "D", "row": null, "label": null, "x": 324, "y": 0, "length": 2748, "width": 432}
             ]
           }
         ],
@@ -293,12 +567,74 @@
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3000, "width": 384},
               {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 388, "length": 3000, "width": 384},
               {"row": "shelf-3", "label": "Shelf 3", "strip": "C", "x": 0, "y": 776, "length": 3000, "width": 384}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 384,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 384},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 388, "length": 3072, "width": 1148}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 384,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 388, "length": 3072, "width": 1148},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 388, "length": 3072, "width": 384},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 776, "length": 3072, "width": 760}
+              },
+              {
+                "n": 3, "type": "rip", "measure": 384,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 776, "length": 3072, "width": 760},
+                "gives": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 776, "length": 3072, "width": 384},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 1164, "length": 3072, "width": 372}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 384},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 3000, "width": 384},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3004, "y": 0, "length": 68, "width": 384}
+              },
+              {
+                "n": 5, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 388, "length": 3072, "width": 384},
+                "gives": {"kind": "board", "strip": "B", "row": "shelf-2", "label": "Shelf 2", "x": 0, "y": 388, "length": 3000, "width": 384},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 3004, "y": 388, "length": 68, "width": 384}
+              },
+              {
+                "n": 6, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 776, "length": 3072, "width": 384},
+                "gives": {"kind": "board", "strip": "C", "row": "shelf-3", "label": "Shelf 3", "x": 0, "y": 776, "length": 3000, "width": 384},
+                "leaves": {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 3004, "y": 776, "length": 68, "width": 384}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 1164, "length": 3072, "width": 372},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3004, "y": 0, "length": 68, "width": 384},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 3004, "y": 388, "length": 68, "width": 384},
+              {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 3004, "y": 776, "length": 68, "width": 384}
             ]
           },
           {
             "n": 2, "thickness": 24, "length": 3072, "width": 1536,
             "boards": [
               {"row": "shelf-4", "label": "Shelf 4", "strip": "D", "x": 0, "y": 0, "length": 3000, "width": 384}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 384,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "D", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 384},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 388, "length": 3072, "width": 1148}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "D", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 384},
+                "gives": {"kind": "board", "strip": "D", "row": "shelf-4", "label": "Shelf 4", "x": 0, "y": 0, "length": 3000, "width": 384},
+                "leaves": {"kind": "offcut", "strip": "D", "row": null, "label": null, "x": 3004, "y": 0, "length": 68, "width": 384}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 388, "length": 3072, "width": 1148},
+              {"kind": "offcut", "strip": "D", "row": null, "label": null, "x": 3004, "y": 0, "length": 68, "width": 384}
             ]
           }
         ],
@@ -327,6 +663,49 @@
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3000, "width": 508},
               {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 512, "length": 3000, "width": 508},
               {"row": "shelf-3", "label": "Shelf 3", "strip": "C", "x": 0, "y": 1024, "length": 3000, "width": 508}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 508,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 508},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 512, "length": 3072, "width": 1024}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 508,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 512, "length": 3072, "width": 1024},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 512, "length": 3072, "width": 508},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 1024, "length": 3072, "width": 512}
+              },
+              {
+                "n": 3, "type": "rip", "measure": 508,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 1024, "length": 3072, "width": 512},
+                "gives": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 1024, "length": 3072, "width": 508},
+                "leaves": null
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 508},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 3000, "width": 508},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3004, "y": 0, "length": 68, "width": 508}
+              },
+              {
+                "n": 5, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 512, "length": 3072, "width": 508},
+                "gives": {"kind": "board", "strip": "B", "row": "shelf-2", "label": "Shelf 2", "x": 0, "y": 512, "length": 3000, "width": 508},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 3004, "y": 512, "length": 68, "width": 508}
+              },
+              {
+                "n": 6, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 1024, "length": 3072, "width": 508},
+                "gives": {"kind": "board", "strip": "C", "row": "shelf-3", "label": "Shelf 3", "x": 0, "y": 1024, "length": 3000, "width": 508},
+                "leaves": {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 3004, "y": 1024, "length": 68, "width": 508}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3004, "y": 0, "length": 68, "width": 508},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 3004, "y": 512, "length": 68, "width": 508},
+              {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 3004, "y": 1024, "length": 68, "width": 508}
             ]
           }
         ],
@@ -355,6 +734,43 @@
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3000, "width": 509},
               {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 513, "length": 3000, "width": 509},
               {"row": "shelf-3", "label": "Shelf 3", "strip": "C", "x": 0, "y": 1026, "length": 3000, "width": 509}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 509,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 509},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 513, "length": 3072, "width": 1023}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 509,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 513, "length": 3072, "width": 1023},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 513, "length": 3072, "width": 509},
+                "leaves": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 1026, "length": 3072, "width": 510}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 509},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 3000, "width": 509},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3004, "y": 0, "length": 68, "width": 509}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 513, "length": 3072, "width": 509},
+                "gives": {"kind": "board", "strip": "B", "row": "shelf-2", "label": "Shelf 2", "x": 0, "y": 513, "length": 3000, "width": 509},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 3004, "y": 513, "length": 68, "width": 509}
+              },
+              {
+                "n": 5, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 1026, "length": 3072, "width": 510},
+                "gives": {"kind": "board", "strip": "C", "row": "shelf-3", "label": "Shelf 3", "x": 0, "y": 1026, "length": 3000, "width": 510},
+                "leaves": {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 3004, "y": 1026, "length": 68, "width": 510}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3004, "y": 0, "length": 68, "width": 509},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 3004, "y": 513, "length": 68, "width": 509},
+              {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 3004, "y": 1026, "length": 68, "width": 510}
             ]
           }
         ],
@@ -385,6 +801,37 @@
             "boards": [
               {"row": "panel-1", "label": "Panel 1", "strip": "A", "x": 0, "y": 0, "length": 2664, "width": 448},
               {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 452, "length": 560, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 2664,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "panel-1", "label": "Panel 1", "x": 0, "y": 0, "length": 2664, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2668, "y": 0, "length": 404, "width": 448}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 560,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "B", "row": "shelf-2", "label": "Shelf 2", "x": 0, "y": 452, "length": 560, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 564, "y": 452, "length": 2508, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2668, "y": 0, "length": 404, "width": 448},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 564, "y": 452, "length": 2508, "width": 448}
             ]
           },
           {
@@ -392,6 +839,37 @@
             "boards": [
               {"row": "shelf-1", "label": "Shelf 1", "strip": "C", "x": 0, "y": 0, "length": 560, "width": 448},
               {"row": "kick-1", "label": "Toe kick 1", "strip": "D", "x": 0, "y": 452, "length": 560, "width": 112}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 112,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+                "gives": {"kind": "strip", "strip": "D", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 112},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 568, "length": 3072, "width": 968}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 560,
+                "on": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "C", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 560, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 564, "y": 0, "length": 2508, "width": 448}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 560,
+                "on": {"kind": "strip", "strip": "D", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 112},
+                "gives": {"kind": "board", "strip": "D", "row": "kick-1", "label": "Toe kick 1", "x": 0, "y": 452, "length": 560, "width": 112},
+                "leaves": {"kind": "offcut", "strip": "D", "row": null, "label": null, "x": 564, "y": 452, "length": 2508, "width": 112}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 568, "length": 3072, "width": 968},
+              {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 564, "y": 0, "length": 2508, "width": 448},
+              {"kind": "offcut", "strip": "D", "row": null, "label": null, "x": 564, "y": 452, "length": 2508, "width": 112}
             ]
           }
         ],
@@ -429,6 +907,67 @@
               {"row": "shelf-5", "label": "Shelf 5", "strip": "A", "x": 2416, "y": 0, "length": 600, "width": 448},
               {"row": "shelf-6", "label": "Shelf 6", "strip": "B", "x": 0, "y": 452, "length": 600, "width": 448},
               {"row": "shelf-7", "label": "Shelf 7", "strip": "B", "x": 604, "y": 452, "length": 600, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 600,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-2", "label": "Shelf 2", "x": 0, "y": 0, "length": 600, "width": 448},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 604, "y": 0, "length": 2468, "width": 448}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 600,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 604, "y": 0, "length": 2468, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 604, "y": 0, "length": 600, "width": 448},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1208, "y": 0, "length": 1864, "width": 448}
+              },
+              {
+                "n": 5, "type": "crosscut", "measure": 600,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1208, "y": 0, "length": 1864, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-3", "label": "Shelf 3", "x": 1208, "y": 0, "length": 600, "width": 448},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1812, "y": 0, "length": 1260, "width": 448}
+              },
+              {
+                "n": 6, "type": "crosscut", "measure": 600,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1812, "y": 0, "length": 1260, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-4", "label": "Shelf 4", "x": 1812, "y": 0, "length": 600, "width": 448},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 2416, "y": 0, "length": 656, "width": 448}
+              },
+              {
+                "n": 7, "type": "crosscut", "measure": 600,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 2416, "y": 0, "length": 656, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-5", "label": "Shelf 5", "x": 2416, "y": 0, "length": 600, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3020, "y": 0, "length": 52, "width": 448}
+              },
+              {
+                "n": 8, "type": "crosscut", "measure": 600,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "B", "row": "shelf-6", "label": "Shelf 6", "x": 0, "y": 452, "length": 600, "width": 448},
+                "leaves": {"kind": "rest", "strip": "B", "row": null, "label": null, "x": 604, "y": 452, "length": 2468, "width": 448}
+              },
+              {
+                "n": 9, "type": "crosscut", "measure": 600,
+                "on": {"kind": "rest", "strip": "B", "row": null, "label": null, "x": 604, "y": 452, "length": 2468, "width": 448},
+                "gives": {"kind": "board", "strip": "B", "row": "shelf-7", "label": "Shelf 7", "x": 604, "y": 452, "length": 600, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 1208, "y": 452, "length": 1864, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3020, "y": 0, "length": 52, "width": 448},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 1208, "y": 452, "length": 1864, "width": 448}
             ]
           }
         ],
@@ -455,6 +994,37 @@
             "boards": [
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 600, "width": 448},
               {"row": "kick-1", "label": "Toe kick 1", "strip": "B", "x": 0, "y": 452, "length": 700, "width": 112}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 112,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 112},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 568, "length": 3072, "width": 968}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 600,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 600, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 604, "y": 0, "length": 2468, "width": 448}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 700,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 112},
+                "gives": {"kind": "board", "strip": "B", "row": "kick-1", "label": "Toe kick 1", "x": 0, "y": 452, "length": 700, "width": 112},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 704, "y": 452, "length": 2368, "width": 112}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 568, "length": 3072, "width": 968},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 604, "y": 0, "length": 2468, "width": 448},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 704, "y": 452, "length": 2368, "width": 112}
             ]
           }
         ],
@@ -483,6 +1053,43 @@
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 2000, "width": 448},
               {"row": "shelf-3", "label": "Shelf 3", "strip": "A", "x": 2004, "y": 0, "length": 1000, "width": 448},
               {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 452, "length": 1500, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 2000,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 2000, "width": 448},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 2004, "y": 0, "length": 1068, "width": 448}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 1000,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 2004, "y": 0, "length": 1068, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-3", "label": "Shelf 3", "x": 2004, "y": 0, "length": 1000, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3008, "y": 0, "length": 64, "width": 448}
+              },
+              {
+                "n": 5, "type": "crosscut", "measure": 1500,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "B", "row": "shelf-2", "label": "Shelf 2", "x": 0, "y": 452, "length": 1500, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 1504, "y": 452, "length": 1568, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3008, "y": 0, "length": 64, "width": 448},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 1504, "y": 452, "length": 1568, "width": 448}
             ]
           }
         ],
@@ -507,7 +1114,9 @@
             "n": 1, "thickness": 24, "length": 3072, "width": 1536,
             "boards": [
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3072, "width": 1536}
-            ]
+            ],
+            "cuts": [],
+            "offcuts": []
           }
         ],
         "buy": [
@@ -539,6 +1148,56 @@
               {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 385, "length": 3000, "width": 381},
               {"row": "shelf-3", "label": "Shelf 3", "strip": "C", "x": 0, "y": 770, "length": 3000, "width": 381},
               {"row": "shelf-4", "label": "Shelf 4", "strip": "D", "x": 0, "y": 1155, "length": 3000, "width": 381}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 381,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 381},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 385, "length": 3072, "width": 1151}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 381,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 385, "length": 3072, "width": 1151},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 385, "length": 3072, "width": 381},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 770, "length": 3072, "width": 766}
+              },
+              {
+                "n": 3, "type": "rip", "measure": 381,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 770, "length": 3072, "width": 766},
+                "gives": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 770, "length": 3072, "width": 381},
+                "leaves": {"kind": "strip", "strip": "D", "row": null, "label": null, "x": 0, "y": 1155, "length": 3072, "width": 381}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 381},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 3000, "width": 381},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3004, "y": 0, "length": 68, "width": 381}
+              },
+              {
+                "n": 5, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 385, "length": 3072, "width": 381},
+                "gives": {"kind": "board", "strip": "B", "row": "shelf-2", "label": "Shelf 2", "x": 0, "y": 385, "length": 3000, "width": 381},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 3004, "y": 385, "length": 68, "width": 381}
+              },
+              {
+                "n": 6, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 770, "length": 3072, "width": 381},
+                "gives": {"kind": "board", "strip": "C", "row": "shelf-3", "label": "Shelf 3", "x": 0, "y": 770, "length": 3000, "width": 381},
+                "leaves": {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 3004, "y": 770, "length": 68, "width": 381}
+              },
+              {
+                "n": 7, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "D", "row": null, "label": null, "x": 0, "y": 1155, "length": 3072, "width": 381},
+                "gives": {"kind": "board", "strip": "D", "row": "shelf-4", "label": "Shelf 4", "x": 0, "y": 1155, "length": 3000, "width": 381},
+                "leaves": {"kind": "offcut", "strip": "D", "row": null, "label": null, "x": 3004, "y": 1155, "length": 68, "width": 381}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3004, "y": 0, "length": 68, "width": 381},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 3004, "y": 385, "length": 68, "width": 381},
+              {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 3004, "y": 770, "length": 68, "width": 381},
+              {"kind": "offcut", "strip": "D", "row": null, "label": null, "x": 3004, "y": 1155, "length": 68, "width": 381}
             ]
           }
         ],
@@ -575,6 +1234,61 @@
               {"row": "shelf-4", "label": "Shelf 4", "strip": "B", "x": 1504, "y": 513, "length": 1500, "width": 509},
               {"row": "shelf-5", "label": "Shelf 5", "strip": "C", "x": 0, "y": 1026, "length": 1500, "width": 509},
               {"row": "shelf-6", "label": "Shelf 6", "strip": "C", "x": 1504, "y": 1026, "length": 1500, "width": 509}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 509,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 509},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 513, "length": 3072, "width": 1023}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 509,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 513, "length": 3072, "width": 1023},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 513, "length": 3072, "width": 509},
+                "leaves": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 1026, "length": 3072, "width": 510}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 1500,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 509},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 1500, "width": 509},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1504, "y": 0, "length": 1568, "width": 509}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 1500,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1504, "y": 0, "length": 1568, "width": 509},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-2", "label": "Shelf 2", "x": 1504, "y": 0, "length": 1500, "width": 509},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3008, "y": 0, "length": 64, "width": 509}
+              },
+              {
+                "n": 5, "type": "crosscut", "measure": 1500,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 513, "length": 3072, "width": 509},
+                "gives": {"kind": "board", "strip": "B", "row": "shelf-3", "label": "Shelf 3", "x": 0, "y": 513, "length": 1500, "width": 509},
+                "leaves": {"kind": "rest", "strip": "B", "row": null, "label": null, "x": 1504, "y": 513, "length": 1568, "width": 509}
+              },
+              {
+                "n": 6, "type": "crosscut", "measure": 1500,
+                "on": {"kind": "rest", "strip": "B", "row": null, "label": null, "x": 1504, "y": 513, "length": 1568, "width": 509},
+                "gives": {"kind": "board", "strip": "B", "row": "shelf-4", "label": "Shelf 4", "x": 1504, "y": 513, "length": 1500, "width": 509},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 3008, "y": 513, "length": 64, "width": 509}
+              },
+              {
+                "n": 7, "type": "crosscut", "measure": 1500,
+                "on": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 1026, "length": 3072, "width": 510},
+                "gives": {"kind": "board", "strip": "C", "row": "shelf-5", "label": "Shelf 5", "x": 0, "y": 1026, "length": 1500, "width": 510},
+                "leaves": {"kind": "rest", "strip": "C", "row": null, "label": null, "x": 1504, "y": 1026, "length": 1568, "width": 510}
+              },
+              {
+                "n": 8, "type": "crosscut", "measure": 1500,
+                "on": {"kind": "rest", "strip": "C", "row": null, "label": null, "x": 1504, "y": 1026, "length": 1568, "width": 510},
+                "gives": {"kind": "board", "strip": "C", "row": "shelf-6", "label": "Shelf 6", "x": 1504, "y": 1026, "length": 1500, "width": 510},
+                "leaves": {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 3008, "y": 1026, "length": 64, "width": 510}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3008, "y": 0, "length": 64, "width": 509},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 3008, "y": 513, "length": 64, "width": 509},
+              {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 3008, "y": 1026, "length": 64, "width": 510}
             ]
           }
         ],
@@ -605,6 +1319,24 @@
             "n": 1, "thickness": 24, "length": 3072, "width": 1536,
             "boards": [
               {"row": "shelf-3", "label": "Shelf 3", "strip": "A", "x": 0, "y": 0, "length": 448, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 448,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-3", "label": "Shelf 3", "x": 0, "y": 0, "length": 448, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 452, "y": 0, "length": 2620, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 452, "y": 0, "length": 2620, "width": 448}
             ]
           }
         ],
@@ -638,6 +1370,35 @@
               {"row": "shelf-2", "label": "Shelf 2", "strip": "A", "x": 769, "y": 0, "length": 765, "width": 448},
               {"row": "shelf-3", "label": "Shelf 3", "strip": "A", "x": 1538, "y": 0, "length": 765, "width": 448},
               {"row": "shelf-4", "label": "Shelf 4", "strip": "A", "x": 2307, "y": 0, "length": 765, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 765,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 765, "width": 448},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 769, "y": 0, "length": 2303, "width": 448}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 765,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 769, "y": 0, "length": 2303, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-2", "label": "Shelf 2", "x": 769, "y": 0, "length": 765, "width": 448},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1538, "y": 0, "length": 1534, "width": 448}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 765,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1538, "y": 0, "length": 1534, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-3", "label": "Shelf 3", "x": 1538, "y": 0, "length": 765, "width": 448},
+                "leaves": {"kind": "board", "strip": "A", "row": "shelf-4", "label": "Shelf 4", "x": 2307, "y": 0, "length": 765, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
             ]
           }
         ],
@@ -670,6 +1431,49 @@
               {"row": "shelf-2", "label": "Shelf 2", "strip": "A", "x": 770, "y": 0, "length": 766, "width": 448},
               {"row": "shelf-3", "label": "Shelf 3", "strip": "A", "x": 1540, "y": 0, "length": 766, "width": 448},
               {"row": "shelf-4", "label": "Shelf 4", "strip": "B", "x": 0, "y": 452, "length": 766, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 766,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 766, "width": 448},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 770, "y": 0, "length": 2302, "width": 448}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 766,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 770, "y": 0, "length": 2302, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-2", "label": "Shelf 2", "x": 770, "y": 0, "length": 766, "width": 448},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1540, "y": 0, "length": 1532, "width": 448}
+              },
+              {
+                "n": 5, "type": "crosscut", "measure": 766,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1540, "y": 0, "length": 1532, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-3", "label": "Shelf 3", "x": 1540, "y": 0, "length": 766, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2310, "y": 0, "length": 762, "width": 448}
+              },
+              {
+                "n": 6, "type": "crosscut", "measure": 766,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "B", "row": "shelf-4", "label": "Shelf 4", "x": 0, "y": 452, "length": 766, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 770, "y": 452, "length": 2302, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2310, "y": 0, "length": 762, "width": 448},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 770, "y": 452, "length": 2302, "width": 448}
             ]
           }
         ],
@@ -695,6 +1499,24 @@
             "n": 1, "thickness": 24, "length": 3072, "width": 1536,
             "boards": [
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 560, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 560,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 560, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 564, "y": 0, "length": 2508, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 564, "y": 0, "length": 2508, "width": 448}
             ]
           }
         ],
@@ -726,6 +1548,36 @@
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 600, "width": 448},
               {"row": "shelf-2", "label": "Shelf 2", "strip": "A", "x": 608, "y": 0, "length": 600, "width": 448},
               {"row": "shelf-3", "label": "Shelf 3", "strip": "A", "x": 1216, "y": 0, "length": 600, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 456, "length": 3072, "width": 1080}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 600,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 600, "width": 448},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 608, "y": 0, "length": 2464, "width": 448}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 600,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 608, "y": 0, "length": 2464, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-2", "label": "Shelf 2", "x": 608, "y": 0, "length": 600, "width": 448},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1216, "y": 0, "length": 1856, "width": 448}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 600,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1216, "y": 0, "length": 1856, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-3", "label": "Shelf 3", "x": 1216, "y": 0, "length": 600, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 1824, "y": 0, "length": 1248, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 456, "length": 3072, "width": 1080},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 1824, "y": 0, "length": 1248, "width": 448}
             ]
           }
         ],
@@ -755,11 +1607,421 @@
               {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 700, "width": 448},
               {"row": "shelf-2", "label": "Shelf 2", "strip": "A", "x": 704, "y": 0, "length": 700, "width": 448},
               {"row": "shelf-3", "label": "Shelf 3", "strip": "B", "x": 0, "y": 452, "length": 700, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 1536, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 1536, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 1536, "width": 1084}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 1536, "width": 1084},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 1536, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 1536, "width": 632}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 700,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 1536, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 700, "width": 448},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 704, "y": 0, "length": 832, "width": 448}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 700,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 704, "y": 0, "length": 832, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-2", "label": "Shelf 2", "x": 704, "y": 0, "length": 700, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 1408, "y": 0, "length": 128, "width": 448}
+              },
+              {
+                "n": 5, "type": "crosscut", "measure": 700,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 1536, "width": 448},
+                "gives": {"kind": "board", "strip": "B", "row": "shelf-3", "label": "Shelf 3", "x": 0, "y": 452, "length": 700, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 704, "y": 452, "length": 832, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 1536, "width": 632},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 1408, "y": 0, "length": 128, "width": 448},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 704, "y": 452, "length": 832, "width": 448}
             ]
           }
         ],
         "buy": [
           {"thickness": 24, "length": 1536, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "ten boards on two sheets: every rip first, then each strip's crosscuts, 16 cuts in all, and the toe kick strip is ripped from the 5 5/8 in that is left",
+      "rows": [
+        {"id": "panel-1", "label": "Panel 1", "type": "panel", "length": 2664, "width": 448, "thickness": 24},
+        {"id": "panel-2", "label": "Panel 2", "type": "panel", "length": 2664, "width": 448, "thickness": 24},
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 600, "width": 448, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 600, "width": 448, "thickness": 24},
+        {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "length": 600, "width": 448, "thickness": 24},
+        {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "length": 600, "width": 448, "thickness": 24},
+        {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "length": 2304, "width": 448, "thickness": 24},
+        {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "length": 696, "width": 448, "thickness": 24},
+        {"id": "shelf-7", "label": "Shelf 7", "type": "shelf", "length": 696, "width": 448, "thickness": 24},
+        {"id": "kick-1", "label": "Toe kick 1", "type": "kick", "length": 600, "width": 112, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "panel-1", "label": "Panel 1", "strip": "A", "x": 0, "y": 0, "length": 2664, "width": 448},
+              {"row": "panel-2", "label": "Panel 2", "strip": "B", "x": 0, "y": 452, "length": 2664, "width": 448},
+              {"row": "shelf-5", "label": "Shelf 5", "strip": "C", "x": 0, "y": 904, "length": 2304, "width": 448},
+              {"row": "shelf-6", "label": "Shelf 6", "strip": "C", "x": 2308, "y": 904, "length": 696, "width": 448},
+              {"row": "kick-1", "label": "Toe kick 1", "strip": "D", "x": 0, "y": 1356, "length": 600, "width": 112}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632}
+              },
+              {
+                "n": 3, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632},
+                "gives": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 1356, "length": 3072, "width": 180}
+              },
+              {
+                "n": 4, "type": "rip", "measure": 112,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 1356, "length": 3072, "width": 180},
+                "gives": {"kind": "strip", "strip": "D", "row": null, "label": null, "x": 0, "y": 1356, "length": 3072, "width": 112},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 1472, "length": 3072, "width": 64}
+              },
+              {
+                "n": 5, "type": "crosscut", "measure": 2664,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "panel-1", "label": "Panel 1", "x": 0, "y": 0, "length": 2664, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2668, "y": 0, "length": 404, "width": 448}
+              },
+              {
+                "n": 6, "type": "crosscut", "measure": 2664,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "B", "row": "panel-2", "label": "Panel 2", "x": 0, "y": 452, "length": 2664, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 2668, "y": 452, "length": 404, "width": 448}
+              },
+              {
+                "n": 7, "type": "crosscut", "measure": 2304,
+                "on": {"kind": "strip", "strip": "C", "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "C", "row": "shelf-5", "label": "Shelf 5", "x": 0, "y": 904, "length": 2304, "width": 448},
+                "leaves": {"kind": "rest", "strip": "C", "row": null, "label": null, "x": 2308, "y": 904, "length": 764, "width": 448}
+              },
+              {
+                "n": 8, "type": "crosscut", "measure": 696,
+                "on": {"kind": "rest", "strip": "C", "row": null, "label": null, "x": 2308, "y": 904, "length": 764, "width": 448},
+                "gives": {"kind": "board", "strip": "C", "row": "shelf-6", "label": "Shelf 6", "x": 2308, "y": 904, "length": 696, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 3008, "y": 904, "length": 64, "width": 448}
+              },
+              {
+                "n": 9, "type": "crosscut", "measure": 600,
+                "on": {"kind": "strip", "strip": "D", "row": null, "label": null, "x": 0, "y": 1356, "length": 3072, "width": 112},
+                "gives": {"kind": "board", "strip": "D", "row": "kick-1", "label": "Toe kick 1", "x": 0, "y": 1356, "length": 600, "width": 112},
+                "leaves": {"kind": "offcut", "strip": "D", "row": null, "label": null, "x": 604, "y": 1356, "length": 2468, "width": 112}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 1472, "length": 3072, "width": 64},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2668, "y": 0, "length": 404, "width": 448},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 2668, "y": 452, "length": 404, "width": 448},
+              {"kind": "offcut", "strip": "C", "row": null, "label": null, "x": 3008, "y": 904, "length": 64, "width": 448},
+              {"kind": "offcut", "strip": "D", "row": null, "label": null, "x": 604, "y": 1356, "length": 2468, "width": 112}
+            ]
+          },
+          {
+            "n": 2, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-7", "label": "Shelf 7", "strip": "E", "x": 0, "y": 0, "length": 696, "width": 448},
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "E", "x": 700, "y": 0, "length": 600, "width": 448},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "E", "x": 1304, "y": 0, "length": 600, "width": 448},
+              {"row": "shelf-3", "label": "Shelf 3", "strip": "E", "x": 1908, "y": 0, "length": 600, "width": 448},
+              {"row": "shelf-4", "label": "Shelf 4", "strip": "F", "x": 0, "y": 452, "length": 600, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "E", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "rip", "measure": 448,
+                "on": {"kind": "rest", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084},
+                "gives": {"kind": "strip", "strip": "F", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632}
+              },
+              {
+                "n": 3, "type": "crosscut", "measure": 696,
+                "on": {"kind": "strip", "strip": "E", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "E", "row": "shelf-7", "label": "Shelf 7", "x": 0, "y": 0, "length": 696, "width": 448},
+                "leaves": {"kind": "rest", "strip": "E", "row": null, "label": null, "x": 700, "y": 0, "length": 2372, "width": 448}
+              },
+              {
+                "n": 4, "type": "crosscut", "measure": 600,
+                "on": {"kind": "rest", "strip": "E", "row": null, "label": null, "x": 700, "y": 0, "length": 2372, "width": 448},
+                "gives": {"kind": "board", "strip": "E", "row": "shelf-1", "label": "Shelf 1", "x": 700, "y": 0, "length": 600, "width": 448},
+                "leaves": {"kind": "rest", "strip": "E", "row": null, "label": null, "x": 1304, "y": 0, "length": 1768, "width": 448}
+              },
+              {
+                "n": 5, "type": "crosscut", "measure": 600,
+                "on": {"kind": "rest", "strip": "E", "row": null, "label": null, "x": 1304, "y": 0, "length": 1768, "width": 448},
+                "gives": {"kind": "board", "strip": "E", "row": "shelf-2", "label": "Shelf 2", "x": 1304, "y": 0, "length": 600, "width": 448},
+                "leaves": {"kind": "rest", "strip": "E", "row": null, "label": null, "x": 1908, "y": 0, "length": 1164, "width": 448}
+              },
+              {
+                "n": 6, "type": "crosscut", "measure": 600,
+                "on": {"kind": "rest", "strip": "E", "row": null, "label": null, "x": 1908, "y": 0, "length": 1164, "width": 448},
+                "gives": {"kind": "board", "strip": "E", "row": "shelf-3", "label": "Shelf 3", "x": 1908, "y": 0, "length": 600, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "E", "row": null, "label": null, "x": 2512, "y": 0, "length": 560, "width": 448}
+              },
+              {
+                "n": 7, "type": "crosscut", "measure": 600,
+                "on": {"kind": "strip", "strip": "F", "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "F", "row": "shelf-4", "label": "Shelf 4", "x": 0, "y": 452, "length": 600, "width": 448},
+                "leaves": {"kind": "offcut", "strip": "F", "row": null, "label": null, "x": 604, "y": 452, "length": 2468, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 904, "length": 3072, "width": 632},
+              {"kind": "offcut", "strip": "E", "row": null, "label": null, "x": 2512, "y": 0, "length": 560, "width": 448},
+              {"kind": "offcut", "strip": "F", "row": null, "label": null, "x": 604, "y": 452, "length": 2468, "width": 448}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 2}
+        ],
+        "leftOut": [],
+        "notes": [],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "two boards as wide as the sheet: the sheet is never ripped, so both crosscuts are made on it",
+      "rows": [
+        {"id": "panel-1", "label": "Panel 1", "type": "panel", "length": 1000, "width": 1536, "thickness": 24},
+        {"id": "panel-2", "label": "Panel 2", "type": "panel", "length": 1000, "width": 1536, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "panel-1", "label": "Panel 1", "strip": "A", "x": 0, "y": 0, "length": 1000, "width": 1536},
+              {"row": "panel-2", "label": "Panel 2", "strip": "A", "x": 1004, "y": 0, "length": 1000, "width": 1536}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "crosscut", "measure": 1000,
+                "on": {"kind": "sheet", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "board", "strip": "A", "row": "panel-1", "label": "Panel 1", "x": 0, "y": 0, "length": 1000, "width": 1536},
+                "leaves": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1004, "y": 0, "length": 2068, "width": 1536}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 1000,
+                "on": {"kind": "rest", "strip": "A", "row": null, "label": null, "x": 1004, "y": 0, "length": 2068, "width": 1536},
+                "gives": {"kind": "board", "strip": "A", "row": "panel-2", "label": "Panel 2", "x": 1004, "y": 0, "length": 1000, "width": 1536},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2008, "y": 0, "length": 1064, "width": 1536}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 2008, "y": 0, "length": 1064, "width": 1536}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [
+          {"what": "sheet_edge", "rows": ["panel-1", "panel-2"], "message": "2 boards reach the far end or side of their sheet, or stop less than a saw cut short of it. Check the size of the sheet before you cut."}
+        ],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "two boards that fill a strip to the end: one crosscut, and it leaves the second board",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 2000, "width": 448, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 1068, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 2000, "width": 448},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "A", "x": 2004, "y": 0, "length": 1068, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 2000,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 2000, "width": 448},
+                "leaves": {"kind": "board", "strip": "A", "row": "shelf-2", "label": "Shelf 2", "x": 2004, "y": 0, "length": 1068, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [
+          {"what": "sheet_edge", "rows": ["shelf-2"], "message": "1 board reaches the far end or side of its sheet, or stops less than a saw cut short of it. Check the size of the sheet before you cut."}
+        ],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "two boards in a strip, the second 1/32 in short of the sheet's end: one crosscut, and the piece it leaves runs to the end",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 1534, "width": 448, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 1533, "width": 448, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 1534, "width": 448},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "A", "x": 1538, "y": 0, "length": 1533, "width": 448}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 448,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 1534,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 448},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 1534, "width": 448},
+                "leaves": {"kind": "board", "strip": "A", "row": "shelf-2", "label": "Shelf 2", "x": 1538, "y": 0, "length": 1534, "width": 448}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 452, "length": 3072, "width": 1084}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [
+          {"what": "sheet_edge", "rows": ["shelf-2"], "message": "1 board reaches the far end or side of its sheet, or stops less than a saw cut short of it. Check the size of the sheet before you cut."}
+        ],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "two boards as long as the sheet: one rip, and it leaves the second board",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 3072, "width": 800, "thickness": 24},
+        {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "length": 3072, "width": 732, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3072, "width": 800},
+              {"row": "shelf-2", "label": "Shelf 2", "strip": "B", "x": 0, "y": 804, "length": 3072, "width": 732}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 800,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 3072, "width": 800},
+                "leaves": {"kind": "board", "strip": "B", "row": "shelf-2", "label": "Shelf 2", "x": 0, "y": 804, "length": 3072, "width": 732}
+              }
+            ],
+            "offcuts": []
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
+        ],
+        "leftOut": [],
+        "notes": [
+          {"what": "sheet_edge", "rows": ["shelf-1", "shelf-2"], "message": "2 boards reach the far end or side of their sheet, or stop less than a saw cut short of it. Check the size of the sheet before you cut."}
+        ],
+        "kerf": 4
+      }
+    },
+    {
+      "name": "a board 1/32 in shorter than the sheet less a saw cut: its crosscut leaves a 1/32 in offcut",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 3067, "width": 500, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3067, "width": 500}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 500,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 500},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 504, "length": 3072, "width": 1032}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 3067,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 500},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 3067, "width": 500},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3071, "y": 0, "length": 1, "width": 500}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 504, "length": 3072, "width": 1032},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3071, "y": 0, "length": 1, "width": 500}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 1}
         ],
         "leftOut": [],
         "notes": [],

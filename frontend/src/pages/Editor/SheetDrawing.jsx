@@ -8,7 +8,7 @@ const fits = (board) => board.width >= NAME_SIZE * 1.15 && board.length >= board
 // One sheet of the plan, drawn to scale: the sheet, and each board where it is cut from.
 // The viewBox is the sheet in stored units, so a board's x, y, length and width are used as
 // they come from the plan.
-export default function SheetDrawing({ sheet, onSelect }) {
+export default function SheetDrawing({ sheet, selected, onSelect }) {
     return (
         <svg
             viewBox={`0 0 ${sheet.length} ${sheet.width}`}
@@ -31,7 +31,7 @@ export default function SheetDrawing({ sheet, onSelect }) {
                         width={board.length}
                         height={board.width}
                         vectorEffect="non-scaling-stroke"
-                        className="fill-surface stroke-muted group-hover:fill-accent-soft"
+                        className={board.row === selected ? "fill-accent stroke-muted" : "fill-surface stroke-muted group-hover:fill-accent-soft"}
                     />
                     {fits(board) && (
                         <text
@@ -40,7 +40,7 @@ export default function SheetDrawing({ sheet, onSelect }) {
                             fontSize={NAME_SIZE}
                             textAnchor="middle"
                             dominantBaseline="central"
-                            className="fill-ink"
+                            className={board.row === selected ? "fill-on-accent" : "fill-ink"}
                         >
                             {board.label}
                         </text>

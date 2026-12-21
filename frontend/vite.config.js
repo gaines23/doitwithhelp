@@ -19,5 +19,10 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.js'],
+    // Vitest starts one worker per CPU less one: 13 here, at about 200 MB each. Docker's VM
+    // has about 3 GB free, so a full run could push it out of memory, and the kernel then
+    // kills the biggest process in it, which is the dev server. Four workers take about
+    // 1 GB and the suite runs as fast as it does on more (8 s; 9 s on three).
+    maxWorkers: 4,
   },
 })
