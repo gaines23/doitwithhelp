@@ -510,7 +510,7 @@ describe('drawers behind a door', () => {
 
   it('keeps every drawer and the toe kick when a smaller depth puts them behind the doors, and reports them', () => {
     const start = behindDoors(30)
-    expect(buildProblems(start.design)).toEqual([])
+    expect(buildProblems(start.design).map((p) => p.check)).toEqual(['wall', 'wall']) // no errors: only the two wall warnings
 
     const state = run(start, setZone('depth', 24), commit)
     expect(state.design.parts).toBe(balanced)

@@ -849,14 +849,14 @@ describe('newErrors and dropUnbuildable, with doors and obstacles', () => {
 
   it('newErrors leaves out warnings', () => {
     const low = balanced.map((p) => (p.id === 'rod-3' ? { ...p, y: inches(28) } : p))
-    expect(buildProblems({ zone, parts: low }).map((p) => p.severity)).toEqual(['warning'])
+    expect(buildProblems({ zone, parts: low }).map((p) => `${p.check} ${p.severity}`)).toEqual(['clearance warning', 'wall warning', 'wall warning'])
     expect(newErrors({ zone, parts: balanced }, { zone, parts: low })).toEqual([])
   })
 
   it('newErrors leaves out a drawer behind a door, which the check still reports as an error', () => {
     const after = { zone: { ...zone, opening }, doors, parts: balanced }
     const found = buildProblems(after)
-    expect(found.map((p) => `${p.check} ${p.severity}`)).toEqual(['door error', 'door error', 'door error'])
+    expect(found.map((p) => `${p.check} ${p.severity}`)).toEqual(['door error', 'door error', 'door error', 'wall warning', 'wall warning'])
     expect(newErrors({ zone, parts: balanced }, after)).toEqual([])
   })
 
@@ -875,7 +875,7 @@ describe('newErrors and dropUnbuildable, with doors and obstacles', () => {
 
   it('dropUnbuildable keeps drawers that a smaller depth leaves behind a door', () => {
     const deep = { zone: { ...zone, depth: dim(inches(30)), opening }, doors, parts: balanced }
-    expect(buildProblems(deep)).toEqual([])
+    expect(buildProblems(deep).map((p) => p.check)).toEqual(['wall', 'wall'])   // no errors: only the two wall warnings
     expect(dropUnbuildable(deep, { ...deep, zone: { ...zone, opening } })).toBe(balanced)
   })
 

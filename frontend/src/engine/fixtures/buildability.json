@@ -12,7 +12,10 @@
           { "id": "shelf-2", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins" }
         ]
       },
-      "problems": []
+      "problems": [
+        { "check": "wall", "severity": "warning", "parts": ["shelf-2"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." },
+        { "check": "wall", "severity": "warning", "parts": ["shelf-2"], "message": "A shelf or rod end at the right wall is held only by the wall. The cut list has no board or fixings for it." }
+      ]
     },
     {
       "name": "overlap: a shelf at a rod's height",
@@ -25,7 +28,8 @@
         ]
       },
       "problems": [
-        { "check": "overlap", "severity": "error", "parts": ["rod-1", "shelf-1"], "message": "A rod and a shelf overlap." }
+        { "check": "overlap", "severity": "error", "parts": ["rod-1", "shelf-1"], "message": "A rod and a shelf overlap." },
+        { "check": "wall", "severity": "warning", "parts": ["rod-1", "shelf-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." }
       ]
     },
     {
@@ -78,7 +82,9 @@
         ]
       },
       "problems": [
-        { "check": "outside", "severity": "error", "parts": ["rod-1"], "message": "A rod goes above the ceiling." }
+        { "check": "outside", "severity": "error", "parts": ["rod-1"], "message": "A rod goes above the ceiling." },
+        { "check": "wall", "severity": "warning", "parts": ["rod-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." },
+        { "check": "wall", "severity": "warning", "parts": ["rod-1"], "message": "A shelf or rod end at the right wall is held only by the wall. The cut list has no board or fixings for it." }
       ]
     },
     {
@@ -121,7 +127,8 @@
         ]
       },
       "problems": [
-        { "check": "support", "severity": "error", "parts": ["rod-1"], "message": "The right end of a rod isn't held by a panel, a divider or a wall." }
+        { "check": "support", "severity": "error", "parts": ["rod-1"], "message": "The right end of a rod isn't held by a panel, a divider or a wall." },
+        { "check": "wall", "severity": "warning", "parts": ["rod-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." }
       ]
     },
     {
@@ -133,7 +140,9 @@
           { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 984, "y": 2688, "z": 0, "d": 448, "contents": "bins" }
         ]
       },
-      "problems": []
+      "problems": [
+        { "check": "wall", "severity": "warning", "parts": ["shelf-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." }
+      ]
     },
     {
       "name": "support: a shelf above the top of the panel it ends at",
@@ -145,7 +154,8 @@
         ]
       },
       "problems": [
-        { "check": "support", "severity": "error", "parts": ["shelf-1"], "message": "The right end of a shelf isn't held by a panel, a divider or a wall." }
+        { "check": "support", "severity": "error", "parts": ["shelf-1"], "message": "The right end of a shelf isn't held by a panel, a divider or a wall." },
+        { "check": "wall", "severity": "warning", "parts": ["shelf-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." }
       ]
     },
     {
@@ -198,7 +208,8 @@
         ]
       },
       "problems": [
-        { "check": "support", "severity": "error", "parts": ["rod-1"], "message": "The left end of a rod isn't held by a panel, a divider or a wall." }
+        { "check": "support", "severity": "error", "parts": ["rod-1"], "message": "The left end of a rod isn't held by a panel, a divider or a wall." },
+        { "check": "wall", "severity": "warning", "parts": ["rod-1"], "message": "A shelf or rod end at the right wall is held only by the wall. The cut list has no board or fixings for it." }
       ]
     },
     {
@@ -211,7 +222,9 @@
         ]
       },
       "problems": [
-        { "check": "overlap", "severity": "error", "parts": ["panel-1", "rod-1"], "message": "A panel and a rod overlap." }
+        { "check": "overlap", "severity": "error", "parts": ["panel-1", "rod-1"], "message": "A panel and a rod overlap." },
+        { "check": "wall", "severity": "warning", "parts": ["rod-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." },
+        { "check": "wall", "severity": "warning", "parts": ["rod-1"], "message": "A shelf or rod end at the right wall is held only by the wall. The cut list has no board or fixings for it." }
       ]
     },
     {
@@ -282,7 +295,8 @@
         ]
       },
       "problems": [
-        { "check": "clearance", "severity": "warning", "parts": ["rod-1", "shelf-1"], "message": "A rod has less than 30 in of hanging room under it." }
+        { "check": "clearance", "severity": "warning", "parts": ["rod-1", "shelf-1"], "message": "A rod has less than 30 in of hanging room under it." },
+        { "check": "wall", "severity": "warning", "parts": ["rod-1", "shelf-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." }
       ]
     },
     {
@@ -295,7 +309,9 @@
           { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 960, "y": 320, "z": 0, "d": 448, "contents": "folded" }
         ]
       },
-      "problems": []
+      "problems": [
+        { "check": "wall", "severity": "warning", "parts": ["rod-1", "shelf-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." }
+      ]
     },
     {
       "name": "clearance: a rod 28 in above the floor",
@@ -307,7 +323,8 @@
         ]
       },
       "problems": [
-        { "check": "clearance", "severity": "warning", "parts": ["rod-1"], "message": "A rod has less than 30 in of hanging room under it." }
+        { "check": "clearance", "severity": "warning", "parts": ["rod-1"], "message": "A rod has less than 30 in of hanging room under it." },
+        { "check": "wall", "severity": "warning", "parts": ["rod-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." }
       ]
     },
     {
@@ -373,7 +390,9 @@
         ]
       },
       "problems": [
-        { "check": "obstacle", "severity": "error", "parts": ["shelf-1"], "message": "A shelf runs into the soffit.", "obstacles": ["soffit-1"] }
+        { "check": "obstacle", "severity": "error", "parts": ["shelf-1"], "message": "A shelf runs into the soffit.", "obstacles": ["soffit-1"] },
+        { "check": "wall", "severity": "warning", "parts": ["shelf-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." },
+        { "check": "wall", "severity": "warning", "parts": ["shelf-1"], "message": "A shelf or rod end at the right wall is held only by the wall. The cut list has no board or fixings for it." }
       ]
     },
     {
@@ -389,7 +408,10 @@
           { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins" }
         ]
       },
-      "problems": []
+      "problems": [
+        { "check": "wall", "severity": "warning", "parts": ["shelf-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." },
+        { "check": "wall", "severity": "warning", "parts": ["shelf-1"], "message": "A shelf or rod end at the right wall is held only by the wall. The cut list has no board or fixings for it." }
+      ]
     },
     {
       "name": "obstacle: a shelf and a rod in a pipe measured from the right wall and the front",
@@ -408,7 +430,9 @@
       },
       "problems": [
         { "check": "obstacle", "severity": "error", "parts": ["shelf-1"], "message": "A shelf runs into the pipe.", "obstacles": ["pipe-1"] },
-        { "check": "obstacle", "severity": "error", "parts": ["rod-1"], "message": "A rod runs into the pipe.", "obstacles": ["pipe-1"] }
+        { "check": "obstacle", "severity": "error", "parts": ["rod-1"], "message": "A rod runs into the pipe.", "obstacles": ["pipe-1"] },
+        { "check": "wall", "severity": "warning", "parts": ["shelf-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." },
+        { "check": "wall", "severity": "warning", "parts": ["shelf-1", "rod-1"], "message": "A shelf or rod end at the right wall is held only by the wall. The cut list has no board or fixings for it." }
       ]
     },
     {
@@ -426,7 +450,10 @@
           { "id": "rod-1", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed" }
         ]
       },
-      "problems": []
+      "problems": [
+        { "check": "wall", "severity": "warning", "parts": ["shelf-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." },
+        { "check": "wall", "severity": "warning", "parts": ["shelf-1", "rod-1"], "message": "A shelf or rod end at the right wall is held only by the wall. The cut list has no board or fixings for it." }
+      ]
     },
     {
       "name": "obstacle: one shelf through two obstacles gives a problem for each",
@@ -964,6 +991,7 @@
         { "check": "clearance", "severity": "warning", "parts": ["rod-1"], "message": "A rod has less than 30 in of hanging room under it." },
         { "check": "obstacle", "severity": "error", "parts": ["drawer-1"], "message": "A drawer runs into the outlet.", "obstacles": ["outlet-1"] },
         { "check": "door", "severity": "error", "parts": ["drawer-1"], "message": "A drawer is behind the middle of the sliding doors and can't open all the way. Move it to one side, or plan different doors." },
+        { "check": "wall", "severity": "warning", "parts": ["rod-1"], "message": "A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it." },
         { "check": "zone", "severity": "warning", "parts": [], "message": "The opening and the two return walls don't add up to the width. Check those readings." },
         { "check": "zone", "severity": "warning", "parts": [], "message": "The vent is outside the space. Check where it is.", "obstacles": ["vent-1"] }
       ]

@@ -49,3 +49,41 @@ export function holds(board, b, x, left, isShelf) {
 function meets(other, b, left) {
   return other.y1 === b.y1 && (left ? other.x1 === b.x0 : other.x0 === b.x1) && other.z0 === b.z0 && other.z1 === b.z1
 }
+
+// The ends of shelves and rods that only a side wall holds: [{ part, end }], where end is
+// 'left' or 'right'. An end at a wall that a board standing there holds, such as a shelf
+// lying on top of a panel, is not one. In the order of the parts, left before right.
+export function wallHeldEnds(items, zone) {
+  const boards = items.filter(({ part }) => part.type === 'panel' || part.type === 'divider')
+  const ends = []
+  for (const { part, box } of items) {
+    if (part.type !== 'shelf' && part.type !== 'rod') continue
+    const isShelf = part.type === 'shelf'
+    for (const end of ['left', 'right']) {
+      const left = end === 'left'
+      const x = left ? box.x0 : box.x1
+      const atWall = left ? x === 0 : x === zone.W
+      if (atWall && !boards.some((board) => holds(board.box, box, x, left, isShelf))) ends.push({ part, end })
+    }
+  }
+  return ends
+}
+
+// What the warning says, for each side wall. Fixed text: the editor tells one problem
+// from another by its message.
+const WALL_MESSAGES = {
+  left: 'A shelf or rod end at the left wall is held only by the wall. The cut list has no board or fixings for it.',
+  right: 'A shelf or rod end at the right wall is held only by the wall. The cut list has no board or fixings for it.',
+}
+
+// An end that only a side wall holds has nothing under it that goes to the floor, and the
+// cut list has no board or fixing for it. One warning for each side wall that has such an
+// end, naming every part with one there. A warning, not an error: the design can still be
+// edited, and every design saved before the layouts stood a panel at each wall has them.
+export function wallProblems(items, zone) {
+  const ends = wallHeldEnds(items, zone)
+  return ['left', 'right'].flatMap((end) => {
+    const parts = ends.filter((each) => each.end === end).map((each) => each.part)
+    return parts.length > 0 ? [problem('wall', 'warning', parts, WALL_MESSAGES[end])] : []
+  })
+}

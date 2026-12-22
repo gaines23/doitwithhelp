@@ -37,16 +37,38 @@ describe('buildProblems: layouts', () => {
 })
 
 describe('buildProblems', () => {
+  // One rod from wall to wall with no panels: only the walls hold it, at both ends.
   const lowRod = {
     zone: zone(72, 96, 24),
     parts: [{ id: 'rod-1', type: 'rod', x0: 0, x1: 2304, y: 1120, z: 352, contents: 'mixed' }],   // 35 in up
   }
+  const wallHeld = (wall) => ({
+    check: 'wall', severity: 'warning', parts: ['rod-1'],
+    message: `A shelf or rod end at the ${wall} wall is held only by the wall. The cut list has no board or fixings for it.`,
+  })
 
   it('reads its limits from the settings', () => {
-    expect(buildProblems(lowRod)).toEqual([])
+    expect(buildProblems(lowRod)).toEqual([wallHeld('left'), wallHeld('right')])
     expect(buildProblems(lowRod, { ...CHECK_DEFAULTS, hangMin: 36 })).toEqual([
       { check: 'clearance', severity: 'warning', parts: ['rod-1'], message: 'A rod has less than 36 in of hanging room under it.' },
+      wallHeld('left'),
+      wallHeld('right'),
     ])
+  })
+
+  it('warns about an end held only by a wall once for each side wall, and still lets the design be built', () => {
+    // A tower panel with a rod to the left wall and a top shelf from wall to wall.
+    const parts = [
+      { id: 'panel-1', type: 'panel', x: 960, h: 2664, z: 0, d: 448 },
+      { id: 'shelf-1', type: 'shelf', x0: 0, x1: 2304, y: 2688, z: 0, d: 448, contents: 'bins' },
+      { id: 'rod-1', type: 'rod', x0: 0, x1: 960, y: 2176, z: 352, contents: 'mixed' },
+    ]
+    const problems = buildProblems({ zone: zone(72, 96, 24), parts })
+    expect(problems.map((p) => [p.check, p.severity, p.parts])).toEqual([
+      ['wall', 'warning', ['shelf-1', 'rod-1']],
+      ['wall', 'warning', ['shelf-1']],
+    ])
+    expect(canBuild(problems)).toBe(true)
   })
 
   it('leaves the design it was given unchanged', () => {
@@ -73,25 +95,28 @@ describe('buildProblems: obstacles', () => {
     parts: [shelf],
   })
   const outlet = { kind: 'outlet', x0: 320, x1: 416, y0: 1100, y1: 1200 }
+  // The shelf runs wall to wall with no panels, so every design here also has the warnings
+  // for ends held only by a wall. These tests are about the obstacle: they leave those out.
+  const found = (design) => buildProblems(design).filter((p) => p.check !== 'wall')
 
   it('reports a part in an obstacle as an error, with the id of the obstacle', () => {
-    expect(buildProblems(marked(outlet))).toEqual([
+    expect(found(marked(outlet))).toEqual([
       { check: 'obstacle', severity: 'error', parts: ['shelf-1'], message: 'A shelf runs into the outlet.', obstacles: ['o-1'] },
     ])
   })
 
   it('has no problem for a part beside, under or in front of an obstacle', () => {
-    expect(buildProblems(marked({ ...outlet, y0: 1152, y1: 1280 }))).toEqual([])          // sits on the shelf
-    expect(buildProblems(marked({ ...outlet, y0: 200, y1: 1128 }))).toEqual([])           // up to its underside
-    expect(buildProblems(marked({ ...outlet, z0: 448, z1: 500 }))).toEqual([])            // against its front edge
-    expect(buildProblems({ ...marked(outlet), parts: [{ ...shelf, x0: 416 }] }).map((p) => p.check)).toEqual(['support'])
+    expect(found(marked({ ...outlet, y0: 1152, y1: 1280 }))).toEqual([])          // sits on the shelf
+    expect(found(marked({ ...outlet, y0: 200, y1: 1128 }))).toEqual([])           // up to its underside
+    expect(found(marked({ ...outlet, z0: 448, z1: 500 }))).toEqual([])            // against its front edge
+    expect(found({ ...marked(outlet), parts: [{ ...shelf, x0: 416 }] }).map((p) => p.check)).toEqual(['support'])
   })
 
   it('places an obstacle from the wall it was measured from', () => {
     const fromRight = { ...outlet, x0: 0, x1: 96, from: { x: 'right' } }   // the last 3 in before the right wall
-    expect(buildProblems(marked(fromRight)).map((p) => p.check)).toEqual(['obstacle'])
+    expect(found(marked(fromRight)).map((p) => p.check)).toEqual(['obstacle'])
     const short = { ...marked(fromRight), parts: [{ ...shelf, x1: 2208 }] }
-    expect(buildProblems(short).map((p) => p.check)).toEqual(['support'])   // it stops at the obstacle
+    expect(found(short).map((p) => p.check)).toEqual(['support'])   // it stops at the obstacle
   })
 
   it('names a kind it does not know like any other marked thing', () => {
@@ -99,8 +124,8 @@ describe('buildProblems: obstacles', () => {
   })
 
   it('has no obstacle problems for a space with none marked, or with an empty list', () => {
-    expect(buildProblems({ zone: zone(72, 96, 24), parts: [shelf] })).toEqual([])
-    expect(buildProblems({ zone: { ...zone(72, 96, 24), obstacles: [] }, parts: [shelf] })).toEqual([])
+    expect(found({ zone: zone(72, 96, 24), parts: [shelf] })).toEqual([])
+    expect(found({ zone: { ...zone(72, 96, 24), obstacles: [] }, parts: [shelf] })).toEqual([])
   })
 })
 

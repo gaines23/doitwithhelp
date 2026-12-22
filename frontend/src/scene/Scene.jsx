@@ -18,6 +18,7 @@ import { T } from './constants';
 import Handles from './Handles.jsx';
 import MeasureGuide from './MeasureGuide.jsx';
 import ObstacleBoxes from './ObstacleBoxes.jsx';
+import StudLines from './StudLines.jsx';
 
 const SWAY_KEY = "diwh-scene-motion";   // where the Pause motion choice is remembered
 
@@ -164,6 +165,7 @@ export default function Scene({zone, parts, doors, finish, selection, onSelect, 
 
                         <MeasureGuide reading={measuring} W={W} H={H} D={D} />
                         <ObstacleBoxes zone={zone} measuring={measuring} />
+                        {walls !== "none" && <StudLines zone={zone} H={H} />}
 
                         {selection?.kind === "section" && (
                             <mesh position={[toInches(selection.x0 + selection.x1) / 2, H / 2, 0.05]}>
