@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildProblems, canBuild, CHECK_DEFAULTS, drawerTravel } from './index.js'
 import { DOOR_TYPES } from '../schema.js'
-import { balanced } from '../solve/balanced.js'
+import { balanced } from '../solve/balanced.jsx'
 import { hanging } from '../solve/hanging.jsx'
 import { shelving } from '../solve/shelving.jsx'
 import fixtures from '../fixtures/buildability.json'
@@ -23,7 +23,7 @@ describe('buildProblems: golden cases', () => {
 
 describe('buildProblems: layouts', () => {
   const layouts = { balanced, hanging, shelving }
-  const sizes = [[34, 60, 19.75], [48, 84, 22], [60, 90, 24], [72, 96, 24], [95.5, 108, 26], [144, 120, 30]]
+  const sizes = [[36, 60, 19.75], [48, 84, 22], [60, 90, 24], [72, 96, 24], [95.5, 108, 26], [144, 120, 30]]
 
   for (const [name, layout] of Object.entries(layouts)) {
     for (const drawers of [true, false]) {

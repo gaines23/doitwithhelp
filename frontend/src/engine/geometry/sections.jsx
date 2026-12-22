@@ -11,3 +11,7 @@ export function sections(parts, width, boardT) {
   if (width > x0) out.push({ x0, x1: width })
   return out
 }
+
+export function atSideWall(panel, width, boardT) {
+  return panel.x === 0 || panel.x + boardT === width
+}

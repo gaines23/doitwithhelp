@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { MATERIALS_DEFAULTS, cutList, partLabel, sheetPlan, shoppingList } from './index.js'
 import { validateParts } from '../schema.js'
 import { sections } from '../geometry/sections.jsx'
-import { BALANCED_DEFAULTS, balanced } from '../solve/balanced.js'
+import { BALANCED_DEFAULTS, balanced } from '../solve/balanced.jsx'
 import { hanging } from '../solve/hanging.jsx'
 import { shelving } from '../solve/shelving.jsx'
 import fixtures from '../fixtures/materials.json'
@@ -24,7 +24,7 @@ const zone = (w, h, d) => ({
 })
 
 const LAYOUTS = { balanced, hanging, shelving }
-const SIZES = [[34, 60, 19.75], [48, 84, 22], [60, 90, 24], [72, 96, 24], [95.5, 108, 26], [144, 120, 30]]
+const SIZES = [[36, 60, 19.75], [48, 84, 22], [60, 90, 24], [72, 96, 24], [95.5, 108, 26], [144, 120, 30]]
 
 // Every layout at every size, with drawers and without: [name, design].
 async function everyLayout() {
@@ -185,8 +185,8 @@ describe('cutList', () => {
     const { parts } = await balanced(zone(72, 96, 24), { drawers: true }, { ...BALANCED_DEFAULTS, ...half })
     const list = await cutList({ zone: zone(72, 96, 24), parts }, {}, { ...MATERIALS_DEFAULTS, ...half })
     expect(list.ready).toBe(true)
-    expect(list.rows.filter((row) => row.type !== 'rod').map((row) => row.thickness)).toEqual(Array(8).fill(16))
-
+    expect(list.rows.filter((row) => row.type !== 'rod').map((row) => row.thickness)).toEqual(Array(10).fill(16))
+    
     // The same parts at the usual thickness no longer meet, so there is no list.
     expect((await cutList({ zone: zone(72, 96, 24), parts })).ready).toBe(false)
   })

@@ -1,6 +1,6 @@
 import { toUnits } from '../schema.js'
 import { box } from '../geometry/boxes.js'
-import { BALANCED_DEFAULTS } from '../solve/balanced.js'
+import { BALANCED_DEFAULTS } from '../solve/balanced.jsx'
 import { baseProblems } from './base.js'
 import { clearanceProblems } from './clearance.js'
 import { doorProblems, drawerReach } from './door.js'

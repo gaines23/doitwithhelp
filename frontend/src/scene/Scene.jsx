@@ -160,7 +160,7 @@ export default function Scene({zone, parts, doors, finish, selection, onSelect, 
                             rodMaterial={rodMaterial}
                             flagged={flagged}
                         />
-                        <Handles parts={parts} selection={selection} H={H} dispatch={dispatch} onHold={setHeld} />
+                        <Handles parts={parts} selection={selection} H={H} width={zone.width.value} dispatch={dispatch} onHold={setHeld} />
 
                         <MeasureGuide reading={measuring} W={W} H={H} D={D} />
                         <ObstacleBoxes zone={zone} measuring={measuring} />

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { designReducer, initialState } from './designReducer.jsx'
 import { BOARD_T } from './edits.jsx'
 import { buildProblems, sections, withReading } from '../../engine'
-import fixtures from '../../engine/fixtures/balanced.json'
+import fixtures from '../../engine/fixtures/balanced_before_end_panels.json'
 
 // The Balanced layout at 72 x 96 x 24 in with drawers.
 const balanced = fixtures.cases[0].parts
@@ -712,4 +712,46 @@ describe('a height that leaves a panel with no size', () => {
     const state = run(loaded(), setZone('height', 80), commit)
     expect(state.design.parts.filter((part) => part.type === 'panel')).toHaveLength(balanced.filter((part) => part.type === 'panel').length)
   })
+
+describe('a panel standing at a side wall', () => {
+  // Balanced with two more panels like its own, at the left wall and at the right. The rods
+  // stop at their faces. The top shelf still runs wall to wall and lies on top of all four.
+  const tower = balanced.find((p) => p.id === 'panel-1')
+  const walled = [
+    ...balanced.map((p) => (p.type === 'rod' ? { ...p, x0: Math.max(p.x0, BOARD_T), x1: Math.min(p.x1, W - BOARD_T) } : p)),
+    { ...tower, id: 'panel-3', x: 0 },
+    { ...tower, id: 'panel-4', x: W - BOARD_T },
+  ]
+
+  it('is not moved by a drag: the state is the same one, with no undo step', () => {
+    const [first] = sections(walled, W, BOARD_T)
+    const start = run(loaded(walled), { type: 'select', selection: { kind: 'section', ...first } })
+    for (const id of ['panel-3', 'panel-4']) {
+      for (const x of [0, inches(8), inches(40), W]) {
+        expect(designReducer(start, { type: 'movePanel', id, x, group: `drag:${id}` }), `${id} to ${x}`).toBe(start)
+      }
+    }
+    // The same with nothing selected.
+    const plain = loaded(walled)
+    expect(designReducer(plain, { type: 'movePanel', id: 'panel-3', x: inches(8), group: 'drag:panel-3' })).toBe(plain)
+  })
+
+  it('goes back to its wall when a position is typed for it, with the note that it stopped and no undo step', () => {
+    for (const [id, at] of [['panel-3', 0], ['panel-4', W - BOARD_T]]) {
+      const state = run(loaded(walled), type(id, 'x', inches(20)), commit)
+      expect(byId(state, id).x, id).toBe(at)
+      expect(state.design.parts, id).toEqual(walled)
+      expect(state.notice, id).toEqual({ id, key: 'x', message: 'Stopped where it still fits.' })
+      expect(state.past, id).toHaveLength(0)
+    }
+  })
+
+  it('still lets a panel between the two be dragged, in one undo step', () => {
+    const state = run(loaded(walled), { type: 'movePanel', id: 'panel-1', x: inches(26), group: 'drag:panel-1' }, commit)
+    expect(byId(state, 'panel-1').x).toBe(inches(26))
+    expect(byId(state, 'rod-1')).toMatchObject({ x0: BOARD_T, x1: inches(26) })
+    expect(errors(state)).toEqual([])
+    expect(state.past).toHaveLength(1)
+  })
+})
 })

@@ -272,7 +272,7 @@ describe('Editor', () => {
     await vi.waitFor(() => expect(onUpdate).toHaveBeenCalled())
     const [name, parts] = onUpdate.mock.calls[0]
     expect(name).toBe('parts')
-    expect(parts).toHaveLength(14)
+    expect(parts).toHaveLength(16)
   })
 
   it('says why when the space is too small for the Balanced layout, and changes nothing', async () => {

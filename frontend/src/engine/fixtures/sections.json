@@ -58,6 +58,22 @@
       "sections": [{ "x0": 0, "x1": 2280 }]
     },
     {
+      "name": "a panel against each wall and two between: three sections, each from a face to a face",
+      "parts": [
+        { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },
+        { "id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448 },
+        { "id": "panel-3", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448 },
+        { "id": "panel-4", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448 }
+      ],
+      "width": 2304,
+      "boardT": 24,
+      "sections": [
+        { "x0": 24, "x1": 960 },
+        { "x0": 984, "x1": 1544 },
+        { "x0": 1568, "x1": 2280 }
+      ]
+    },
+    {
       "name": "two panels that overlap leave no section between them",
       "parts": [
         { "id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448 },

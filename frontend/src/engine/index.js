@@ -1,6 +1,6 @@
 // The only engine module the UI imports. Engine internals stay behind this file.
 export * from './schema.js'
-export * from './solve/balanced.js'
+export * from './solve/balanced.jsx'
 export * from './geometry/sections.jsx'
 export * from './geometry/boxes.js'
 export * from './solve/hanging.jsx'

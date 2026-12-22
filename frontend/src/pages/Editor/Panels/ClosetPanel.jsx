@@ -5,7 +5,7 @@ import { DOOR_OPTIONS, FINISHES, ROD_MATERIALS } from '../../../ui/options';
 import { BALANCED_DEFAULTS, balanced, hanging, shelving } from '../../../engine';
 
 const LAYOUTS = {balanced, hanging, shelving};
-const NARROWEST = {balanced: 34, hanging: 17, shelving: 29};
+const NARROWEST = {balanced: 37, hanging: 18.25, shelving: 29};
 
 // What to say when a layout does not fit, for each reason its template gives.
 function whyNot(reason, layout, label) {
