@@ -1,0 +1,525 @@
+{
+  "about": "Studs. One list of cases for withGuessedStuds in engine/measure/studs.js: one wall's studs in, how long that wall is, the spacing to guess with, and the list that must come out. Every stud the user found (measured) is kept, every old guess (estimated) is dropped, and new guesses are placed one spacing apart, counted from the found studs. Lengths are integers in 1/32 inch: 16 in is 512, 24 in is 768, and most cases use a 72 in wall (2304).",
+  "withGuessedStuds": [
+    {
+      "name": "one found stud near the left wall: guesses every 16 in to its right",
+      "studs": [{ "id": "stud-1", "x": 464, "source": "measured" }],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 976, "source": "estimated" },
+        { "id": "stud-3", "x": 1488, "source": "estimated" },
+        { "id": "stud-4", "x": 2000, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "one found stud in the middle: guesses both ways, numbered left to right",
+      "studs": [{ "id": "stud-1", "x": 1232, "source": "measured" }],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-2", "x": 208, "source": "estimated" },
+        { "id": "stud-3", "x": 720, "source": "estimated" },
+        { "id": "stud-1", "x": 1232, "source": "measured" },
+        { "id": "stud-4", "x": 1744, "source": "estimated" },
+        { "id": "stud-5", "x": 2256, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "guesses every 24 in",
+      "studs": [{ "id": "stud-1", "x": 464, "source": "measured" }],
+      "length": 2304,
+      "spacing": 768,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 1232, "source": "estimated" },
+        { "id": "stud-3", "x": 2000, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "a guess exactly in either corner is kept",
+      "studs": [{ "id": "stud-1", "x": 512, "source": "measured" }],
+      "length": 2048,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-2", "x": 0, "source": "estimated" },
+        { "id": "stud-1", "x": 512, "source": "measured" },
+        { "id": "stud-3", "x": 1024, "source": "estimated" },
+        { "id": "stud-4", "x": 1536, "source": "estimated" },
+        { "id": "stud-5", "x": 2048, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "a guess 1/32 in past the right wall is left out",
+      "studs": [{ "id": "stud-1", "x": 512, "source": "measured" }],
+      "length": 2047,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-2", "x": 0, "source": "estimated" },
+        { "id": "stud-1", "x": 512, "source": "measured" },
+        { "id": "stud-3", "x": 1024, "source": "estimated" },
+        { "id": "stud-4", "x": 1536, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "a guess 1/32 in past the left wall is left out",
+      "studs": [{ "id": "stud-1", "x": 511, "source": "measured" }],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 511, "source": "measured" },
+        { "id": "stud-2", "x": 1023, "source": "estimated" },
+        { "id": "stud-3", "x": 1535, "source": "estimated" },
+        { "id": "stud-4", "x": 2047, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "a found stud in the left corner",
+      "studs": [{ "id": "stud-1", "x": 0, "source": "measured" }],
+      "length": 1024,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 0, "source": "measured" },
+        { "id": "stud-2", "x": 512, "source": "estimated" },
+        { "id": "stud-3", "x": 1024, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "a found stud on a wall shorter than one spacing: no guesses",
+      "studs": [{ "id": "stud-1", "x": 200, "source": "measured" }],
+      "length": 400,
+      "spacing": 512,
+      "result": [{ "id": "stud-1", "x": 200, "source": "measured" }]
+    },
+    {
+      "name": "a wall shorter than one spacing: the old guesses are still dropped",
+      "studs": [
+        { "id": "stud-1", "x": 200, "source": "measured" },
+        { "id": "stud-2", "x": 100, "source": "estimated" }
+      ],
+      "length": 400,
+      "spacing": 512,
+      "result": [{ "id": "stud-1", "x": 200, "source": "measured" }]
+    },
+    {
+      "name": "old guesses are dropped and made again, and their ids can be used again",
+      "studs": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 900, "source": "estimated" },
+        { "id": "stud-7", "x": 1500, "source": "estimated" }
+      ],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 976, "source": "estimated" },
+        { "id": "stud-3", "x": 1488, "source": "estimated" },
+        { "id": "stud-4", "x": 2000, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "a change of spacing replaces the old guesses",
+      "studs": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 976, "source": "estimated" },
+        { "id": "stud-3", "x": 1488, "source": "estimated" },
+        { "id": "stud-4", "x": 2000, "source": "estimated" }
+      ],
+      "length": 2304,
+      "spacing": 768,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 1232, "source": "estimated" },
+        { "id": "stud-3", "x": 2000, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "one old guess in the wrong place: one new guess takes its place",
+      "studs": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 900, "source": "estimated" }
+      ],
+      "length": 1100,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 976, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "one old guess in the right place under another id: the new guess has the id it would always get",
+      "studs": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-9", "x": 976, "source": "estimated" }
+      ],
+      "length": 1100,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 976, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "an old guess with a source no stud can have: it is made again as estimated",
+      "studs": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 976, "source": "entered" }
+      ],
+      "length": 1100,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 976, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "two found studs one spacing apart: no guess between them",
+      "studs": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 976, "source": "measured" }
+      ],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 976, "source": "measured" },
+        { "id": "stud-3", "x": 1488, "source": "estimated" },
+        { "id": "stud-4", "x": 2000, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "two found studs two spacings apart: one guess between them",
+      "studs": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 1488, "source": "measured" }
+      ],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-3", "x": 976, "source": "estimated" },
+        { "id": "stud-2", "x": 1488, "source": "measured" },
+        { "id": "stud-4", "x": 2000, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "a guess exactly half a spacing short of the next found stud is kept",
+      "studs": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 1232, "source": "measured" }
+      ],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-3", "x": 976, "source": "estimated" },
+        { "id": "stud-2", "x": 1232, "source": "measured" },
+        { "id": "stud-4", "x": 1744, "source": "estimated" },
+        { "id": "stud-5", "x": 2256, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "a guess 1/32 in closer than half a spacing to the next found stud is left out",
+      "studs": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 1231, "source": "measured" }
+      ],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 1231, "source": "measured" },
+        { "id": "stud-3", "x": 1743, "source": "estimated" },
+        { "id": "stud-4", "x": 2255, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "an odd spacing of 16 1/32 in: a guess 8 in from the next found stud is closer than half a spacing and is left out",
+      "studs": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 1233, "source": "measured" }
+      ],
+      "length": 2304,
+      "spacing": 513,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 1233, "source": "measured" },
+        { "id": "stud-3", "x": 1746, "source": "estimated" },
+        { "id": "stud-4", "x": 2259, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "three found studs: each gap is guessed from the stud on its left",
+      "studs": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 1560, "source": "measured" },
+        { "id": "stud-3", "x": 2200, "source": "measured" }
+      ],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-4", "x": 976, "source": "estimated" },
+        { "id": "stud-2", "x": 1560, "source": "measured" },
+        { "id": "stud-3", "x": 2200, "source": "measured" }
+      ]
+    },
+    {
+      "name": "found studs given out of order: the list comes back left to right and the guesses take the unused numbers",
+      "studs": [
+        { "id": "stud-3", "x": 1488, "source": "measured" },
+        { "id": "stud-1", "x": 464, "source": "measured" }
+      ],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 976, "source": "estimated" },
+        { "id": "stud-3", "x": 1488, "source": "measured" },
+        { "id": "stud-4", "x": 2000, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "a found stud whose id is not stud-N is kept as it is",
+      "studs": [
+        { "id": "a", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 1488, "source": "measured" }
+      ],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "a", "x": 464, "source": "measured" },
+        { "id": "stud-1", "x": 976, "source": "estimated" },
+        { "id": "stud-2", "x": 1488, "source": "measured" },
+        { "id": "stud-3", "x": 2000, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "two found studs at the same place: both are kept in the order given, and guesses are made from that place once",
+      "studs": [
+        { "id": "stud-2", "x": 464, "source": "measured" },
+        { "id": "stud-1", "x": 464, "source": "measured" }
+      ],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-2", "x": 464, "source": "measured" },
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-3", "x": 976, "source": "estimated" },
+        { "id": "stud-4", "x": 1488, "source": "estimated" },
+        { "id": "stud-5", "x": 2000, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "two found studs both in the left corner: guesses are made from the corner once",
+      "studs": [
+        { "id": "stud-1", "x": 0, "source": "measured" },
+        { "id": "stud-2", "x": 0, "source": "measured" }
+      ],
+      "length": 1024,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 0, "source": "measured" },
+        { "id": "stud-2", "x": 0, "source": "measured" },
+        { "id": "stud-3", "x": 512, "source": "estimated" },
+        { "id": "stud-4", "x": 1024, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "a found stud past the end of the wall is kept, and the guesses step back from it onto the wall",
+      "studs": [{ "id": "stud-1", "x": 2400, "source": "measured" }],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-2", "x": 352, "source": "estimated" },
+        { "id": "stud-3", "x": 864, "source": "estimated" },
+        { "id": "stud-4", "x": 1376, "source": "estimated" },
+        { "id": "stud-5", "x": 1888, "source": "estimated" },
+        { "id": "stud-1", "x": 2400, "source": "measured" }
+      ]
+    },
+    {
+      "name": "a found stud far past the end of the wall: a step back that is still past the wall is not a guess",
+      "studs": [{ "id": "stud-1", "x": 3000, "source": "measured" }],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-2", "x": 440, "source": "estimated" },
+        { "id": "stud-3", "x": 952, "source": "estimated" },
+        { "id": "stud-4", "x": 1464, "source": "estimated" },
+        { "id": "stud-5", "x": 1976, "source": "estimated" },
+        { "id": "stud-1", "x": 3000, "source": "measured" }
+      ]
+    },
+    {
+      "name": "a found stud one spacing past the end of the wall: the guess exactly at the end of the wall is kept",
+      "studs": [{ "id": "stud-1", "x": 2816, "source": "measured" }],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-2", "x": 256, "source": "estimated" },
+        { "id": "stud-3", "x": 768, "source": "estimated" },
+        { "id": "stud-4", "x": 1280, "source": "estimated" },
+        { "id": "stud-5", "x": 1792, "source": "estimated" },
+        { "id": "stud-6", "x": 2304, "source": "estimated" },
+        { "id": "stud-1", "x": 2816, "source": "measured" }
+      ]
+    },
+    {
+      "name": "a found stud very far past the end of the wall: the guesses are the same as from a stud on the wall",
+      "studs": [{ "id": "stud-1", "x": 1000000000464, "source": "measured" }],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-2", "x": 464, "source": "estimated" },
+        { "id": "stud-3", "x": 976, "source": "estimated" },
+        { "id": "stud-4", "x": 1488, "source": "estimated" },
+        { "id": "stud-5", "x": 2000, "source": "estimated" },
+        { "id": "stud-1", "x": 1000000000464, "source": "measured" }
+      ]
+    },
+    {
+      "name": "a guess closer than half a spacing to a found stud past the end of the wall is left out",
+      "studs": [
+        { "id": "stud-1", "x": 200, "source": "measured" },
+        { "id": "stud-2", "x": 2400, "source": "measured" }
+      ],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 200, "source": "measured" },
+        { "id": "stud-3", "x": 712, "source": "estimated" },
+        { "id": "stud-4", "x": 1224, "source": "estimated" },
+        { "id": "stud-5", "x": 1736, "source": "estimated" },
+        { "id": "stud-2", "x": 2400, "source": "measured" }
+      ]
+    },
+    {
+      "name": "the next found stud is far past the end of the wall: the guesses still stop at the end of the wall",
+      "studs": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-2", "x": 3000, "source": "measured" }
+      ],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-3", "x": 976, "source": "estimated" },
+        { "id": "stud-4", "x": 1488, "source": "estimated" },
+        { "id": "stud-5", "x": 2000, "source": "estimated" },
+        { "id": "stud-2", "x": 3000, "source": "measured" }
+      ]
+    },
+    {
+      "name": "no found stud: the old guesses stay as they are",
+      "studs": [
+        { "id": "stud-2", "x": 976, "source": "estimated" },
+        { "id": "stud-1", "x": 464, "source": "estimated" }
+      ],
+      "length": 2304,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-2", "x": 976, "source": "estimated" },
+        { "id": "stud-1", "x": 464, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "no studs at all",
+      "studs": [],
+      "length": 2304,
+      "spacing": 512,
+      "result": []
+    },
+    {
+      "name": "the wall has no length yet: the list stays as it is, old guesses included",
+      "studs": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-5", "x": 900, "source": "estimated" }
+      ],
+      "length": null,
+      "spacing": 512,
+      "result": [
+        { "id": "stud-1", "x": 464, "source": "measured" },
+        { "id": "stud-5", "x": 900, "source": "estimated" }
+      ]
+    },
+    {
+      "name": "a length of zero",
+      "studs": [{ "id": "stud-1", "x": 0, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }],
+      "length": 0,
+      "spacing": 512,
+      "result": [{ "id": "stud-1", "x": 0, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }]
+    },
+    {
+      "name": "a length below zero",
+      "studs": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }],
+      "length": -2304,
+      "spacing": 512,
+      "result": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }]
+    },
+    {
+      "name": "a length that is not a whole number",
+      "studs": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }],
+      "length": 2304.5,
+      "spacing": 512,
+      "result": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }]
+    },
+    {
+      "name": "a length given as text",
+      "studs": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }],
+      "length": "2304",
+      "spacing": 512,
+      "result": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }]
+    },
+    {
+      "name": "a length too large to be an exact whole number",
+      "studs": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }],
+      "length": 9007199254740992,
+      "spacing": 9007199254740991,
+      "result": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }]
+    },
+    {
+      "name": "a spacing of zero",
+      "studs": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }],
+      "length": 2304,
+      "spacing": 0,
+      "result": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }]
+    },
+    {
+      "name": "a spacing below zero",
+      "studs": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }],
+      "length": 2304,
+      "spacing": -512,
+      "result": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }]
+    },
+    {
+      "name": "a spacing that is not a whole number",
+      "studs": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }],
+      "length": 2304,
+      "spacing": 512.5,
+      "result": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }]
+    },
+    {
+      "name": "a spacing given as text",
+      "studs": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }],
+      "length": 2304,
+      "spacing": "512",
+      "result": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }]
+    },
+    {
+      "name": "a spacing too large to be an exact whole number",
+      "studs": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }],
+      "length": 2304,
+      "spacing": 9007199254740992,
+      "result": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }]
+    },
+    {
+      "name": "no spacing chosen yet",
+      "studs": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }],
+      "length": 2304,
+      "spacing": null,
+      "result": [{ "id": "stud-1", "x": 464, "source": "measured" }, { "id": "stud-5", "x": 900, "source": "estimated" }]
+    }
+  ]
+}

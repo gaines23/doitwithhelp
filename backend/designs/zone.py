@@ -31,6 +31,12 @@ OBSTACLE_SIDES = {
 OPENING_ZERO_KEYS = ("left", "right")
 WALL_KEYS = ("type",)
 OBSTACLE_KEYS = ("id", "kind", "source", "x0", "x1", "y0", "y1", "z0", "z1", "from")
+# The walls that take stud marks. Only the back wall for now: that is where the wall
+# fixings go.
+STUD_WALLS = ("back",)
+STUD_KEYS = ("id", "x", "source")
+# How a stud's position is known: guessed from the usual spacing, or found by the user.
+STUD_SOURCES = ("estimated", "measured")
 
 # The largest whole number JS holds exactly (Number.MAX_SAFE_INTEGER).
 MAX_WHOLE = 2**53 - 1
@@ -74,9 +80,8 @@ def validate_zone(zone):
     if "obstacles" in zone:
         errors.extend(_validate_obstacles(zone["obstacles"]))
 
-    # Stud positions get their shape with wall mounting. Until then studs is any object.
-    if "studs" in zone and not isinstance(zone["studs"], dict):
-        errors.append(("studs", "Must be an object."))
+    if "studs" in zone:
+        errors.extend(_validate_studs(zone["studs"]))
     return errors
 
 
@@ -229,4 +234,51 @@ def _validate_from(path, sides):
             errors.append((f"{path}.{axis}", "Unknown field."))
         elif side not in OBSTACLE_SIDES[axis]:
             errors.append((f"{path}.{axis}", f"Must be one of {', '.join(OBSTACLE_SIDES[axis])}."))
+    return errors
+
+
+def _validate_studs(studs):
+    """{back?: [stud, ...]}: the studs marked in each wall. A missing wall, or an empty
+    list, means none are marked there yet."""
+    if not isinstance(studs, dict):
+        return [("studs", "Must be an object.")]
+
+    errors = []
+    # One set of ids for every wall, so a stud can be named by its id alone.
+    ids = set()
+    for wall, studs_in_wall in studs.items():
+        if wall not in STUD_WALLS:
+            errors.append((f"studs.{wall}", "Unknown field."))
+        elif not isinstance(studs_in_wall, list):
+            errors.append((f"studs.{wall}", "Must be a list."))
+        else:
+            for i, stud in enumerate(studs_in_wall):
+                errors.extend(_validate_stud(f"studs.{wall}.{i}", stud, ids))
+    return errors
+
+
+def _validate_stud(path, stud, ids):
+    """{id, x, source}: one stud. x is the middle of the stud, measured along the wall
+    from the left side wall. source is one of STUD_SOURCES: "estimated" is a guess from
+    the usual spacing, "measured" is a stud the user found. Only a measured stud may
+    take a fastener. ids holds the ids of the studs before this one, and this
+    one's is added."""
+    if not isinstance(stud, dict):
+        return [(path, "Must be an object.")]
+
+    errors = [(f"{path}.{key}", "Unknown field.") for key in stud if key not in STUD_KEYS]
+
+    # Only an id that is a real string is compared with the others.
+    stud_id = stud.get("id")
+    if not isinstance(stud_id, str) or stud_id == "":
+        errors.append((f"{path}.id", "Must be a non-empty string."))
+    elif stud_id in ids:
+        errors.append((f"{path}.id", "Must not repeat the id of another stud."))
+    else:
+        ids.add(stud_id)
+
+    if not _is_whole(stud.get("x"), allow_zero=True):
+        errors.append((f"{path}.x", "Must be a whole number of 1/32 inch, zero or more."))
+    if stud.get("source") not in STUD_SOURCES:
+        errors.append((f"{path}.source", f"Must be one of {', '.join(STUD_SOURCES)}."))
     return errors

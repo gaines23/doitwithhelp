@@ -8,6 +8,7 @@ import { ZONE_DIMENSIONS, unmeasured } from '../../engine';
 import Readings from './Readings';
 import TapeFields from './TapeFields';
 import Obstacles from './Obstacles';
+import Studs from './Studs';
 import { pathLabel, requiredToMeasure, tapeGroups } from './tapeGroups';
 import { SAVE_MESSAGES } from './saveMessages';
 
@@ -101,6 +102,8 @@ export default function Editor({ design, saveStatus, onChange, updateIn, dispatc
                         ))}
 
                         <Obstacles obstacles={design.zone.obstacles} updateIn={updateIn} onCommit={commit} onMeasure={onMeasure} />
+
+                        <Studs studs={design.zone.studs} width={design.zone.width?.value ?? null} updateIn={updateIn} onCommit={commit} />
 
                         {groups.map((group) => (
                             <TapeFields key={group.name} {...group} zone={design.zone} value={design.zone[group.name]} updateIn={updateIn} onCommit={commit} />

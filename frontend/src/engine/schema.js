@@ -71,6 +71,12 @@ const OPENING_ZERO_KEYS = ['left', 'right']
 const WALL_KEYS = ['type']
 const OBSTACLE_AXES = Object.keys(OBSTACLE_SIDES)
 const OBSTACLE_KEYS = ['id', 'kind', 'source', 'x0', 'x1', 'y0', 'y1', 'z0', 'z1', 'from']
+// The walls that take stud marks. Only the back wall for now: that is where the wall
+// fixings go.
+export const STUD_WALLS = ['back']
+const STUD_KEYS = ['id', 'x', 'source']
+// How a stud's position is known: guessed from the usual spacing, or found by the user.
+export const STUD_SOURCES = ['estimated', 'measured']
 
 function isPlainObject(x) {
   return x !== null && typeof x === 'object' && !Array.isArray(x)
@@ -101,10 +107,8 @@ export function validateZone(zone) {
   if ('wall' in zone) errors.push(...validateWall(zone.wall))
   if ('obstacles' in zone) errors.push(...validateObstacles(zone.obstacles))
 
-  // Stud positions get their shape with wall mounting. Until then studs is any object.
-  if ('studs' in zone && !isPlainObject(zone.studs)) {
-    errors.push({ path: 'studs', message: 'Must be an object.' })
-  }
+  if ('studs' in zone) errors.push(...validateStuds(zone.studs))
+
   return errors
 }
 
@@ -266,6 +270,57 @@ function validateFrom(path, from) {
     } else if (!OBSTACLE_SIDES[axis].includes(side)) {
       errors.push({ path: `${path}.${axis}`, message: `Must be one of ${OBSTACLE_SIDES[axis].join(', ')}.` })
     }
+  }
+  return errors
+}
+
+// { back?: [stud, ...] }: the studs marked in each wall. A missing wall, or an empty
+// list, means none are marked there yet.
+function validateStuds(studs) {
+  if (!isPlainObject(studs)) return [{ path: 'studs', message: 'Must be an object.' }]
+
+  const errors = []
+  // One list of ids for every wall, so a stud can be named by its id alone.
+  const ids = []
+  for (const [wall, list] of Object.entries(studs)) {
+    if (!STUD_WALLS.includes(wall)) {
+      errors.push({ path: `studs.${wall}`, message: 'Unknown field.' })
+    } else if (!Array.isArray(list)) {
+      errors.push({ path: `studs.${wall}`, message: 'Must be a list.' })
+    } else {
+      list.forEach((stud, i) => errors.push(...validateStud(`studs.${wall}.${i}`, stud, ids)))
+    }
+  }
+  return errors
+}
+
+// { id, x, source }: one stud. `x` is the middle of the stud, measured along the wall
+// from the left side wall. `source` is one of STUD_SOURCES: 'estimated' is a guess from
+// the usual spacing, 'measured' is a stud the user found. Only a measured stud may
+// take a fastener. `ids` holds the ids of the studs before this one, and this
+// one's is added to it.
+function validateStud(path, stud, ids) {
+  if (!isPlainObject(stud)) return [{ path, message: 'Must be an object.' }]
+
+  const errors = []
+  for (const key of Object.keys(stud)) {
+    if (!STUD_KEYS.includes(key)) errors.push({ path: `${path}.${key}`, message: 'Unknown field.' })
+  }
+
+  // Only an id that is a real string is compared with the others.
+  if (typeof stud.id !== 'string' || stud.id === '') {
+    errors.push({ path: `${path}.id`, message: 'Must be a non-empty string.' })
+  } else if (ids.includes(stud.id)) {
+    errors.push({ path: `${path}.id`, message: 'Must not repeat the id of another stud.' })
+  } else {
+    ids.push(stud.id)
+  }
+
+  if (!isWhole(stud.x, true)) {
+    errors.push({ path: `${path}.x`, message: 'Must be a whole number of 1/32 inch, zero or more.' })
+  }
+  if (!STUD_SOURCES.includes(stud.source)) {
+    errors.push({ path: `${path}.source`, message: `Must be one of ${STUD_SOURCES.join(', ')}.` })
   }
   return errors
 }
