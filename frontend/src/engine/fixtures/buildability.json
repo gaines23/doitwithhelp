@@ -149,6 +149,72 @@
       ]
     },
     {
+      "name": "support: a rod and a shelf between two panels that stand at the side walls",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 24, "x1": 2280, "y": 1152, "z": 0, "d": 448, "contents": "folded" },
+          { "id": "rod-1", "type": "rod", "x0": 24, "x1": 2280, "y": 2576, "z": 352, "contents": "mixed" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "support: a top shelf from wall to wall lies on top of a panel at each side wall",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins" }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "support: a top shelf cut short to fit between the panels at the side walls lies on neither",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448 },
+          { "id": "panel-2", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448 },
+          { "id": "shelf-1", "type": "shelf", "x0": 24, "x1": 2280, "y": 2688, "z": 0, "d": 448, "contents": "bins" }
+        ]
+      },
+      "problems": [
+        { "check": "support", "severity": "error", "parts": ["shelf-1"], "message": "The left end of a shelf isn't held by a panel, a divider or a wall." },
+        { "check": "support", "severity": "error", "parts": ["shelf-1"], "message": "The right end of a shelf isn't held by a panel, a divider or a wall." }
+      ]
+    },
+    {
+      "name": "support: a rod above the top of the panel at the side wall it ends at",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 0, "h": 1600, "z": 0, "d": 448 },
+          { "id": "rod-1", "type": "rod", "x0": 24, "x1": 2304, "y": 2576, "z": 352, "contents": "mixed" }
+        ]
+      },
+      "problems": [
+        { "check": "support", "severity": "error", "parts": ["rod-1"], "message": "The left end of a rod isn't held by a panel, a divider or a wall." }
+      ]
+    },
+    {
+      "name": "overlap: a rod that runs to the wall goes through the panel that stands there",
+      "design": {
+        "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
+        "parts": [
+          { "id": "panel-1", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448 },
+          { "id": "rod-1", "type": "rod", "x0": 0, "x1": 2304, "y": 2576, "z": 352, "contents": "mixed" }
+        ]
+      },
+      "problems": [
+        { "check": "overlap", "severity": "error", "parts": ["panel-1", "rod-1"], "message": "A panel and a rod overlap." }
+      ]
+    },
+    {
       "name": "base: a drawer stack on the floor with no toe kick reports its lowest drawer",
       "design": {
         "zone": { "width": { "value": 2304, "source": "entered" }, "height": { "value": 3072, "source": "entered" }, "depth": { "value": 768, "source": "entered" } },
