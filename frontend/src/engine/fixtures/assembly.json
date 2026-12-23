@@ -1,0 +1,525 @@
+{
+  "about": "The assembly plan: the boards and rods of a design as nodes, the joints that hold them, the order to put them up in and what the steps do not cover. Each case is a design in and the result assemblyPlan must return. A case may also give options, and settings to lay over the starting values: none here does. Lengths are integers in 1/32 inch. Every design is one the app can store: a measured size has its tape readings.",
+  "cases": [
+    {
+      "name": "Hanging at 72 x 96 x 24 in, measured, no stud marked: the panels and their rails, the top shelf, then the rods",
+      "design": {
+        "zone": {"width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}}, "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}}, "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}},
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 1140, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-3", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 24, "x1": 1140, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 24, "x1": 1140, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1164, "x1": 2280, "y": 2176, "z": 352, "contents": "mixed"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "nodes": [
+          {"id": "panel-1", "type": "panel", "label": "Panel 1", "parts": ["panel-1"], "box": {"x0": 1140, "x1": 1164, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "panel-2", "type": "panel", "label": "Panel 2", "parts": ["panel-2"], "box": {"x0": 0, "x1": 24, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "panel-3", "type": "panel", "label": "Panel 3", "parts": ["panel-3"], "box": {"x0": 2280, "x1": 2304, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "shelf-1", "type": "shelf", "label": "Shelf 1", "parts": ["shelf-1"], "box": {"x0": 0, "x1": 2304, "y0": 2664, "y1": 2688, "z0": 0, "z1": 448}, "length": 2304, "width": 448, "thickness": 24},
+          {"id": "rail-1", "type": "rail", "label": "Rail 1", "parts": [], "box": {"x0": 24, "x1": 1140, "y0": 2552, "y1": 2664, "z0": 0, "z1": 24}, "length": 1116, "width": 112, "thickness": 24},
+          {"id": "rail-2", "type": "rail", "label": "Rail 2", "parts": [], "box": {"x0": 1164, "x1": 2280, "y0": 2552, "y1": 2664, "z0": 0, "z1": 24}, "length": 1116, "width": 112, "thickness": 24},
+          {"id": "rod-1", "type": "rod", "label": "Rod 1", "parts": ["rod-1"], "box": {"x0": 24, "x1": 1140, "y0": 2555, "y1": 2597, "z0": 331, "z1": 373}, "length": 1116, "width": null, "thickness": null},
+          {"id": "rod-2", "type": "rod", "label": "Rod 2", "parts": ["rod-2"], "box": {"x0": 24, "x1": 1140, "y0": 1275, "y1": 1317, "z0": 331, "z1": 373}, "length": 1116, "width": null, "thickness": null},
+          {"id": "rod-3", "type": "rod", "label": "Rod 3", "parts": ["rod-3"], "box": {"x0": 1164, "x1": 2280, "y0": 2155, "y1": 2197, "z0": 331, "z1": 373}, "length": 1116, "width": null, "thickness": null}
+        ],
+        "joints": [
+          {"id": "panel-1>floor", "kind": "on_floor", "part": "panel-1", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "panel-2>floor", "kind": "on_floor", "part": "panel-2", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "panel-3>floor", "kind": "on_floor", "part": "panel-3", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1>panel-1", "kind": "on_top", "part": "shelf-1", "to": "panel-1", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1>panel-2", "kind": "on_top", "part": "shelf-1", "to": "panel-2", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1>panel-3", "kind": "on_top", "part": "shelf-1", "to": "panel-3", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1>rail-1", "kind": "on_top", "part": "shelf-1", "to": "rail-1", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1>rail-2", "kind": "on_top", "part": "shelf-1", "to": "rail-2", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-1>back_wall", "kind": "at_back_wall", "part": "rail-1", "to": null, "ground": "back_wall", "end": null, "method": null, "fasteners": [], "tools": [], "fixings": [], "screw": "#10 x 2 1/2 in washer-head wood screw"},
+          {"id": "rail-1.right>panel-1", "kind": "end_on_face", "part": "rail-1", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-1.left>panel-2", "kind": "end_on_face", "part": "rail-1", "to": "panel-2", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-2>back_wall", "kind": "at_back_wall", "part": "rail-2", "to": null, "ground": "back_wall", "end": null, "method": null, "fasteners": [], "tools": [], "fixings": [], "screw": "#10 x 2 1/2 in washer-head wood screw"},
+          {"id": "rail-2.left>panel-1", "kind": "end_on_face", "part": "rail-2", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-2.right>panel-3", "kind": "end_on_face", "part": "rail-2", "to": "panel-3", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-1.right>panel-1", "kind": "end_on_face", "part": "rod-1", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-1.left>panel-2", "kind": "end_on_face", "part": "rod-1", "to": "panel-2", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-2.right>panel-1", "kind": "end_on_face", "part": "rod-2", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-2.left>panel-2", "kind": "end_on_face", "part": "rod-2", "to": "panel-2", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-3.left>panel-1", "kind": "end_on_face", "part": "rod-3", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-3.right>panel-3", "kind": "end_on_face", "part": "rod-3", "to": "panel-3", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []}
+        ],
+        "steps": [
+          {"part": "panel-2", "phase": "frame", "joints": ["panel-2>floor"], "after": []},
+          {"part": "panel-1", "phase": "frame", "joints": ["panel-1>floor"], "after": []},
+          {"part": "rail-1", "phase": "frame", "joints": ["rail-1>back_wall", "rail-1.right>panel-1", "rail-1.left>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "panel-3", "phase": "frame", "joints": ["panel-3>floor"], "after": []},
+          {"part": "rail-2", "phase": "frame", "joints": ["rail-2>back_wall", "rail-2.left>panel-1", "rail-2.right>panel-3"], "after": ["panel-1", "panel-3"]},
+          {"part": "shelf-1", "phase": "shelves", "joints": ["shelf-1>panel-1", "shelf-1>panel-2", "shelf-1>panel-3", "shelf-1>rail-1", "shelf-1>rail-2"], "after": ["panel-1", "panel-2", "panel-3", "rail-1", "rail-2"]},
+          {"part": "rod-2", "phase": "rods", "joints": ["rod-2.right>panel-1", "rod-2.left>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "rod-3", "phase": "rods", "joints": ["rod-3.left>panel-1", "rod-3.right>panel-3"], "after": ["panel-1", "panel-3"]},
+          {"part": "rod-1", "phase": "rods", "joints": ["rod-1.right>panel-1", "rod-1.left>panel-2"], "after": ["panel-1", "panel-2"]}
+        ],
+        "stuck": [],
+        "notCovered": [
+          {"what": "fixings", "nodes": [], "message": "How the boards are joined to each other, and the screws for it, are not in these steps yet."},
+          {"what": "studs", "nodes": ["rail-1", "rail-2"], "message": "No stud is marked as found on the back wall, so no wall screw has a place yet. Mark the studs you find."}
+        ]
+      }
+    },
+    {
+      "name": "Balanced at 72 x 96 x 24 in with drawers: the tower goes in from the floor up, and the drawers are not in the steps",
+      "design": {
+        "zone": {"width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}}, "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}}, "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}},
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-3", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-4", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 24, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 24, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2280, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "nodes": [
+          {"id": "panel-1", "type": "panel", "label": "Panel 1", "parts": ["panel-1"], "box": {"x0": 960, "x1": 984, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "panel-2", "type": "panel", "label": "Panel 2", "parts": ["panel-2"], "box": {"x0": 1544, "x1": 1568, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "panel-3", "type": "panel", "label": "Panel 3", "parts": ["panel-3"], "box": {"x0": 0, "x1": 24, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "panel-4", "type": "panel", "label": "Panel 4", "parts": ["panel-4"], "box": {"x0": 2280, "x1": 2304, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "shelf-1", "type": "shelf", "label": "Shelf 1", "parts": ["shelf-1"], "box": {"x0": 984, "x1": 1544, "y0": 1128, "y1": 1152, "z0": 0, "z1": 448}, "length": 560, "width": 448, "thickness": 24},
+          {"id": "shelf-2", "type": "shelf", "label": "Shelf 2", "parts": ["shelf-2"], "box": {"x0": 984, "x1": 1544, "y0": 1512, "y1": 1536, "z0": 0, "z1": 448}, "length": 560, "width": 448, "thickness": 24},
+          {"id": "shelf-3", "type": "shelf", "label": "Shelf 3", "parts": ["shelf-3"], "box": {"x0": 984, "x1": 1544, "y0": 1896, "y1": 1920, "z0": 0, "z1": 448}, "length": 560, "width": 448, "thickness": 24},
+          {"id": "shelf-4", "type": "shelf", "label": "Shelf 4", "parts": ["shelf-4"], "box": {"x0": 984, "x1": 1544, "y0": 2280, "y1": 2304, "z0": 0, "z1": 448}, "length": 560, "width": 448, "thickness": 24},
+          {"id": "shelf-5", "type": "shelf", "label": "Shelf 5", "parts": ["shelf-5"], "box": {"x0": 0, "x1": 2304, "y0": 2664, "y1": 2688, "z0": 0, "z1": 448}, "length": 2304, "width": 448, "thickness": 24},
+          {"id": "kick-1", "type": "kick", "label": "Toe kick 1", "parts": ["kick-1"], "box": {"x0": 984, "x1": 1544, "y0": 0, "y1": 112, "z0": 372, "z1": 396}, "length": 560, "width": 112, "thickness": 24},
+          {"id": "rail-1", "type": "rail", "label": "Rail 1", "parts": [], "box": {"x0": 24, "x1": 960, "y0": 2552, "y1": 2664, "z0": 0, "z1": 24}, "length": 936, "width": 112, "thickness": 24},
+          {"id": "rail-2", "type": "rail", "label": "Rail 2", "parts": [], "box": {"x0": 984, "x1": 1544, "y0": 2552, "y1": 2664, "z0": 0, "z1": 24}, "length": 560, "width": 112, "thickness": 24},
+          {"id": "rail-3", "type": "rail", "label": "Rail 3", "parts": [], "box": {"x0": 1568, "x1": 2280, "y0": 2552, "y1": 2664, "z0": 0, "z1": 24}, "length": 712, "width": 112, "thickness": 24},
+          {"id": "rod-1", "type": "rod", "label": "Rod 1", "parts": ["rod-1"], "box": {"x0": 24, "x1": 960, "y0": 2555, "y1": 2597, "z0": 331, "z1": 373}, "length": 936, "width": null, "thickness": null},
+          {"id": "rod-2", "type": "rod", "label": "Rod 2", "parts": ["rod-2"], "box": {"x0": 24, "x1": 960, "y0": 1275, "y1": 1317, "z0": 331, "z1": 373}, "length": 936, "width": null, "thickness": null},
+          {"id": "rod-3", "type": "rod", "label": "Rod 3", "parts": ["rod-3"], "box": {"x0": 1568, "x1": 2280, "y0": 2155, "y1": 2197, "z0": 331, "z1": 373}, "length": 712, "width": null, "thickness": null}
+        ],
+        "joints": [
+          {"id": "panel-1>floor", "kind": "on_floor", "part": "panel-1", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "panel-2>floor", "kind": "on_floor", "part": "panel-2", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "panel-3>floor", "kind": "on_floor", "part": "panel-3", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "panel-4>floor", "kind": "on_floor", "part": "panel-4", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1.left>panel-1", "kind": "end_on_face", "part": "shelf-1", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1.right>panel-2", "kind": "end_on_face", "part": "shelf-1", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-2.left>panel-1", "kind": "end_on_face", "part": "shelf-2", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-2.right>panel-2", "kind": "end_on_face", "part": "shelf-2", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-3.left>panel-1", "kind": "end_on_face", "part": "shelf-3", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-3.right>panel-2", "kind": "end_on_face", "part": "shelf-3", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-4.left>panel-1", "kind": "end_on_face", "part": "shelf-4", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-4.right>panel-2", "kind": "end_on_face", "part": "shelf-4", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>panel-1", "kind": "on_top", "part": "shelf-5", "to": "panel-1", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>panel-2", "kind": "on_top", "part": "shelf-5", "to": "panel-2", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>panel-3", "kind": "on_top", "part": "shelf-5", "to": "panel-3", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>panel-4", "kind": "on_top", "part": "shelf-5", "to": "panel-4", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>rail-1", "kind": "on_top", "part": "shelf-5", "to": "rail-1", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>rail-2", "kind": "on_top", "part": "shelf-5", "to": "rail-2", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>rail-3", "kind": "on_top", "part": "shelf-5", "to": "rail-3", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "kick-1>floor", "kind": "on_floor", "part": "kick-1", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "kick-1.left>panel-1", "kind": "end_on_face", "part": "kick-1", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "kick-1.right>panel-2", "kind": "end_on_face", "part": "kick-1", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-1>back_wall", "kind": "at_back_wall", "part": "rail-1", "to": null, "ground": "back_wall", "end": null, "method": null, "fasteners": [], "tools": [], "fixings": [], "screw": "#10 x 2 1/2 in washer-head wood screw"},
+          {"id": "rail-1.right>panel-1", "kind": "end_on_face", "part": "rail-1", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-1.left>panel-3", "kind": "end_on_face", "part": "rail-1", "to": "panel-3", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-2>back_wall", "kind": "at_back_wall", "part": "rail-2", "to": null, "ground": "back_wall", "end": null, "method": null, "fasteners": [], "tools": [], "fixings": [], "screw": "#10 x 2 1/2 in washer-head wood screw"},
+          {"id": "rail-2.left>panel-1", "kind": "end_on_face", "part": "rail-2", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-2.right>panel-2", "kind": "end_on_face", "part": "rail-2", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-3>back_wall", "kind": "at_back_wall", "part": "rail-3", "to": null, "ground": "back_wall", "end": null, "method": null, "fasteners": [], "tools": [], "fixings": [], "screw": "#10 x 2 1/2 in washer-head wood screw"},
+          {"id": "rail-3.left>panel-2", "kind": "end_on_face", "part": "rail-3", "to": "panel-2", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-3.right>panel-4", "kind": "end_on_face", "part": "rail-3", "to": "panel-4", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-1.right>panel-1", "kind": "end_on_face", "part": "rod-1", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-1.left>panel-3", "kind": "end_on_face", "part": "rod-1", "to": "panel-3", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-2.right>panel-1", "kind": "end_on_face", "part": "rod-2", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-2.left>panel-3", "kind": "end_on_face", "part": "rod-2", "to": "panel-3", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-3.left>panel-2", "kind": "end_on_face", "part": "rod-3", "to": "panel-2", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-3.right>panel-4", "kind": "end_on_face", "part": "rod-3", "to": "panel-4", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []}
+        ],
+        "steps": [
+          {"part": "panel-3", "phase": "frame", "joints": ["panel-3>floor"], "after": []},
+          {"part": "panel-1", "phase": "frame", "joints": ["panel-1>floor"], "after": []},
+          {"part": "rail-1", "phase": "frame", "joints": ["rail-1>back_wall", "rail-1.right>panel-1", "rail-1.left>panel-3"], "after": ["panel-1", "panel-3"]},
+          {"part": "panel-2", "phase": "frame", "joints": ["panel-2>floor"], "after": []},
+          {"part": "rail-2", "phase": "frame", "joints": ["rail-2>back_wall", "rail-2.left>panel-1", "rail-2.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "panel-4", "phase": "frame", "joints": ["panel-4>floor"], "after": []},
+          {"part": "rail-3", "phase": "frame", "joints": ["rail-3>back_wall", "rail-3.left>panel-2", "rail-3.right>panel-4"], "after": ["panel-2", "panel-4"]},
+          {"part": "kick-1", "phase": "shelves", "joints": ["kick-1>floor", "kick-1.left>panel-1", "kick-1.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "shelf-1", "phase": "shelves", "joints": ["shelf-1.left>panel-1", "shelf-1.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "shelf-2", "phase": "shelves", "joints": ["shelf-2.left>panel-1", "shelf-2.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "shelf-3", "phase": "shelves", "joints": ["shelf-3.left>panel-1", "shelf-3.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "shelf-4", "phase": "shelves", "joints": ["shelf-4.left>panel-1", "shelf-4.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "shelf-5", "phase": "shelves", "joints": ["shelf-5>panel-1", "shelf-5>panel-2", "shelf-5>panel-3", "shelf-5>panel-4", "shelf-5>rail-1", "shelf-5>rail-2", "shelf-5>rail-3"], "after": ["panel-1", "panel-2", "panel-3", "panel-4", "rail-1", "rail-2", "rail-3"]},
+          {"part": "rod-2", "phase": "rods", "joints": ["rod-2.right>panel-1", "rod-2.left>panel-3"], "after": ["panel-1", "panel-3"]},
+          {"part": "rod-3", "phase": "rods", "joints": ["rod-3.left>panel-2", "rod-3.right>panel-4"], "after": ["panel-2", "panel-4"]},
+          {"part": "rod-1", "phase": "rods", "joints": ["rod-1.right>panel-1", "rod-1.left>panel-3"], "after": ["panel-1", "panel-3"]}
+        ],
+        "stuck": [],
+        "notCovered": [
+          {"what": "drawers", "nodes": [], "message": "The drawer boxes and their slides are not in these steps."},
+          {"what": "fixings", "nodes": [], "message": "How the boards are joined to each other, and the screws for it, are not in these steps yet."},
+          {"what": "studs", "nodes": ["rail-1", "rail-2", "rail-3"], "message": "No stud is marked as found on the back wall, so no wall screw has a place yet. Mark the studs you find."}
+        ]
+      }
+    },
+    {
+      "name": "Balanced as saved before panels stood at the side walls, measured: five ends are held only by a side wall, and two rails wait for one panel each",
+      "design": {
+        "zone": {"width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}}, "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}}, "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}},
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "nodes": [
+          {"id": "panel-1", "type": "panel", "label": "Panel 1", "parts": ["panel-1"], "box": {"x0": 960, "x1": 984, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "panel-2", "type": "panel", "label": "Panel 2", "parts": ["panel-2"], "box": {"x0": 1544, "x1": 1568, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "shelf-1", "type": "shelf", "label": "Shelf 1", "parts": ["shelf-1"], "box": {"x0": 984, "x1": 1544, "y0": 1128, "y1": 1152, "z0": 0, "z1": 448}, "length": 560, "width": 448, "thickness": 24},
+          {"id": "shelf-2", "type": "shelf", "label": "Shelf 2", "parts": ["shelf-2"], "box": {"x0": 984, "x1": 1544, "y0": 1512, "y1": 1536, "z0": 0, "z1": 448}, "length": 560, "width": 448, "thickness": 24},
+          {"id": "shelf-3", "type": "shelf", "label": "Shelf 3", "parts": ["shelf-3"], "box": {"x0": 984, "x1": 1544, "y0": 1896, "y1": 1920, "z0": 0, "z1": 448}, "length": 560, "width": 448, "thickness": 24},
+          {"id": "shelf-4", "type": "shelf", "label": "Shelf 4", "parts": ["shelf-4"], "box": {"x0": 984, "x1": 1544, "y0": 2280, "y1": 2304, "z0": 0, "z1": 448}, "length": 560, "width": 448, "thickness": 24},
+          {"id": "shelf-5", "type": "shelf", "label": "Shelf 5", "parts": ["shelf-5"], "box": {"x0": 0, "x1": 2304, "y0": 2664, "y1": 2688, "z0": 0, "z1": 448}, "length": 2304, "width": 448, "thickness": 24},
+          {"id": "kick-1", "type": "kick", "label": "Toe kick 1", "parts": ["kick-1"], "box": {"x0": 984, "x1": 1544, "y0": 0, "y1": 112, "z0": 372, "z1": 396}, "length": 560, "width": 112, "thickness": 24},
+          {"id": "rail-1", "type": "rail", "label": "Rail 1", "parts": [], "box": {"x0": 0, "x1": 960, "y0": 2552, "y1": 2664, "z0": 0, "z1": 24}, "length": 960, "width": 112, "thickness": 24},
+          {"id": "rail-2", "type": "rail", "label": "Rail 2", "parts": [], "box": {"x0": 984, "x1": 1544, "y0": 2552, "y1": 2664, "z0": 0, "z1": 24}, "length": 560, "width": 112, "thickness": 24},
+          {"id": "rail-3", "type": "rail", "label": "Rail 3", "parts": [], "box": {"x0": 1568, "x1": 2304, "y0": 2552, "y1": 2664, "z0": 0, "z1": 24}, "length": 736, "width": 112, "thickness": 24},
+          {"id": "rod-1", "type": "rod", "label": "Rod 1", "parts": ["rod-1"], "box": {"x0": 0, "x1": 960, "y0": 2555, "y1": 2597, "z0": 331, "z1": 373}, "length": 960, "width": null, "thickness": null},
+          {"id": "rod-2", "type": "rod", "label": "Rod 2", "parts": ["rod-2"], "box": {"x0": 0, "x1": 960, "y0": 1275, "y1": 1317, "z0": 331, "z1": 373}, "length": 960, "width": null, "thickness": null},
+          {"id": "rod-3", "type": "rod", "label": "Rod 3", "parts": ["rod-3"], "box": {"x0": 1568, "x1": 2304, "y0": 2155, "y1": 2197, "z0": 331, "z1": 373}, "length": 736, "width": null, "thickness": null}
+        ],
+        "joints": [
+          {"id": "panel-1>floor", "kind": "on_floor", "part": "panel-1", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "panel-2>floor", "kind": "on_floor", "part": "panel-2", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1.left>panel-1", "kind": "end_on_face", "part": "shelf-1", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1.right>panel-2", "kind": "end_on_face", "part": "shelf-1", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-2.left>panel-1", "kind": "end_on_face", "part": "shelf-2", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-2.right>panel-2", "kind": "end_on_face", "part": "shelf-2", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-3.left>panel-1", "kind": "end_on_face", "part": "shelf-3", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-3.right>panel-2", "kind": "end_on_face", "part": "shelf-3", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-4.left>panel-1", "kind": "end_on_face", "part": "shelf-4", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-4.right>panel-2", "kind": "end_on_face", "part": "shelf-4", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5.left>left_wall", "kind": "end_at_wall", "part": "shelf-5", "to": null, "ground": "left_wall", "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5.right>right_wall", "kind": "end_at_wall", "part": "shelf-5", "to": null, "ground": "right_wall", "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>panel-1", "kind": "on_top", "part": "shelf-5", "to": "panel-1", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>panel-2", "kind": "on_top", "part": "shelf-5", "to": "panel-2", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>rail-1", "kind": "on_top", "part": "shelf-5", "to": "rail-1", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>rail-2", "kind": "on_top", "part": "shelf-5", "to": "rail-2", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>rail-3", "kind": "on_top", "part": "shelf-5", "to": "rail-3", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "kick-1>floor", "kind": "on_floor", "part": "kick-1", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "kick-1.left>panel-1", "kind": "end_on_face", "part": "kick-1", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "kick-1.right>panel-2", "kind": "end_on_face", "part": "kick-1", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-1>back_wall", "kind": "at_back_wall", "part": "rail-1", "to": null, "ground": "back_wall", "end": null, "method": null, "fasteners": [], "tools": [], "fixings": [], "screw": "#10 x 2 1/2 in washer-head wood screw"},
+          {"id": "rail-1.right>panel-1", "kind": "end_on_face", "part": "rail-1", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-2>back_wall", "kind": "at_back_wall", "part": "rail-2", "to": null, "ground": "back_wall", "end": null, "method": null, "fasteners": [], "tools": [], "fixings": [], "screw": "#10 x 2 1/2 in washer-head wood screw"},
+          {"id": "rail-2.left>panel-1", "kind": "end_on_face", "part": "rail-2", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-2.right>panel-2", "kind": "end_on_face", "part": "rail-2", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-3>back_wall", "kind": "at_back_wall", "part": "rail-3", "to": null, "ground": "back_wall", "end": null, "method": null, "fasteners": [], "tools": [], "fixings": [], "screw": "#10 x 2 1/2 in washer-head wood screw"},
+          {"id": "rail-3.left>panel-2", "kind": "end_on_face", "part": "rail-3", "to": "panel-2", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-1.left>left_wall", "kind": "end_at_wall", "part": "rod-1", "to": null, "ground": "left_wall", "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-1.right>panel-1", "kind": "end_on_face", "part": "rod-1", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-2.left>left_wall", "kind": "end_at_wall", "part": "rod-2", "to": null, "ground": "left_wall", "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-2.right>panel-1", "kind": "end_on_face", "part": "rod-2", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-3.right>right_wall", "kind": "end_at_wall", "part": "rod-3", "to": null, "ground": "right_wall", "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-3.left>panel-2", "kind": "end_on_face", "part": "rod-3", "to": "panel-2", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []}
+        ],
+        "steps": [
+          {"part": "panel-1", "phase": "frame", "joints": ["panel-1>floor"], "after": []},
+          {"part": "rail-1", "phase": "frame", "joints": ["rail-1>back_wall", "rail-1.right>panel-1"], "after": ["panel-1"]},
+          {"part": "panel-2", "phase": "frame", "joints": ["panel-2>floor"], "after": []},
+          {"part": "rail-2", "phase": "frame", "joints": ["rail-2>back_wall", "rail-2.left>panel-1", "rail-2.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "rail-3", "phase": "frame", "joints": ["rail-3>back_wall", "rail-3.left>panel-2"], "after": ["panel-2"]},
+          {"part": "kick-1", "phase": "shelves", "joints": ["kick-1>floor", "kick-1.left>panel-1", "kick-1.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "shelf-1", "phase": "shelves", "joints": ["shelf-1.left>panel-1", "shelf-1.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "shelf-2", "phase": "shelves", "joints": ["shelf-2.left>panel-1", "shelf-2.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "shelf-3", "phase": "shelves", "joints": ["shelf-3.left>panel-1", "shelf-3.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "shelf-4", "phase": "shelves", "joints": ["shelf-4.left>panel-1", "shelf-4.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "shelf-5", "phase": "shelves", "joints": ["shelf-5.left>left_wall", "shelf-5.right>right_wall", "shelf-5>panel-1", "shelf-5>panel-2", "shelf-5>rail-1", "shelf-5>rail-2", "shelf-5>rail-3"], "after": ["panel-1", "panel-2", "rail-1", "rail-2", "rail-3"]},
+          {"part": "rod-2", "phase": "rods", "joints": ["rod-2.left>left_wall", "rod-2.right>panel-1"], "after": ["panel-1"]},
+          {"part": "rod-3", "phase": "rods", "joints": ["rod-3.right>right_wall", "rod-3.left>panel-2"], "after": ["panel-2"]},
+          {"part": "rod-1", "phase": "rods", "joints": ["rod-1.left>left_wall", "rod-1.right>panel-1"], "after": ["panel-1"]}
+        ],
+        "stuck": [],
+        "notCovered": [
+          {"what": "drawers", "nodes": [], "message": "The drawer boxes and their slides are not in these steps."},
+          {"what": "walls", "nodes": ["shelf-5", "rod-1", "rod-2", "rod-3"], "message": "An end of this shelf or rod is held only by a side wall. What holds it there is not in these steps yet."},
+          {"what": "fixings", "nodes": [], "message": "How the boards are joined to each other, and the screws for it, are not in these steps yet."},
+          {"what": "studs", "nodes": ["rail-1", "rail-2", "rail-3"], "message": "No stud is marked as found on the back wall, so no wall screw has a place yet. Mark the studs you find."}
+        ]
+      }
+    },
+    {
+      "name": "Balanced with the top drawer split side by side: nothing holds the divider between the halves, and the shelf over the stack is joined to it",
+      "design": {
+        "zone": {"width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}}, "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}}, "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}},
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-3", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-4", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 24, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 24, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2280, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1252, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-4", "type": "drawer", "x0": 1276, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "divider-1", "type": "divider", "x": 1252, "y0": 790, "h": 338, "z": 0, "d": 424}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "nodes": [
+          {"id": "panel-1", "type": "panel", "label": "Panel 1", "parts": ["panel-1"], "box": {"x0": 960, "x1": 984, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "panel-2", "type": "panel", "label": "Panel 2", "parts": ["panel-2"], "box": {"x0": 1544, "x1": 1568, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "panel-3", "type": "panel", "label": "Panel 3", "parts": ["panel-3"], "box": {"x0": 0, "x1": 24, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "panel-4", "type": "panel", "label": "Panel 4", "parts": ["panel-4"], "box": {"x0": 2280, "x1": 2304, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "shelf-1", "type": "shelf", "label": "Shelf 1", "parts": ["shelf-1"], "box": {"x0": 984, "x1": 1544, "y0": 1128, "y1": 1152, "z0": 0, "z1": 448}, "length": 560, "width": 448, "thickness": 24},
+          {"id": "shelf-2", "type": "shelf", "label": "Shelf 2", "parts": ["shelf-2"], "box": {"x0": 984, "x1": 1544, "y0": 1512, "y1": 1536, "z0": 0, "z1": 448}, "length": 560, "width": 448, "thickness": 24},
+          {"id": "shelf-3", "type": "shelf", "label": "Shelf 3", "parts": ["shelf-3"], "box": {"x0": 984, "x1": 1544, "y0": 1896, "y1": 1920, "z0": 0, "z1": 448}, "length": 560, "width": 448, "thickness": 24},
+          {"id": "shelf-4", "type": "shelf", "label": "Shelf 4", "parts": ["shelf-4"], "box": {"x0": 984, "x1": 1544, "y0": 2280, "y1": 2304, "z0": 0, "z1": 448}, "length": 560, "width": 448, "thickness": 24},
+          {"id": "shelf-5", "type": "shelf", "label": "Shelf 5", "parts": ["shelf-5"], "box": {"x0": 0, "x1": 2304, "y0": 2664, "y1": 2688, "z0": 0, "z1": 448}, "length": 2304, "width": 448, "thickness": 24},
+          {"id": "divider-1", "type": "divider", "label": "Divider 1", "parts": ["divider-1"], "box": {"x0": 1252, "x1": 1276, "y0": 790, "y1": 1128, "z0": 0, "z1": 424}, "length": 338, "width": 424, "thickness": 24},
+          {"id": "kick-1", "type": "kick", "label": "Toe kick 1", "parts": ["kick-1"], "box": {"x0": 984, "x1": 1544, "y0": 0, "y1": 112, "z0": 372, "z1": 396}, "length": 560, "width": 112, "thickness": 24},
+          {"id": "rail-1", "type": "rail", "label": "Rail 1", "parts": [], "box": {"x0": 24, "x1": 960, "y0": 2552, "y1": 2664, "z0": 0, "z1": 24}, "length": 936, "width": 112, "thickness": 24},
+          {"id": "rail-2", "type": "rail", "label": "Rail 2", "parts": [], "box": {"x0": 984, "x1": 1544, "y0": 2552, "y1": 2664, "z0": 0, "z1": 24}, "length": 560, "width": 112, "thickness": 24},
+          {"id": "rail-3", "type": "rail", "label": "Rail 3", "parts": [], "box": {"x0": 1568, "x1": 2280, "y0": 2552, "y1": 2664, "z0": 0, "z1": 24}, "length": 712, "width": 112, "thickness": 24},
+          {"id": "rod-1", "type": "rod", "label": "Rod 1", "parts": ["rod-1"], "box": {"x0": 24, "x1": 960, "y0": 2555, "y1": 2597, "z0": 331, "z1": 373}, "length": 936, "width": null, "thickness": null},
+          {"id": "rod-2", "type": "rod", "label": "Rod 2", "parts": ["rod-2"], "box": {"x0": 24, "x1": 960, "y0": 1275, "y1": 1317, "z0": 331, "z1": 373}, "length": 936, "width": null, "thickness": null},
+          {"id": "rod-3", "type": "rod", "label": "Rod 3", "parts": ["rod-3"], "box": {"x0": 1568, "x1": 2280, "y0": 2155, "y1": 2197, "z0": 331, "z1": 373}, "length": 712, "width": null, "thickness": null}
+        ],
+        "joints": [
+          {"id": "panel-1>floor", "kind": "on_floor", "part": "panel-1", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "panel-2>floor", "kind": "on_floor", "part": "panel-2", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "panel-3>floor", "kind": "on_floor", "part": "panel-3", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "panel-4>floor", "kind": "on_floor", "part": "panel-4", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1.left>panel-1", "kind": "end_on_face", "part": "shelf-1", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1.right>panel-2", "kind": "end_on_face", "part": "shelf-1", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1>divider-1", "kind": "on_top", "part": "shelf-1", "to": "divider-1", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-2.left>panel-1", "kind": "end_on_face", "part": "shelf-2", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-2.right>panel-2", "kind": "end_on_face", "part": "shelf-2", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-3.left>panel-1", "kind": "end_on_face", "part": "shelf-3", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-3.right>panel-2", "kind": "end_on_face", "part": "shelf-3", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-4.left>panel-1", "kind": "end_on_face", "part": "shelf-4", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-4.right>panel-2", "kind": "end_on_face", "part": "shelf-4", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>panel-1", "kind": "on_top", "part": "shelf-5", "to": "panel-1", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>panel-2", "kind": "on_top", "part": "shelf-5", "to": "panel-2", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>panel-3", "kind": "on_top", "part": "shelf-5", "to": "panel-3", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>panel-4", "kind": "on_top", "part": "shelf-5", "to": "panel-4", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>rail-1", "kind": "on_top", "part": "shelf-5", "to": "rail-1", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>rail-2", "kind": "on_top", "part": "shelf-5", "to": "rail-2", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-5>rail-3", "kind": "on_top", "part": "shelf-5", "to": "rail-3", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "kick-1>floor", "kind": "on_floor", "part": "kick-1", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "kick-1.left>panel-1", "kind": "end_on_face", "part": "kick-1", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "kick-1.right>panel-2", "kind": "end_on_face", "part": "kick-1", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-1>back_wall", "kind": "at_back_wall", "part": "rail-1", "to": null, "ground": "back_wall", "end": null, "method": null, "fasteners": [], "tools": [], "fixings": [], "screw": "#10 x 2 1/2 in washer-head wood screw"},
+          {"id": "rail-1.right>panel-1", "kind": "end_on_face", "part": "rail-1", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-1.left>panel-3", "kind": "end_on_face", "part": "rail-1", "to": "panel-3", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-2>back_wall", "kind": "at_back_wall", "part": "rail-2", "to": null, "ground": "back_wall", "end": null, "method": null, "fasteners": [], "tools": [], "fixings": [], "screw": "#10 x 2 1/2 in washer-head wood screw"},
+          {"id": "rail-2.left>panel-1", "kind": "end_on_face", "part": "rail-2", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-2.right>panel-2", "kind": "end_on_face", "part": "rail-2", "to": "panel-2", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-3>back_wall", "kind": "at_back_wall", "part": "rail-3", "to": null, "ground": "back_wall", "end": null, "method": null, "fasteners": [], "tools": [], "fixings": [], "screw": "#10 x 2 1/2 in washer-head wood screw"},
+          {"id": "rail-3.left>panel-2", "kind": "end_on_face", "part": "rail-3", "to": "panel-2", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-3.right>panel-4", "kind": "end_on_face", "part": "rail-3", "to": "panel-4", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-1.right>panel-1", "kind": "end_on_face", "part": "rod-1", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-1.left>panel-3", "kind": "end_on_face", "part": "rod-1", "to": "panel-3", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-2.right>panel-1", "kind": "end_on_face", "part": "rod-2", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-2.left>panel-3", "kind": "end_on_face", "part": "rod-2", "to": "panel-3", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-3.left>panel-2", "kind": "end_on_face", "part": "rod-3", "to": "panel-2", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-3.right>panel-4", "kind": "end_on_face", "part": "rod-3", "to": "panel-4", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []}
+        ],
+        "steps": [
+          {"part": "panel-3", "phase": "frame", "joints": ["panel-3>floor"], "after": []},
+          {"part": "panel-1", "phase": "frame", "joints": ["panel-1>floor"], "after": []},
+          {"part": "rail-1", "phase": "frame", "joints": ["rail-1>back_wall", "rail-1.right>panel-1", "rail-1.left>panel-3"], "after": ["panel-1", "panel-3"]},
+          {"part": "panel-2", "phase": "frame", "joints": ["panel-2>floor"], "after": []},
+          {"part": "rail-2", "phase": "frame", "joints": ["rail-2>back_wall", "rail-2.left>panel-1", "rail-2.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "panel-4", "phase": "frame", "joints": ["panel-4>floor"], "after": []},
+          {"part": "rail-3", "phase": "frame", "joints": ["rail-3>back_wall", "rail-3.left>panel-2", "rail-3.right>panel-4"], "after": ["panel-2", "panel-4"]},
+          {"part": "kick-1", "phase": "shelves", "joints": ["kick-1>floor", "kick-1.left>panel-1", "kick-1.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "divider-1", "phase": "shelves", "joints": [], "after": []},
+          {"part": "shelf-1", "phase": "shelves", "joints": ["shelf-1.left>panel-1", "shelf-1.right>panel-2", "shelf-1>divider-1"], "after": ["panel-1", "panel-2", "divider-1"]},
+          {"part": "shelf-2", "phase": "shelves", "joints": ["shelf-2.left>panel-1", "shelf-2.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "shelf-3", "phase": "shelves", "joints": ["shelf-3.left>panel-1", "shelf-3.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "shelf-4", "phase": "shelves", "joints": ["shelf-4.left>panel-1", "shelf-4.right>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "shelf-5", "phase": "shelves", "joints": ["shelf-5>panel-1", "shelf-5>panel-2", "shelf-5>panel-3", "shelf-5>panel-4", "shelf-5>rail-1", "shelf-5>rail-2", "shelf-5>rail-3"], "after": ["panel-1", "panel-2", "panel-3", "panel-4", "rail-1", "rail-2", "rail-3"]},
+          {"part": "rod-2", "phase": "rods", "joints": ["rod-2.right>panel-1", "rod-2.left>panel-3"], "after": ["panel-1", "panel-3"]},
+          {"part": "rod-3", "phase": "rods", "joints": ["rod-3.left>panel-2", "rod-3.right>panel-4"], "after": ["panel-2", "panel-4"]},
+          {"part": "rod-1", "phase": "rods", "joints": ["rod-1.right>panel-1", "rod-1.left>panel-3"], "after": ["panel-1", "panel-3"]}
+        ],
+        "stuck": [],
+        "notCovered": [
+          {"what": "loose", "nodes": ["divider-1"], "message": "Nothing in these steps holds this board in place. It may rest on a toe kick or sit between two drawers, but it still has to be fixed in place there."},
+          {"what": "on_loose", "nodes": ["shelf-1"], "message": "This board is joined to one that nothing in these steps holds. That one still has to be fixed in place."},
+          {"what": "drawers", "nodes": [], "message": "The drawer boxes and their slides are not in these steps."},
+          {"what": "fixings", "nodes": [], "message": "How the boards are joined to each other, and the screws for it, are not in these steps yet."},
+          {"what": "studs", "nodes": ["rail-1", "rail-2", "rail-3"], "message": "No stud is marked as found on the back wall, so no wall screw has a place yet. Mark the studs you find."}
+        ]
+      }
+    },
+    {
+      "name": "Hanging with studs marked: a fixing at each found stud behind the first rail, and none at the guessed studs behind the second",
+      "design": {
+        "zone": {"width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}}, "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}}, "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}, "studs": {"back": [{"id": "stud-1", "x": 256, "source": "measured"}, {"id": "stud-2", "x": 768, "source": "measured"}, {"id": "stud-3", "x": 1280, "source": "estimated"}, {"id": "stud-4", "x": 1792, "source": "estimated"}]}},
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 1140, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-3", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 24, "x1": 1140, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 24, "x1": 1140, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1164, "x1": 2280, "y": 2176, "z": 352, "contents": "mixed"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "nodes": [
+          {"id": "panel-1", "type": "panel", "label": "Panel 1", "parts": ["panel-1"], "box": {"x0": 1140, "x1": 1164, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "panel-2", "type": "panel", "label": "Panel 2", "parts": ["panel-2"], "box": {"x0": 0, "x1": 24, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "panel-3", "type": "panel", "label": "Panel 3", "parts": ["panel-3"], "box": {"x0": 2280, "x1": 2304, "y0": 0, "y1": 2664, "z0": 0, "z1": 448}, "length": 2664, "width": 448, "thickness": 24},
+          {"id": "shelf-1", "type": "shelf", "label": "Shelf 1", "parts": ["shelf-1"], "box": {"x0": 0, "x1": 2304, "y0": 2664, "y1": 2688, "z0": 0, "z1": 448}, "length": 2304, "width": 448, "thickness": 24},
+          {"id": "rail-1", "type": "rail", "label": "Rail 1", "parts": [], "box": {"x0": 24, "x1": 1140, "y0": 2552, "y1": 2664, "z0": 0, "z1": 24}, "length": 1116, "width": 112, "thickness": 24},
+          {"id": "rail-2", "type": "rail", "label": "Rail 2", "parts": [], "box": {"x0": 1164, "x1": 2280, "y0": 2552, "y1": 2664, "z0": 0, "z1": 24}, "length": 1116, "width": 112, "thickness": 24},
+          {"id": "rod-1", "type": "rod", "label": "Rod 1", "parts": ["rod-1"], "box": {"x0": 24, "x1": 1140, "y0": 2555, "y1": 2597, "z0": 331, "z1": 373}, "length": 1116, "width": null, "thickness": null},
+          {"id": "rod-2", "type": "rod", "label": "Rod 2", "parts": ["rod-2"], "box": {"x0": 24, "x1": 1140, "y0": 1275, "y1": 1317, "z0": 331, "z1": 373}, "length": 1116, "width": null, "thickness": null},
+          {"id": "rod-3", "type": "rod", "label": "Rod 3", "parts": ["rod-3"], "box": {"x0": 1164, "x1": 2280, "y0": 2155, "y1": 2197, "z0": 331, "z1": 373}, "length": 1116, "width": null, "thickness": null}
+        ],
+        "joints": [
+          {"id": "panel-1>floor", "kind": "on_floor", "part": "panel-1", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "panel-2>floor", "kind": "on_floor", "part": "panel-2", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "panel-3>floor", "kind": "on_floor", "part": "panel-3", "to": null, "ground": "floor", "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1>panel-1", "kind": "on_top", "part": "shelf-1", "to": "panel-1", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1>panel-2", "kind": "on_top", "part": "shelf-1", "to": "panel-2", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1>panel-3", "kind": "on_top", "part": "shelf-1", "to": "panel-3", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1>rail-1", "kind": "on_top", "part": "shelf-1", "to": "rail-1", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "shelf-1>rail-2", "kind": "on_top", "part": "shelf-1", "to": "rail-2", "ground": null, "end": null, "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-1>back_wall", "kind": "at_back_wall", "part": "rail-1", "to": null, "ground": "back_wall", "end": null, "method": null, "fasteners": [], "tools": [], "fixings": [{"id": "fixing-1", "rail": "rail-1", "stud": "stud-1", "x": 256, "y": 2608, "screws": 1}, {"id": "fixing-2", "rail": "rail-1", "stud": "stud-2", "x": 768, "y": 2608, "screws": 1}], "screw": "#10 x 2 1/2 in washer-head wood screw"},
+          {"id": "rail-1.right>panel-1", "kind": "end_on_face", "part": "rail-1", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-1.left>panel-2", "kind": "end_on_face", "part": "rail-1", "to": "panel-2", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-2>back_wall", "kind": "at_back_wall", "part": "rail-2", "to": null, "ground": "back_wall", "end": null, "method": null, "fasteners": [], "tools": [], "fixings": [], "screw": "#10 x 2 1/2 in washer-head wood screw"},
+          {"id": "rail-2.left>panel-1", "kind": "end_on_face", "part": "rail-2", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rail-2.right>panel-3", "kind": "end_on_face", "part": "rail-2", "to": "panel-3", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-1.right>panel-1", "kind": "end_on_face", "part": "rod-1", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-1.left>panel-2", "kind": "end_on_face", "part": "rod-1", "to": "panel-2", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-2.right>panel-1", "kind": "end_on_face", "part": "rod-2", "to": "panel-1", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-2.left>panel-2", "kind": "end_on_face", "part": "rod-2", "to": "panel-2", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-3.left>panel-1", "kind": "end_on_face", "part": "rod-3", "to": "panel-1", "ground": null, "end": "left", "method": null, "fasteners": [], "tools": []},
+          {"id": "rod-3.right>panel-3", "kind": "end_on_face", "part": "rod-3", "to": "panel-3", "ground": null, "end": "right", "method": null, "fasteners": [], "tools": []}
+        ],
+        "steps": [
+          {"part": "panel-2", "phase": "frame", "joints": ["panel-2>floor"], "after": []},
+          {"part": "panel-1", "phase": "frame", "joints": ["panel-1>floor"], "after": []},
+          {"part": "rail-1", "phase": "frame", "joints": ["rail-1>back_wall", "rail-1.right>panel-1", "rail-1.left>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "panel-3", "phase": "frame", "joints": ["panel-3>floor"], "after": []},
+          {"part": "rail-2", "phase": "frame", "joints": ["rail-2>back_wall", "rail-2.left>panel-1", "rail-2.right>panel-3"], "after": ["panel-1", "panel-3"]},
+          {"part": "shelf-1", "phase": "shelves", "joints": ["shelf-1>panel-1", "shelf-1>panel-2", "shelf-1>panel-3", "shelf-1>rail-1", "shelf-1>rail-2"], "after": ["panel-1", "panel-2", "panel-3", "rail-1", "rail-2"]},
+          {"part": "rod-2", "phase": "rods", "joints": ["rod-2.right>panel-1", "rod-2.left>panel-2"], "after": ["panel-1", "panel-2"]},
+          {"part": "rod-3", "phase": "rods", "joints": ["rod-3.left>panel-1", "rod-3.right>panel-3"], "after": ["panel-1", "panel-3"]},
+          {"part": "rod-1", "phase": "rods", "joints": ["rod-1.right>panel-1", "rod-1.left>panel-2"], "after": ["panel-1", "panel-2"]}
+        ],
+        "stuck": [],
+        "notCovered": [
+          {"what": "fixings", "nodes": [], "message": "How the boards are joined to each other, and the screws for it, are not in these steps yet."},
+          {"what": "no_stud", "nodes": ["rail-2"], "message": "1 rail has no found stud a screw can go into."}
+        ]
+      }
+    },
+    {
+      "name": "Balanced as saved before panels stood at the side walls, with its space typed in and not measured: not ready, with the blockers of the cut list",
+      "design": {
+        "zone": {"width": {"value": 2304, "source": "entered"}, "height": {"value": 3072, "source": "entered"}, "depth": {"value": 768, "source": "entered"}},
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 960, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1544, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 984, "x1": 1544, "y": 1152, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-2", "type": "shelf", "x0": 984, "x1": 1544, "y": 1536, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-3", "type": "shelf", "x0": 984, "x1": 1544, "y": 1920, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-4", "type": "shelf", "x0": 984, "x1": 1544, "y": 2304, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "shelf-5", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 0, "x1": 960, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 0, "x1": 960, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rod-3", "type": "rod", "x0": 1568, "x1": 2304, "y": 2176, "z": 352, "contents": "mixed"},
+          {"id": "kick-1", "type": "kick", "x0": 984, "x1": 1544, "h": 112, "z": 372},
+          {"id": "drawer-1", "type": "drawer", "x0": 984, "x1": 1544, "y0": 112, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-2", "type": "drawer", "x0": 984, "x1": 1544, "y0": 451, "h": 339, "z": 0, "d": 448, "contents": "folded"},
+          {"id": "drawer-3", "type": "drawer", "x0": 984, "x1": 1544, "y0": 790, "h": 338, "z": 0, "d": 448, "contents": "folded"}
+        ]
+      },
+      "result": {
+        "ready": false,
+        "blockers": [
+          {"reason": "measure", "message": "Measure the space with a tape first.", "paths": ["width.top", "width.middle", "width.bottom", "height.left", "height.right", "depth.left", "depth.right"]}
+        ],
+        "nodes": [],
+        "joints": [],
+        "steps": [],
+        "stuck": [],
+        "notCovered": []
+      }
+    },
+    {
+      "name": "Hanging with a rod stored as \"rail-1\": the rod and the first rail would have one id, so it is not ready",
+      "design": {
+        "zone": {"width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}}, "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}}, "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}},
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 1140, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-3", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 24, "x1": 1140, "y": 2576, "z": 352, "contents": "mixed"},
+          {"id": "rod-2", "type": "rod", "x0": 24, "x1": 1140, "y": 1296, "z": 352, "contents": "mixed"},
+          {"id": "rail-1", "type": "rod", "x0": 1164, "x1": 2280, "y": 2176, "z": 352, "contents": "mixed"}
+        ]
+      },
+      "result": {
+        "ready": false,
+        "blockers": [
+          {"reason": "ids", "message": "Two boards of this design have the same id, so no steps can be made from it.", "ids": ["rail-1"]}
+        ],
+        "nodes": [],
+        "joints": [],
+        "steps": [],
+        "stuck": [],
+        "notCovered": []
+      }
+    }
+  ]
+}
