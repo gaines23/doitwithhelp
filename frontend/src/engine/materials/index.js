@@ -1,10 +1,12 @@
-import { UNITS_PER_INCH, ZONE_DIMENSIONS, toUnits, validateParts } from '../schema.js'
+import { UNITS_PER_INCH, ZONE_DIMENSIONS, lengthText, toUnits, validateParts } from '../schema.js'
+import { box, boxesOverlap } from '../geometry/boxes.js'
 import { unmeasured } from '../measure/index.js'
 import { capabilities } from '../tools/index.js'
 import { CHECK_DEFAULTS, buildProblems } from '../validate/index.js'
 import { drawerMessage, toolsAnswered } from '../validate/tools.js'
-import { wallMount } from '../mount/index.jsx'
-import { boardRows, railRows, wallEnds } from './boards.js'
+import { obstacleName } from '../validate/problem.js'
+import { inWaySentence, wallMount } from '../mount/index.jsx'
+import { boardRows, partLabel, railRows, wallEnds } from './boards.js'
 import { stripPlan } from './sheets.js'
 import { offSheet, shoppingLines } from './shopping.js'
 
@@ -41,6 +43,10 @@ const SHEET_SETTINGS = ['sheetL', 'sheetW', 'kerf']
  *   { what, parts, message } where `parts` holds the ids of the stored parts it is about:
  *     'drawers'  the drawer boxes and their slides
  *     'walls'    the ends only a side wall holds, with `ends`: [{ row, end }]
+ *     'baseboard' the boards that stand where the baseboard is: the list gives each at
+ *                its full size, with no notch
+ *     'rails'    the rails with something in their way, with `rails`, their ids. They
+ *                are still rows, at full size. `parts` holds the parts in the way.
  *     'fixings'  screws and every other fixing
  *   Every stored part is in exactly one row or in the 'drawers' entry.
  * - screws: the screws that fix the rails to the wall, { name, count }, as wallMount
@@ -63,7 +69,7 @@ export async function cutList(design, options = {}, settings = MATERIALS_DEFAULT
   const rails = railRows(mount.rails)
   const isRod = (row) => row.type === 'rod'
   const rows = [...boards.filter((row) => !isRod(row)), ...rails, ...boards.filter(isRod)]
-  return { ready: true, blockers: [], rows, leftOut: leftOutOf(design, rows, s), screws: mount.screws }
+  return { ready: true, blockers: [], rows, leftOut: leftOutOf(design, rows, s, mount), screws: mount.screws }
 
 }
 
@@ -110,7 +116,11 @@ export async function sheetPlan(rows, settings = MATERIALS_DEFAULTS) {
  *   ('size', 'other': see offSheet in shopping.js), each with `rows`, the ids of the
  *   rows it is about. They come first because the sheets line must not be read without
  *   them. Then the cut list's entries ('drawers', 'walls', 'fixings'), each with
- *   `parts`, the ids of the stored parts it is about, as cutList gives them.
+ *   `parts`, the ids of the stored parts it is about, as cutList gives them. The cut
+ *   list's 'baseboard' and 'rails' entries are left out: they say how a board is cut,
+ *   not what to buy. One
+ *   message differs: once the wall screws have a line, the 'fixings' entry says that
+ *   the screws and fixings that join the boards are the ones not listed.
  *
  * Nothing in the result is an object of `list`'s. `list` is what cutList resolved to.
  * `finish` is the design's finish, { color, rod }. The sheets are the ones sheetPlan
@@ -131,7 +141,14 @@ export async function shoppingList(list, finish = {}, settings = MATERIALS_DEFAU
   if (blockers.length > 0) return none(blockers)
 
   const lines = shoppingLines(list.rows, plan, finish, { rodR }, list.screws ?? null)
-  return { ready: true, blockers: [], lines, leftOut: [...offSheet(plan), ...structuredClone(list.leftOut)] }
+  // Beside a line of wall screws, the cut list's word that no screw is listed is not true.
+  const screwsListed = lines.some((line) => line.what === 'wall_screws')
+  // The entries about how a board is cut ('baseboard', 'rails') are for the cut list alone.
+  const toBuy = list.leftOut.filter((entry) => entry.what !== 'baseboard' && entry.what !== 'rails')
+  const rest = structuredClone(toBuy).map((entry) => (screwsListed && entry.what === 'fixings'
+    ? { ...entry, message: 'The screws and other fixings that join the boards are not in this list yet.' }
+    : entry))
+  return { ready: true, blockers: [], lines, leftOut: [...offSheet(plan), ...rest] }
 }
 
 function blockersOf(design, required, settings) {
@@ -155,7 +172,36 @@ function blockersOf(design, required, settings) {
   return blockers
 }
 
-function leftOutOf(design, rows, s) {
+// "a", "a and b" or "a, b and c".
+function listed(words) {
+  if (words.length < 2) return words.join('')
+  return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+}
+
+// The stored parts of the rows that stand where a baseboard is: against the back wall or
+// a side wall, lower than the baseboard is high. None while the baseboard's height and
+// thickness are not both measured with a tape.
+function atBaseboard(design, rows, s) {
+  const { height, thickness } = design.zone.baseboard ?? {}
+  const taped = (size) => size?.source === 'measured' && Number.isSafeInteger(size.value) && size.value > 0
+  if (!taped(height) || !taped(thickness)) return []
+  const h = height.value
+  const t = thickness.value
+  const W = design.zone.width.value
+  const D = design.zone.depth.value
+  const strips = [
+    { x0: 0, x1: W, y0: 0, y1: h, z0: 0, z1: t },       // along the back wall
+    { x0: 0, x1: t, y0: 0, y1: h, z0: 0, z1: D },       // along the left wall
+    { x0: W - t, x1: W, y0: 0, y1: h, z0: 0, z1: D },   // along the right wall
+  ]
+  const inRows = new Set(rows.flatMap((row) => row.parts))
+  return design.parts.filter((part) => {
+    const space = inRows.has(part.id) && part.type !== 'rod' ? box(part, s) : null
+    return space !== null && strips.some((strip) => boxesOverlap(space, strip))
+  })
+}
+
+function leftOutOf(design, rows, s, mount) {
   const leftOut = []
 
   const drawers = design.parts.filter((part) => part.type === 'drawer')
@@ -169,6 +215,33 @@ function leftOutOf(design, rows, s) {
       ? '1 end is held only by a wall. The board and fixings that hold it there are not in this list yet.'
       : `${ends.length} ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.`
     leftOut.push({ what: 'walls', parts: [...new Set(ends.flatMap((end) => rows.find((row) => row.id === end.row).parts))], message, ends })
+  }
+
+  // What a stored part is called in this list: its row's label, so the halves of a split
+  // shelf are the one board they are cut as. A drawer is no row and keeps its own name.
+  const partsById = new Map(design.parts.map((part) => [part.id, part]))
+  const nameOf = (id) => rows.find((row) => row.parts.includes(id))?.label ?? partLabel(partsById.get(id))
+  const namesOf = (ids) => [...new Set(ids.map(nameOf))]
+
+  const low = atBaseboard(design, rows, s)
+  if (low.length > 0) {
+    const { height, thickness } = design.zone.baseboard
+    const names = namesOf(low.map((part) => part.id))
+    const message = `${listed(names)} ${names.length === 1 ? 'stands' : 'stand'} where the baseboard is (${lengthText(height.value)} high, ${lengthText(thickness.value)} thick). `
+      + `Cut a notch in ${names.length === 1 ? 'it' : 'each'} to fit over the baseboard, or take the baseboard off there. The sizes in this list are the full boards.`
+    leftOut.push({ what: 'baseboard', parts: low.map((part) => part.id), message })
+  }
+
+  const blocked = mount.rails.filter((rail) => rail.inWay.parts.length + rail.inWay.obstacles.length > 0)
+  if (blocked.length > 0) {
+    const obstaclesById = new Map((design.zone.obstacles ?? []).map((obstacle) => [obstacle.id, obstacle]))
+    const sentences = blocked.map((rail) => inWaySentence(rail, [
+      ...namesOf(rail.inWay.parts),
+      ...new Set(rail.inWay.obstacles.map((id) => obstacleName(obstaclesById.get(id)))),
+    ]))
+    const still = blocked.length === 1 ? 'The rail is still in this list at its full size.' : 'Those rails are still in this list at their full size.'
+    const parts = [...new Set(blocked.flatMap((rail) => rail.inWay.parts))]
+    leftOut.push({ what: 'rails', parts, message: `${sentences.join(' ')} ${still}`, rails: blocked.map((rail) => rail.id) })
   }
 
   if (rows.length > 0) {

@@ -42,9 +42,14 @@ const ready = (name) => {
 // The Balanced closet, 72 in wide: three sections, so three rails.
 const BALANCED = ready('Balanced at 72 x 96 x 24 in with drawers')
 
+// jsdom has no scrollIntoView. The cut list calls it to keep a clicked row in view.
+const scrolled = vi.fn()
+Element.prototype.scrollIntoView = function scrollIntoView() { scrolled(this) }
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  scrolled.mockClear()
 })
 
 // Shows the cut list and waits for its sheet drawings. Returns the cut list's region.
@@ -83,6 +88,20 @@ describe('CutList', () => {
     // The count above the table counts the rails too.
     expect(rows).toHaveLength(14)
     expect(within(region).getByRole('table').querySelector('caption')).toHaveTextContent('14 boards and rods to cut.')
+  })
+
+  it('says there is nothing to cut for a design with no parts, with no table and no links to the lists', async () => {
+    render(
+      <MemoryRouter>
+        <ThemeProvider theme={theme}>
+          <CutList design={{ ...BALANCED, parts: [] }} selection={null} onSelect={() => {}} />
+        </ThemeProvider>
+      </MemoryRouter>,
+    )
+    const region = await screen.findByRole('region', { name: 'Cut list' })
+    expect(await within(region).findByText('Nothing to cut yet. This design has no parts.')).toBeInTheDocument()
+    expect(within(region).queryByRole('table')).toBeNull()
+    expect(within(region).queryByRole('link')).toBeNull()
   })
 
   it('marks nothing while nothing is selected, or a section is', async () => {
@@ -137,6 +156,8 @@ describe('CutList', () => {
     expect(marked(region)).toEqual(only('Shelf 5'))
     rerender(list(null))
     expect(marked(region)).toEqual(NOTHING)
+    // A selection made elsewhere, as in the 3D view, scrolls nothing here.
+    expect(scrolled).not.toHaveBeenCalled()
   })
 
   it('marks a board that is on the second sheet', async () => {
@@ -209,11 +230,20 @@ describe('the cut list in the editor', () => {
     const region = await screen.findByRole('region', { name: 'Cut list' })
     await within(region).findByRole('img', { name: 'Drawing of sheet 1' })
     expect(marked(region)).toEqual(NOTHING)
+    // The controls that change the design come before the lists, and the fixing panel after the cut list.
+    const editor = screen.getByRole('region', { name: 'Editor panel' })
+    expect(editor.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const fixing = await screen.findByRole('region', { name: 'Fixing to the wall' })
+    expect(region.compareDocumentPosition(fixing) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     fireEvent.click(within(region).getByRole('button', { name: 'Rail 2' }))
     await waitFor(() => expect(marked(region)).toEqual(only('Rail 2')))
+    // The clicked name is kept in view: selecting changes what is shown above the list.
+    expect(scrolled.mock.calls.map(([el]) => el.textContent)).toEqual(['Rail 2'])
 
     fireEvent.click(boardOf(region, 'Shelf 5'), { detail: 1 })
     await waitFor(() => expect(marked(region)).toEqual(only('Shelf 5')))
+    // And so is a clicked board: its rectangle on the drawing, not its row in the table.
+    expect(scrolled.mock.calls.map(([el]) => el.tagName.toLowerCase())).toEqual(['button', 'rect'])
   })
 })

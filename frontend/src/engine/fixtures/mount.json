@@ -235,7 +235,7 @@
         "screws": {"name": "test screw", "count": 4},
         "notes": [
           {"what": "no_stud", "rails": ["rail-3"], "message": "1 rail has no found stud a screw can go into."},
-          {"what": "in_way", "rails": ["rail-1"], "message": "Something is in the way of 1 rail."}
+          {"what": "in_way", "rails": ["rail-1"], "message": "The outlet is in the way of Rail 1."}
         ]
       }
     },

@@ -72,12 +72,19 @@ describe('opening the page', () => {
 
     // The table has a row for each board and rod of the engine's own list for this closet.
     const expected = fixtures.cases.find((c) => c.name.startsWith('Balanced at 72 x 96 x 24 in with drawers')).result.rows
-    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    const rows = within(within(screen.getByRole('region', { name: 'Boards and rods' })).getByRole('table')).getAllByRole('row').slice(1)
     expect(rows.map((row) => row.children[1].textContent)).toEqual(expected.map((row) => row.label))
     // Each row shows its own length, width and thickness, in that order.
     const size = (units) => (units === null ? '' : lengthText(units))
     expect(rows.map((row) => [...row.children].slice(2).map((cell) => cell.textContent)))
       .toEqual(expected.map((row) => [size(row.length), size(row.width), size(row.thickness)]))
+
+    // Each rail with the studs its screws go into, as the editor shows them. No stud is
+    // marked in this closet, and the engine's note says so.
+    const fixing = screen.getByRole('region', { name: 'Fixing to the wall' })
+    expect(within(fixing).getAllByRole('row').slice(1).map((row) => [...row.children].map((cell) => cell.textContent)))
+      .toEqual([['Rail 1', 'No stud found yet'], ['Rail 2', 'No stud found yet'], ['Rail 3', 'No stud found yet']])
+    expect(within(fixing).getByText('No stud is marked as found on the back wall, so no wall screw has a place yet. Mark the studs you find.')).toBeInTheDocument()
 
     // The sheets come with it: at least one drawing with its cuts.
     expect(screen.getByRole('heading', { level: 2, name: 'Sheets' })).toBeInTheDocument()
@@ -141,7 +148,7 @@ describe('a design with no sheet to cut up', () => {
     expect(screen.queryByText(/not cut from a sheet/)).not.toBeInTheDocument()
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     // The shelf, its rail and the rod are still on the list to cut.
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(4)
+    expect(within(within(screen.getByRole('region', { name: 'Boards and rods' })).getByRole('table')).getAllByRole('row')).toHaveLength(4)
   })
 })
 

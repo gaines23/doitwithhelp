@@ -1377,6 +1377,46 @@
         ],
         "screws": {"name": "a made-up screw", "count": 4}
       }
+    },
+    {
+      "name": "a baseboard where the panels stand, and an outlet where the first rail goes: both are said, and the rows stay whole",
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}},
+          "baseboard": {"height": {"value": 96, "source": "measured"}, "thickness": {"value": 16, "source": "measured"}},
+          "obstacles": [
+            {"id": "o-1", "kind": "outlet", "source": "measured", "x0": 640, "x1": 768, "y0": 2560, "y1": 2660, "z0": 0, "z1": 16}
+          ]
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1140, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-3", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 24, "x1": 1140, "y": 2176, "z": 352, "contents": "mixed"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-3", "label": "Panel 3", "type": "panel", "parts": ["panel-3"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 1116, "width": 112, "thickness": 24, "nominal": {"length": 1116, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 1116, "width": 112, "thickness": 24, "nominal": {"length": 1116, "width": 112}, "allowances": []},
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 1116, "width": null, "thickness": null, "nominal": {"length": 1116, "width": null}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "baseboard", "parts": ["panel-1", "panel-2", "panel-3"], "message": "Panel 1, Panel 2 and Panel 3 stand where the baseboard is (3 in high, 1/2 in thick). Cut a notch in each to fit over the baseboard, or take the baseboard off there. The sizes in this list are the full boards."},
+          {"what": "rails", "parts": [], "message": "The outlet is in the way of Rail 1. The rail is still in this list at its full size.", "rails": ["rail-1"]},
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
+      }
     }
   ]
 }

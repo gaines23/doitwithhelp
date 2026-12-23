@@ -3,6 +3,8 @@ import { box, boxesOverlap } from '../geometry/boxes.js'
 import { obstacleBox } from '../geometry/obstacles.js'
 import { sections } from '../geometry/sections.jsx'
 import { CHECK_DEFAULTS } from '../validate/index.js'
+import { obstacleName } from '../validate/problem.js'
+import { partLabel } from '../materials/boards.js'
 
 // Starting values, in inches. The board thickness and rod radius are the buildability
 // check's, so the two agree on what fills what space. The four for the rail and its screws
@@ -73,7 +75,9 @@ const TO_CHOOSE = ['railW', 'screw', 'screwsPerStud', 'screwEnd']
  *     'no_shelf'  sections: [{ x0, x1 }], the sections with no shelf lying on the panels
  *     'studs'     no stud at all is marked as found on the back wall
  *     'no_stud'   rails: the ids of the rails with no stud that takes a screw
- *     'in_way'    rails: the ids of the rails with something in their way
+ *     'in_way'    rails: the ids of the rails with something in their way. The message
+ *                 names each rail and what is in its way: parts by the names the
+ *                 editor gives them, obstacles by their kind.
  *   A note never stops anything: a stud that is not marked is something to do, not an error.
  *
  * Where a rail goes. A section gets a rail when a shelf standing against the back wall
@@ -160,7 +164,15 @@ export async function wallMount(design, settings = MOUNT_DEFAULTS) {
 
   const unset = TO_CHOOSE.filter((name) => ({ railW, screw, screwsPerStud: perStud, screwEnd })[name] === null)
   const screws = unset.length === 0 ? { name: screw, count: fixings.length * perStud } : null
-  return { ready: true, rails, fixings, screws, notes: notesOf(unset, rails, bare, found) }
+  // What is in a rail's way, in words: the parts by their labels, then the obstacles by
+  // their kind. A name is said once, however many things carry it.
+  const partsById = new Map(design.parts.map((part) => [part.id, part]))
+  const obstaclesById = new Map((design.zone.obstacles ?? []).map((obstacle) => [obstacle.id, obstacle]))
+  const inWayNames = (rail) => [...new Set([
+    ...rail.inWay.parts.map((id) => partLabel(partsById.get(id))),
+    ...rail.inWay.obstacles.map((id) => obstacleName(obstaclesById.get(id))),
+  ])]
+  return { ready: true, rails, fixings, screws, notes: notesOf(unset, rails, bare, found, inWayNames) }
 }
 
 // A length setting in stored units: a whole number of 1/32 in above zero, or null when it
@@ -224,7 +236,15 @@ function listed(words) {
 
 const count = (n, one, many) => (n === 1 ? `1 ${one}` : `${n} ${many}`)
 
-function notesOf(unset, rails, bare, found) {
+// What is in one rail's way, as a sentence: "The outlet is in the way of Rail 1." `names`
+// are what is in the way, as the reader knows them. The rail's number is its place from
+// the left wall, the number in its id.
+export function inWaySentence(rail, names) {
+  const what = listed(names)
+  return `${what[0].toUpperCase()}${what.slice(1)} ${names.length === 1 ? 'is' : 'are'} in the way of Rail ${rail.id.slice('rail-'.length)}.`
+}
+
+function notesOf(unset, rails, bare, found, inWayNames) {
   const notes = []
 
   if (unset.length > 0) {
@@ -256,7 +276,8 @@ function notesOf(unset, rails, bare, found) {
 
   const crowded = rails.filter((rail) => rail.inWay.parts.length + rail.inWay.obstacles.length > 0).map((rail) => rail.id)
   if (crowded.length > 0) {
-    notes.push({ what: 'in_way', rails: crowded, message: `Something is in the way of ${count(crowded.length, 'rail', 'rails')}.` })
+    const sentences = rails.filter((rail) => crowded.includes(rail.id)).map((rail) => inWaySentence(rail, inWayNames(rail)))
+    notes.push({ what: 'in_way', rails: crowded, message: sentences.join(' ') })
   }
   return notes
 }

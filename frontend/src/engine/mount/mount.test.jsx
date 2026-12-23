@@ -340,7 +340,7 @@ describe('wallMount: what is in the way of a rail', () => {
       { id: 'drawer-9', type: 'drawer', x0: 1568, x1: 2280, y0: 2400, h: 264, z: 0, d: 448, contents: 'folded' }]
     const set = await wallMount({ ...whole, parts }, SET)
     expect(set.rails.map((rail) => rail.inWay.parts)).toEqual([['rod-9'], ['shelf-9', 'divider-9'], ['drawer-9']])
-    expect(set.notes.find((note) => note.what === 'in_way')).toEqual({ what: 'in_way', rails: ['rail-1', 'rail-2', 'rail-3'], message: 'Something is in the way of 3 rails.' })
+    expect(set.notes.find((note) => note.what === 'in_way')).toEqual({ what: 'in_way', rails: ['rail-1', 'rail-2', 'rail-3'], message: 'Rod 9 is in the way of Rail 1. Shelf 9 and Divider 9 are in the way of Rail 2. Drawer 9 is in the way of Rail 3.' })
     // With no width there is no space to be in the way of.
     const unset = await wallMount({ ...whole, parts }, NONE)
     expect(unset.rails.map((rail) => rail.inWay)).toEqual([CLEAR, CLEAR, CLEAR])
@@ -358,7 +358,11 @@ describe('wallMount: what is in the way of a rail', () => {
     const obstacles = [at('o-1', 2600, 2700, 0, 16), at('o-2', 2000, 2552, 0, 16), at('o-3', 2600, 2700, 24, 60), at('o-4', 2000, 2553, 0, 16)]
     const { rails, notes } = await wallMount(await design(null, { obstacles }), SET)
     expect(rails.map((rail) => rail.inWay.obstacles)).toEqual([['o-1', 'o-4'], [], []])
-    expect(notes.find((note) => note.what === 'in_way')).toEqual({ what: 'in_way', rails: ['rail-1'], message: 'Something is in the way of 1 rail.' })
+    // Two outlets are in the way of the first rail. The name is said once.
+    expect(notes.find((note) => note.what === 'in_way')).toEqual({ what: 'in_way', rails: ['rail-1'], message: 'The outlet is in the way of Rail 1.' })
+    const mixed = [at('o-1', 2600, 2700, 0, 16), { ...at('o-7', 2600, 2700, 0, 16), kind: 'vent', x0: 500, x1: 600 }, { ...at('o-8', 2600, 2700, 0, 16), kind: 'gizmo', x0: 700, x1: 800 }]
+    expect((await wallMount(await design(null, { obstacles: mixed }), SET)).notes.find((note) => note.what === 'in_way').message)
+      .toBe('The outlet, the vent and something you marked are in the way of Rail 1.')
     expect(whats({ notes })).toEqual(['studs', 'in_way'])
     // In only the front 1/32 in of the space, and in only its top 1/32 in.
     const front = await wallMount(await design(null, { obstacles: [at('o-5', 2600, 2640, 23, 60)] }), SET)

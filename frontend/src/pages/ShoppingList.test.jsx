@@ -1,7 +1,7 @@
 // The shopping list page: it loads one design, works out its list, and offers the PDF.
 // The server and the PDF code are replaced; the engine is the real one.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { ThemeProvider } from '@mui/material/styles'
 
@@ -69,6 +69,9 @@ describe('opening the page', () => {
     expect(screen.getByText('All dimensions measured')).toBeInTheDocument()
     expect(screen.getByText('3/4 in board, birch')).toBeInTheDocument()
     expect(screen.getByText('Rod sockets')).toBeInTheDocument()
+    // What the engine's list leaves out is said on the page, under the materials.
+    const left = within(screen.getByRole('region', { name: 'Not in this list' })).getAllByRole('listitem').map((item) => item.textContent)
+    expect(left).toContain('Screws and other fixings are not in this list yet.')
     expect(screen.getByRole('link', { name: 'Back to the design' })).toHaveAttribute('href', '/designs/7')
     expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled()
   })

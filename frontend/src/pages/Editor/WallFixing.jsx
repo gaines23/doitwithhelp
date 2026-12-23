@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Stack, Text } from '../../ui/ui';
 import { wallMount } from '../../engine';
 import { tapeText } from './tapeText';
+import { fixingRows } from '../fixingRows';
 
 // How the unit is fixed to the back wall: the rail under the top shelf of each section and
 // the found studs its screws go into, then whatever the engine has to say about them.
@@ -23,18 +24,16 @@ export default function WallFixing({ design }) {
 
     if (!mount?.ready || parts.length === 0) return null;
 
-    // Where the screws of one rail go: each found stud's place, as a tape reads it from the left wall.
-    const studsOf = (rail) => mount.fixings.filter((fixing) => fixing.rail === rail.id).map((fixing) => tapeText(fixing.x));
     const count = mount.rails.length === 1 ? "1 rail" : `${mount.rails.length} rails`;
 
     return (
-        <section aria-label="Fixing to the wall" className="max-w-sm mx-auto px-6 pt-6">
+        <section aria-label="Fixing to the wall" className="max-w-sm mx-auto px-6 pb-6">
             <Stack gap="sm">
                 <Text small className="font-medium">Fixing to the wall</Text>
                 {mount.rails.length > 0 && (
                     <Text small>
                         A rail under the top shelf of a section is screwed into the studs you find.
-                        It keeps the unit from tipping. The panels carry the weight to the floor.
+                        It keeps the unit from tipping. It is not there to carry weight.
                     </Text>
                 )}
                 {mount.rails.length > 0 && (
@@ -47,10 +46,11 @@ export default function WallFixing({ design }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {mount.rails.map((rail, i) => (
-                                <tr key={rail.id}>
-                                    <th scope="row" className="py-1 font-normal">Rail {i + 1}</th>
-                                    <td>{studsOf(rail).join(", ") || "No stud found yet"}</td>
+                            {/* Each found stud's place, as a tape reads it from the left wall. */}
+                            {fixingRows(mount).map((row) => (
+                                <tr key={row.id}>
+                                    <th scope="row" className="py-1 font-normal">{row.label}</th>
+                                    <td>{row.studs.map(tapeText).join(", ") || "No stud found yet"}</td>
                                 </tr>
                             ))}
                         </tbody>

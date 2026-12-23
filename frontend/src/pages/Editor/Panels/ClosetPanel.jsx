@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button, Checkbox, ConfirmDialog, Dropdown, SectionLabel, Segmented, Stack, Text } from '../../../ui/ui'
 import { SPACES } from '../../../spaces'
 import { DOOR_OPTIONS, FINISHES, ROD_MATERIALS } from '../../../ui/options';
-import { BALANCED_DEFAULTS, balanced, hanging, shelving } from '../../../engine';
+import { BALANCED_DEFAULTS, balanced, hanging, lengthText, shelving, toUnits } from '../../../engine';
 
 const LAYOUTS = {balanced, hanging, shelving};
 const NARROWEST = {balanced: 37, hanging: 18.25, shelving: 29};
@@ -11,9 +11,9 @@ const NARROWEST = {balanced: 37, hanging: 18.25, shelving: 29};
 function whyNot(reason, layout, label) {
     return {
         "zone-incomplete": "Enter the width, height and depth first.",
-        "too-narrow": `This space is too narrow for the ${label} layout. It needs about ${NARROWEST[layout]} in.`,
-        "too-low": `This space is too low for the ${label} layout. It needs ${BALANCED_DEFAULTS.minHeight} in.`,
-        "too-shallow": `This space is too shallow for the ${label} layout. Hanging clothes need ${BALANCED_DEFAULTS.minDepth} in.`,
+        "too-narrow": `This space is too narrow for the ${label} layout. It needs about ${lengthText(toUnits(NARROWEST[layout]))}.`,
+        "too-low": `This space is too low for the ${label} layout. It needs ${lengthText(toUnits(BALANCED_DEFAULTS.minHeight))}.`,
+        "too-shallow": `This space is too shallow for the ${label} layout. Hanging clothes need ${lengthText(toUnits(BALANCED_DEFAULTS.minDepth))}.`,
     }[reason];
 }
 

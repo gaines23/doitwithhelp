@@ -2113,6 +2113,75 @@
         "notes": [],
         "kerf": 4
       }
+    },
+    {
+      "name": "a sheet that holds nothing but a rail is bought for it alone, and a note says which",
+      "rows": [
+        {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "length": 3000, "width": 1400, "thickness": 24},
+        {"id": "rail-1", "label": "Rail 1", "type": "rail", "length": 500, "width": 160, "thickness": 24}
+      ],
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "sheets": [
+          {
+            "n": 1, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "shelf-1", "label": "Shelf 1", "strip": "A", "x": 0, "y": 0, "length": 3000, "width": 1400}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 1400,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1400},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 1404, "length": 3072, "width": 132}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 3000,
+                "on": {"kind": "strip", "strip": "A", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1400},
+                "gives": {"kind": "board", "strip": "A", "row": "shelf-1", "label": "Shelf 1", "x": 0, "y": 0, "length": 3000, "width": 1400},
+                "leaves": {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3004, "y": 0, "length": 68, "width": 1400}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 1404, "length": 3072, "width": 132},
+              {"kind": "offcut", "strip": "A", "row": null, "label": null, "x": 3004, "y": 0, "length": 68, "width": 1400}
+            ]
+          },
+          {
+            "n": 2, "thickness": 24, "length": 3072, "width": 1536,
+            "boards": [
+              {"row": "rail-1", "label": "Rail 1", "strip": "B", "x": 0, "y": 0, "length": 500, "width": 160}
+            ],
+            "cuts": [
+              {
+                "n": 1, "type": "rip", "measure": 160,
+                "on": {"kind": "sheet", "strip": null, "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 1536},
+                "gives": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 160},
+                "leaves": {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 164, "length": 3072, "width": 1372}
+              },
+              {
+                "n": 2, "type": "crosscut", "measure": 500,
+                "on": {"kind": "strip", "strip": "B", "row": null, "label": null, "x": 0, "y": 0, "length": 3072, "width": 160},
+                "gives": {"kind": "board", "strip": "B", "row": "rail-1", "label": "Rail 1", "x": 0, "y": 0, "length": 500, "width": 160},
+                "leaves": {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 504, "y": 0, "length": 2568, "width": 160}
+              }
+            ],
+            "offcuts": [
+              {"kind": "offcut", "strip": null, "row": null, "label": null, "x": 0, "y": 164, "length": 3072, "width": 1372},
+              {"kind": "offcut", "strip": "B", "row": null, "label": null, "x": 504, "y": 0, "length": 2568, "width": 160}
+            ]
+          }
+        ],
+        "buy": [
+          {"thickness": 24, "length": 3072, "width": 1536, "count": 2}
+        ],
+        "leftOut": [],
+        "notes": [
+          {"what": "rails_only", "rows": ["rail-1"], "message": "Sheet 2 is bought only for Rail 1."}
+        ],
+        "kerf": 4
+      }
     }
   ]
 }

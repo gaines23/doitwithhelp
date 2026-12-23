@@ -631,7 +631,7 @@
       }
     },
     {
-      "name": "wall screws the cut list carries are the last line, by their name and count",
+      "name": "wall screws the cut list carries are the last line, by their name and count, and the fixings entry then speaks of the others",
       "list": {
         "ready": true,
         "blockers": [],
@@ -654,7 +654,7 @@
           {"id":"wall_screws","what":"wall_screws","count":4,"name":"a made-up screw"}
         ],
         "leftOut": [
-          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+          {"what":"fixings","parts":[],"message":"The screws and other fixings that join the boards are not in this list yet."}
         ]
       }
     }

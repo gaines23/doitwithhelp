@@ -16,7 +16,7 @@ const panel = () => screen.findByRole('region', { name: 'Fixing to the wall' })
 // The text of every body row of the table, cell by cell.
 const rows = (region) => within(region).getAllByRole('row').slice(1).map((row) => [...row.children].map((cell) => cell.textContent))
 const notes = (region) => within(region).queryAllByRole('listitem').map((item) => item.textContent)
-const ABOUT = 'A rail under the top shelf of a section is screwed into the studs you find. It keeps the unit from tipping. The panels carry the weight to the floor.'
+const ABOUT = 'A rail under the top shelf of a section is screwed into the studs you find. It keeps the unit from tipping. It is not there to carry weight.'
 
 afterEach(cleanup)
 

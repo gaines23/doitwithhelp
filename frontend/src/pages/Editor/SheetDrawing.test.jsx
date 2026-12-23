@@ -59,6 +59,24 @@ describe('SheetDrawing', () => {
     expect(container.querySelector('.group')).toBeNull()
   })
 
+  it('draws a name that nearly fits a little smaller, and leaves out one that is too small to read', () => {
+    const board = (row, label, length, width, y) => ({ row, label, strip: 'A', x: 0, y, length, width })
+    const boards = [
+      board('shelf-1', 'Shelf 1', 1000, 448, 0),       // room to spare: the full 3 in
+      board('kick-1', 'Toe kick 1', 560, 112, 500),    // ten letters in 17 1/2 in: a little smaller
+      board('rail-1', 'Rail 1', 560, 96, 700),         // a 3 in strip: smaller, to fit its height
+      board('rail-2', 'Rail 2', 560, 64, 900),         // a 2 in strip: too small to read
+      board('shelf-2', 'Shelf 2', 200, 448, 1000),     // too short for its name
+    ]
+    render(<SheetDrawing sheet={{ ...SHEET, boards }} />)
+    const size = (label) => { const text = boardOf(label).querySelector('text'); return text ? Number(text.getAttribute('font-size')) : null }
+    expect(size('Shelf 1')).toBe(96)
+    expect(size('Toe kick 1')).toBeCloseTo(560 / 6, 5)
+    expect(size('Rail 1')).toBeCloseTo(96 / 1.15, 5)
+    expect(size('Rail 2')).toBeNull()
+    expect(size('Shelf 2')).toBeNull()
+  })
+
   it('marks the selected board', () => {
     render(<SheetDrawing sheet={SHEET} selected="shelf-5" onSelect={() => {}} />)
     expect(boardOf('Shelf 5').querySelector('rect')).toHaveClass('fill-accent')

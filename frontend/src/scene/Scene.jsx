@@ -19,6 +19,7 @@ import Handles from './Handles.jsx';
 import MeasureGuide from './MeasureGuide.jsx';
 import ObstacleBoxes from './ObstacleBoxes.jsx';
 import StudLines from './StudLines.jsx';
+import Rails from './Rails.jsx';
 
 const SWAY_KEY = "diwh-scene-motion";   // where the Pause motion choice is remembered
 
@@ -103,12 +104,12 @@ export default function Scene({zone, parts, doors, finish, selection, onSelect, 
 
     return (
         <div className="flex h-full flex-col">
-            <div className="flex items-center gap-2 p-2">
+            <div className="flex flex-wrap items-center gap-2 p-2">
                 <div className="flex-2">
                     <Segmented 
                         label="Walls" 
                         size="small" 
-                        className="bg-page" 
+                        className="bg-page whitespace-nowrap" 
                         value={walls} 
                         onChange={setWalls} 
                         options={WALL_VIEWS} 
@@ -161,6 +162,7 @@ export default function Scene({zone, parts, doors, finish, selection, onSelect, 
                             rodMaterial={rodMaterial}
                             flagged={flagged}
                         />
+                        <Rails zone={zone} parts={parts} material={board} highlight={materials.highlight} caution={materials.caution} selectedId={selection?.kind === "part" ? selection.id : null} />
                         <Handles parts={parts} selection={selection} H={H} width={zone.width.value} dispatch={dispatch} onHold={setHeld} />
 
                         <MeasureGuide reading={measuring} W={W} H={H} D={D} />

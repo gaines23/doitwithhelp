@@ -179,12 +179,6 @@ export default function EditorLayout() {
                     />
 
                     <Changes past={state.past} design={design} />
-                    <CutList
-                        design={design}
-                        selection={selection}
-                        onSelect={(id) => dispatch({type: "select", selection: {kind: "part", id}})}
-                    />
-                    <WallFixing design={design} />
 
                     {showSelected && (
                         <SelectedPart
@@ -213,6 +207,15 @@ export default function EditorLayout() {
                     />
                     <Snapshots design={design} dispatch={dispatch} />
                 </div>
+
+                {/* The lists come after the controls that change the design, so those stay near
+                    the top of the panel however long the lists grow. */}
+                <CutList
+                    design={design}
+                    selection={selection}
+                    onSelect={(id) => dispatch({type: "select", selection: {kind: "part", id}})}
+                />
+                <WallFixing design={design} />
             </div>
         </div>
     )

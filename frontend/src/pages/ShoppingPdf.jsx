@@ -47,6 +47,7 @@ function shoppingDocument(sheet, colors) {
                     <Text style={styles.h2}>Materials</Text>
                     <Text style={styles.small}>{count} {count === 1 ? "thing" : "things"} to buy · tick each one off</Text>
                 </View>
+                {count === 0 && <Text style={{ marginTop: 3 }}>Nothing to buy yet.</Text>}
                 {sheet.materials.map((row) => (
                     // wrap={false}: a row moves to the next page whole and is never split.
                     <View key={row.id} style={styles.row} wrap={false}>
@@ -68,12 +69,22 @@ function shoppingDocument(sheet, colors) {
                                             <Text key={index} style={styles.tag}>{lengthText(length)}</Text>
                                         ))}
                                     </View>
-                                    <Text style={styles.small}>{lengthText(row.total_length)} in all</Text>
+                                    <Text style={styles.small}>{lengthText(row.total_length)} altogether</Text>
                                 </>
                             )}
                         </View>
                     </View>
                 ))}
+
+                {sheet.notes?.length > 0 && (
+                    // wrap={false}: the heading and its lines stay on one page.
+                    <View wrap={false}>
+                        <View style={styles.sectionHead}>
+                            <Text style={styles.h2}>Not in this list</Text>
+                        </View>
+                        {sheet.notes.map((note) => <Text key={note} style={{ marginTop: 3, paddingLeft: 9 }}>· {note}</Text>)}
+                    </View>
+                )}
 
                 {sheet.tools?.length > 0 && (
                     // wrap={false}: the heading and its tools stay on one page.
