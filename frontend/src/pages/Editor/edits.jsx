@@ -1,5 +1,5 @@
 import {
-    BALANCED_DEFAULTS, CHECK_DEFAULTS, box, boxesOverlap, buildProblems, overlapsZ, roundHalfUp, sections, toUnits,
+    BALANCED_DEFAULTS, CHECK_DEFAULTS, atSideWall, box, boxesOverlap, buildProblems, overlapsZ, roundHalfUp, sections, toUnits,
 } from "../../engine";
 import { HANG_DROP } from '../../scene/clearance';
 import { ATTACH, T } from '../../scene/constants';
@@ -334,10 +334,13 @@ export function duplicate(parts, id, height, obstacles = []) {
 // along every shelf, rod, drawer and kick that ends at one of its faces. Each of those keeps
 // a bay's width too, so the panel can't be pushed past the other end of half a split part.
 // A shelf lying on top of the panel is not held by its faces and stays where it is.
+// A panel that stands at a side wall is not moved: it holds the ends at that wall.
+
 // Returns the same array when the panel does not move.
 export function movePanel(parts, id, x, width) {
     const panel = parts.find((p) => p.id === id && p.type === "panel");
     if (!panel) return parts;
+    if (atSideWall(panel, width, BOARD_T)) return parts;
     const gap = toUnits(S.bayMin);
     let lo = gap;
     let hi = width - gap - BOARD_T;

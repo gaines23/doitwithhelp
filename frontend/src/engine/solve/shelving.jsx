@@ -1,10 +1,12 @@
 import { roundHalfUp, toUnits } from '../schema.js'
-import { BALANCED_DEFAULTS } from './balanced.js'
+import { BALANCED_DEFAULTS } from './balanced.jsx'
 
 // The Shelving layout: one full-length rod on the left, then two shelf towers for folded
 // items and shoes, under a top shelf. options.drawers puts a toe kick and drawers at the
-// bottom of the first tower.
-//
+// bottom of the first tower. A panel stands at each side wall: the one on the left holds
+// the rod's end and the one on the right holds the second tower's shelves, so their weight
+// goes to the floor and not into the walls.
+
 // Starting values, in inches: Balanced's, plus the hanging bay's share. TODO(verify)
 export const SHELVING_DEFAULTS = {
   ...BALANCED_DEFAULTS,
@@ -26,16 +28,17 @@ export async function shelving(zone, options = {}, settings = SHELVING_DEFAULTS)
   if (H < s.minHeight) return refuse('too-low')
   if (D < s.minDepth) return refuse('too-shallow')
 
-  // Width: a hanging bay a whole number of inches wide, then two equal towers.
+  // Width: a hanging bay, then two equal towers, each measured between the faces of the
+  // panels at its sides. The first panel stands a whole number of inches from the left wall.
   const t = s.boardT
   const a = roundHalfUp(Math.min(settings.hangMax, (W / inch) * settings.hangShare)) * inch   // first panel's left face
   const b = roundHalfUp((a + W - t) / 2)                                                       // second panel's left face
-  if (a < s.bayMin || b - a - t < s.bayMin || W - b - t < s.bayMin) return refuse('too-narrow')
+  if (a - t < s.bayMin || b - a - t < s.bayMin || W - b - 2 * t < s.bayMin) return refuse('too-narrow')
 
   const top = Math.min(s.topMax, H - s.topClear)
   const board = { z: 0, d: s.boardD }
-  const first = { x0: a + t, x1: b }    // the tower that can have drawers
-  const second = { x0: b + t, x1: W }
+  const first = { x0: a + t, x1: b } // the tower that can have drawers
+  const second = { x0: b + t, x1: W - t }
 
   const parts = []
   const count = {}
@@ -46,6 +49,8 @@ export async function shelving(zone, options = {}, settings = SHELVING_DEFAULTS)
 
   add('panel', { x: a, h: top - t, ...board })
   add('panel', { x: b, h: top - t, ...board })
+  add('panel', { x: 0, h: top - t, ...board }) // at the left wall
+  add('panel', { x: W - t, h: top - t, ...board }) // at the right wall
 
   // Shelves in both towers, from the floor up, for as long as one fits under the top shelf.
   // The first tower starts above its drawer stack when it has one.
@@ -53,9 +58,12 @@ export async function shelving(zone, options = {}, settings = SHELVING_DEFAULTS)
     if (!options.drawers || y >= s.stackTop) add('shelf', { ...first, y, ...board, contents: 'folded' })
     add('shelf', { ...second, y, ...board, contents: 'folded' })
   }
+  
+  // The top shelf runs wall to wall and lies on top of all four panels.
   add('shelf', { x0: 0, x1: W, y: top, ...board, contents: 'bins' })
 
-  add('rod', { x0: 0, x1: a, y: Math.min(s.longRod, top - s.rodDrop), z: s.rodZ, contents: 'mixed' })
+  // The rod, from the face of the panel at the left wall to the first tower.
+  add('rod', { x0: t, x1: a, y: Math.min(s.longRod, top - s.rodDrop), z: s.rodZ, contents: 'mixed' })
 
   if (options.drawers) {
     add('kick', { ...first, h: s.kickH, z: s.kickZ })

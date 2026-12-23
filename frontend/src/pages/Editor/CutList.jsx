@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Button, Stack, Text, TextLink } from '../../ui/ui';
 import { cutList } from '../../engine';
@@ -20,26 +20,46 @@ export default function CutList({ design, selection, onSelect }) {
         return () => { current = false };
     }, [zone, parts, doors, tool_profile, space]);
 
+    // A click on a row or a board here selects its part, and that changes what is shown above
+    // the list, so the list can move out from under the pointer. `clicked` says the selection
+    // came from here and from which of the two, so what was clicked is brought back into view
+    // once the panel has been drawn again. A selection made anywhere else moves nothing.
+    const section = useRef(null);
+    const clicked = useRef(null);
+    const select = (from, id) => {
+        clicked.current = from;
+        onSelect(id);
+    };
+    useEffect(() => {
+        const from = clicked.current;
+        clicked.current = null;
+        if (!from) return;
+        const mark = section.current?.querySelector(from === "row" ? '[aria-current="true"]' : "rect.fill-accent");
+        mark?.scrollIntoView?.({ block: "nearest" });
+    }, [selection]);
+
     if (!list) return null;
 
-    const selectedRow = selection?.kind === "part" ? list.rows.find((row) => row.parts.includes(selection.id)) : null;
+    // A rail is not a stored part, so its row is found by the row's own id.
+    const selectedRow = selection?.kind === "part" ? list.rows.find((row) => row.id === selection.id || row.parts.includes(selection.id)) : null;
 
     return (
-        <section aria-label="Cut list" className="max-w-sm mx-auto px-6 pt-6">
+        <section ref={section} aria-label="Cut list" className="max-w-sm mx-auto px-6 py-6">
             <Stack gap="sm">
                 <Text small className="font-medium">Cut list</Text>
-                                {list.ready && 
+                {list.ready && list.rows.length === 0 && <Text small>Nothing to cut yet. This design has no parts.</Text>}
+                {list.ready && list.rows.length > 0 &&
                     <Button component={Link} to={`/designs/${design.id}/shopping-list`}>
                         Shopping list
                     </Button>
                 }
-                {list.ready && (
+                {list.ready && list.rows.length > 0 && (
                     <Button variant="secondary" component={Link} to={`/designs/${design.id}/cut-list`}>
                         Printable cut list
                     </Button>
                 )}
                 {!list.ready && list.blockers.map((blocker) => <Text small key={blocker.reason}>{blocker.message}</Text>)}
-                {list.ready && (
+                {list.ready && list.rows.length > 0 && (
                     <table className="w-full text-left text-sm">
                         <caption className="pb-2 text-left">{list.rows.length} boards and rods to cut. Sizes are in inches.</caption>
                         <thead>
@@ -57,7 +77,7 @@ export default function CutList({ design, selection, onSelect }) {
                                     className={row === selectedRow ? "bg-accent-soft" : undefined}
                                 >
                                     <th scope="row" className="py-1 font-normal">
-                                        <TextLink component="button" type="button" className="align-baseline" aria-current={row === selectedRow ? "true" : undefined} onClick={() => onSelect(row.id)}>
+                                        <TextLink component="button" type="button" className="align-baseline" aria-current={row === selectedRow ? "true" : undefined} onClick={() => select("row", row.id)}>
                                             {row.label}
                                         </TextLink>
                                     </th>
@@ -79,7 +99,7 @@ export default function CutList({ design, selection, onSelect }) {
                         </ul>
                     </div>
                 )}
-                {list.ready && <SheetPlan rows={list.rows} onSelect={onSelect} selected={selectedRow?.id} />}
+                {list.ready && <SheetPlan rows={list.rows} onSelect={(id) => select("board", id)} selected={selectedRow?.id} />}
             </Stack>
         </section>
     );

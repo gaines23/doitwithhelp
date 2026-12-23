@@ -53,7 +53,7 @@ describe('a sheet that is ready', () => {
     expect(rows.map((item) => [...item.querySelectorAll('p')].slice(0, 4).map((p) => p.textContent))).toEqual([
       ['2', 'sheets', '3/4 in board, birch', '48 x 96 in each'],
       ['357', 'inches', 'Edge banding, birch', 'For 3/4 in board'],
-      ['3', 'rods', 'Closet rod, metal, 1 5/16 in across', '81 3/4 in in all'],
+      ['3', 'rods', 'Closet rod, metal, 1 5/16 in across', '81 3/4 in altogether'],
       ['6', 'sockets', 'Rod sockets', 'For a 1 5/16 in rod'],
     ])
     expect(screen.getByText(/^4 things to buy/)).toBeInTheDocument()
@@ -63,10 +63,10 @@ describe('a sheet that is ready', () => {
     renderSheet(SHEET)
     const rods = materialRows()[2]
     expect(within(rods).getAllByRole('listitem').map((tag) => tag.textContent)).toEqual(['30 in', '30 in', '21 3/4 in'])
-    expect(within(rods).getByText('81 3/4 in in all')).toBeInTheDocument()
+    expect(within(rods).getByText('81 3/4 in altogether')).toBeInTheDocument()
     // A row with no lengths has no tags and no total.
     expect(within(materialRows()[0]).queryAllByRole('listitem')).toHaveLength(0)
-    expect(screen.getAllByText(/in all$/)).toHaveLength(1)
+    expect(screen.getAllByText(/altogether$/)).toHaveLength(1)
   })
 
   it('says which revision the list matches', () => {
@@ -97,6 +97,31 @@ describe('a sheet that is ready', () => {
     }
     // A row given no links shows none.
     expect(within(materialRows()[0]).queryByText(/Search:/)).not.toBeInTheDocument()
+  })
+
+  it('says what has to be bought that no row covers, under the materials', () => {
+    const notes = ['1 board is bigger than a sheet, so no sheet is bought for it.', 'The screws and other fixings that join the boards are not in this list yet.']
+    renderSheet({ ...SHEET, notes })
+    const left = screen.getByRole('region', { name: 'Not in this list' })
+    expect(within(left).getAllByRole('listitem').map((item) => item.textContent)).toEqual(notes)
+    expect(screen.getByRole('region', { name: 'Materials' }).compareDocumentPosition(left) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('has no such section when there is nothing to say, or the sheet was made before it had notes', () => {
+    renderSheet({ ...SHEET, notes: [] })
+    expect(screen.queryByRole('region', { name: 'Not in this list' })).not.toBeInTheDocument()
+    cleanup()
+    renderSheet(SHEET)
+    expect(screen.queryByRole('region', { name: 'Not in this list' })).not.toBeInTheDocument()
+  })
+
+  it('says there is nothing to buy when the list has no rows, without saying why', () => {
+    // No rows does not mean no parts: one board too big for a sheet buys nothing either.
+    renderSheet({ ...SHEET, materials: [] })
+    expect(screen.getByText('Nothing to buy yet.')).toBeInTheDocument()
+    cleanup()
+    renderSheet(SHEET)
+    expect(screen.queryByText(/Nothing to buy yet/)).not.toBeInTheDocument()
   })
 
   it('shows no measured mark when the sheet does not say every size is measured', () => {

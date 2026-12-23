@@ -3,11 +3,12 @@ import { Link, useParams } from 'react-router';
 import { Button, Spinner, Text, TextLink } from '../ui/ui';
 import { theme } from '../ui/theme';
 import { SPACES } from '../spaces';
-import { cutList, sheetPlan } from '../engine';
+import { cutList, sheetPlan, wallMount } from '../engine';
 import NotFound from './NotFound';
 import { requiredToMeasure } from './Editor/tapeGroups';
 import CutPlanSheet from './CutPlanSheet';
 import { pdfName } from './shoppingRows';
+import { fixingRows } from './fixingRows';
 import { useDesign } from './useDesign';
 import { today } from './today';
 
@@ -30,7 +31,7 @@ export default function CutPlan() {
         if (!design) return;
         let current = true;
         cutList(design, { required: requiredToMeasure(design.space) })
-            .then(async (list) => ({ list, layout: await sheetPlan(list.rows) }))
+            .then(async (list) => ({ list, layout: await sheetPlan(list.rows), mount: await wallMount(design) }))
             .then((result) => {
                 if (current) setFound(result);
             });
@@ -41,7 +42,7 @@ export default function CutPlan() {
     if (notFound) return <NotFound as="div" />;
     if (error) return <p>{error}</p>;
     if (!design || !found) return <Spinner />;
-    const { list, layout } = found;
+    const { list, layout, mount } = found;
 
     // Everything the sheet shows, as one plain object.
     const plan = {
@@ -53,6 +54,11 @@ export default function CutPlan() {
         not_ready: list.blockers.map((blocker) => blocker.message),
         rows: list.rows.map((row) => ({ id: row.id, label: row.label, length: row.length, width: row.width, thickness: row.thickness })),
         notes: list.leftOut.map((entry) => entry.message),
+        // Which studs each rail is screwed into, and what the engine has to say about them.
+        // None for a design with no list: its rails are no rows either. And no notes for a
+        // design with no parts, which has no sections to speak of.
+        fixing: list.ready ? fixingRows(mount) : [],
+        fixing_notes: list.ready && design.parts.length > 0 ? mount.notes.map((note) => note.message) : [],
         // The sheet plan as the engine gives it: each sheet with its boards, cuts and offcuts.
         sheets: layout.sheets,
         kerf: layout.kerf,

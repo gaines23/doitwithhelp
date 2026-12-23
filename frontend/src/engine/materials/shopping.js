@@ -1,5 +1,5 @@
 // The rows that get edge banding: the boards whose front edge shows. A toe kick shows its
-// face, not an edge, and a rod is not a board.
+// face, not an edge, a rail sits at the back under the top shelf, and a rod is not a board.
 const BANDED = ['panel', 'divider', 'shelf']
 
 // What a finish with no choice stored counts as: the editor shows these as chosen and the
@@ -25,6 +25,8 @@ const FINISH_DEFAULTS = { color: 'birch', rod: 'metal' }
  *   TODO(verify): a rod is listed at the span between the faces it hangs from; a socket
  *   may need it cut shorter.
  * - { id, what: 'rod_sockets', count, diameter }: two for each rod, one at each end.
+ * - { id, what: 'wall_screws', count, name }: the screws that fix the rails to the wall
+ *   studs, from `screws`. `name` is what the screw is called, as text.
  *
  * The lines come in that order, and a line with nothing to buy is left out. `id` is
  * unique in the list. Lengths are in stored units. `color` and `material` are the
@@ -35,9 +37,9 @@ const FINISH_DEFAULTS = { color: 'birch', rod: 'metal' }
  * as sold.
  *
  * `rows` are cutList's rows, `plan` is their sheet plan and `s` holds rodR in stored
- * units.
+ * units. `screws` is cutList's: { name, count }, or null when no wall screw is counted.
  */
-export function shoppingLines(rows, plan, finish, s) {
+export function shoppingLines(rows, plan, finish, s, screws = null) {
   const color = finish?.color || FINISH_DEFAULTS.color
   const material = finish?.rod || FINISH_DEFAULTS.rod
   const diameter = 2 * s.rodR
@@ -67,6 +69,10 @@ export function shoppingLines(rows, plan, finish, s) {
     const lengths = rods.map((row) => row.length)
     lines.push({ id: 'rods', what: 'rods', count: rods.length, lengths, length: sum(lengths), diameter, material, rows: rods.map((row) => row.id) })
     lines.push({ id: 'rod_sockets', what: 'rod_sockets', count: 2 * rods.length, diameter })
+  }
+
+  if (screws && screws.count > 0) {
+    lines.push({ id: 'wall_screws', what: 'wall_screws', count: screws.count, name: screws.name })
   }
   return lines
 }

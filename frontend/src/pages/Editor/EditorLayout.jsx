@@ -17,6 +17,7 @@ import CutList from './CutList';
 import StepBar from './StepBar';
 import { pathLabel, requiredToMeasure } from './tapeGroups';
 import Tools from './Tools';
+import WallFixing from './WallFixing';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
 // editor panel and the design view, so both always read the same design.
@@ -178,11 +179,6 @@ export default function EditorLayout() {
                     />
 
                     <Changes past={state.past} design={design} />
-                    <CutList
-                        design={design}
-                        selection={selection}
-                        onSelect={(id) => dispatch({type: "select", selection: {kind: "part", id}})}
-                    />
 
                     {showSelected && (
                         <SelectedPart
@@ -211,6 +207,15 @@ export default function EditorLayout() {
                     />
                     <Snapshots design={design} dispatch={dispatch} />
                 </div>
+
+                {/* The lists come after the controls that change the design, so those stay near
+                    the top of the panel however long the lists grow. */}
+                <CutList
+                    design={design}
+                    selection={selection}
+                    onSelect={(id) => dispatch({type: "select", selection: {kind: "part", id}})}
+                />
+                <WallFixing design={design} />
             </div>
         </div>
     )

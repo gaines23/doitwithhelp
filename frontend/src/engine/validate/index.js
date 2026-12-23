@@ -1,6 +1,6 @@
 import { toUnits } from '../schema.js'
 import { box } from '../geometry/boxes.js'
-import { BALANCED_DEFAULTS } from '../solve/balanced.js'
+import { BALANCED_DEFAULTS } from '../solve/balanced.jsx'
 import { baseProblems } from './base.js'
 import { clearanceProblems } from './clearance.js'
 import { doorProblems, drawerReach } from './door.js'
@@ -9,7 +9,7 @@ import { outsideProblems } from './outside.js'
 import { overlapProblems } from './overlap.js'
 import { sizeProblems } from './size.js'
 import { spaceProblems } from './space.js'
-import { supportProblems } from './support.js'
+import { supportProblems, wallProblems } from './support.js'
 import { toolProblems } from './tools.js'
 
 // Starting values, in inches.
@@ -28,8 +28,8 @@ export const CHECK_DEFAULTS = {
 
 // The buildability check. Returns a list of problems, each
 // { check, severity, parts, message }: the check that found it ('zone', 'size', 'overlap',
-// 'outside', 'support', 'base', 'clearance', 'obstacle', 'door' or 'tools'), 'error' or
-// 'warning',
+// 'outside', 'support', 'base', 'clearance', 'obstacle', 'door', 'wall' or 'tools'),
+// 'error' or 'warning',
 // the ids of the parts involved and a plain-language message. A problem about an obstacle
 // also has `obstacles`, the ids of the obstacles involved. An empty list means the design
 // can be built. Synchronous: it runs on every edit.
@@ -57,6 +57,7 @@ export function buildProblems(design, settings = CHECK_DEFAULTS) {
     ...clearanceProblems(items, s.hangMin, settings.hangMin),
     ...obstacleProblems(items, design.zone.obstacles ?? [], zone),
     ...doorProblems(items, design.zone, design.doors, s, settings.bifoldFold),
+    ...wallProblems(items, zone),
     ...toolProblems(items.map((item) => item.part), design.tool_profile),
     ...spaceProblems(design.zone, s.openingSlack),
   ]

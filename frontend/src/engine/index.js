@@ -1,6 +1,6 @@
 // The only engine module the UI imports. Engine internals stay behind this file.
 export * from './schema.js'
-export * from './solve/balanced.js'
+export * from './solve/balanced.jsx'
 export * from './geometry/sections.jsx'
 export * from './geometry/boxes.js'
 export * from './solve/hanging.jsx'
@@ -12,3 +12,5 @@ export * from './measure/index.js'
 export * from './tools/index.js'
 export { obstacleName } from './validate/problem.js'
 export * from './materials/index.js'
+export * from './measure/studs.jsx'
+export * from './mount/index.jsx'

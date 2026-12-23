@@ -140,6 +140,225 @@
       "errors": ["studs"]
     },
     {
+      "name": "no studs marked on the back wall yet",
+      "zone": { "studs": { "back": [] } },
+      "errors": []
+    },
+    {
+      "name": "one stud found on the back wall",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": 464, "source": "measured" }] } },
+      "errors": []
+    },
+    {
+      "name": "one stud found and two guessed from the spacing",
+      "zone": {
+        "studs": {
+          "back": [
+            { "id": "stud-1", "x": 464, "source": "measured" },
+            { "id": "stud-2", "x": 976, "source": "estimated" },
+            { "id": "stud-3", "x": 1488, "source": "estimated" }
+          ]
+        }
+      },
+      "errors": []
+    },
+    {
+      "name": "stud in the corner (x of zero) and studs in any order",
+      "zone": { "studs": { "back": [{ "id": "stud-2", "x": 512, "source": "estimated" }, { "id": "stud-1", "x": 0, "source": "measured" }] } },
+      "errors": []
+    },
+    {
+      "name": "stud past the width is not a shape error",
+      "zone": { "width": { "value": 2304, "source": "entered" }, "studs": { "back": [{ "id": "stud-1", "x": 2400, "source": "measured" }] } },
+      "errors": []
+    },
+    {
+      "name": "studs on a wall that takes none",
+      "zone": { "studs": { "left": [] } },
+      "errors": ["studs.left"]
+    },
+    {
+      "name": "studs wall named like a built-in JS property is still unknown",
+      "zone": { "studs": { "constructor": [] } },
+      "errors": ["studs.constructor"]
+    },
+    {
+      "name": "studs on the back wall is not a list",
+      "zone": { "studs": { "back": {} } },
+      "errors": ["studs.back"]
+    },
+    {
+      "name": "studs on the back wall is null",
+      "zone": { "studs": { "back": null } },
+      "errors": ["studs.back"]
+    },
+    {
+      "name": "stud is not an object, reported by its place in the list",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": 464, "source": "measured" }, 976] } },
+      "errors": ["studs.back.1"]
+    },
+    {
+      "name": "stud is null",
+      "zone": { "studs": { "back": [null] } },
+      "errors": ["studs.back.0"]
+    },
+    {
+      "name": "unknown key in a stud",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": 464, "source": "measured", "width": 48 }] } },
+      "errors": ["studs.back.0.width"]
+    },
+    {
+      "name": "stud x negative",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": -16, "source": "measured" }] } },
+      "errors": ["studs.back.0.x"]
+    },
+    {
+      "name": "stud x fractional",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": 464.5, "source": "measured" }] } },
+      "errors": ["studs.back.0.x"]
+    },
+    {
+      "name": "stud x as a string",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": "464", "source": "measured" }] } },
+      "errors": ["studs.back.0.x"]
+    },
+    {
+      "name": "stud x false (not the same as zero)",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": false, "source": "measured" }] } },
+      "errors": ["studs.back.0.x"]
+    },
+    {
+      "name": "stud x null",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": null, "source": "measured" }] } },
+      "errors": ["studs.back.0.x"]
+    },
+    {
+      "name": "stud x missing",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "source": "measured" }] } },
+      "errors": ["studs.back.0.x"]
+    },
+    {
+      "name": "stud x 9007199254740992 (2^53) is past 2^53 - 1",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": 9007199254740992, "source": "measured" }] } },
+      "errors": ["studs.back.0.x"]
+    },
+    {
+      "name": "stud id is a number",
+      "zone": { "studs": { "back": [{ "id": 1, "x": 464, "source": "measured" }] } },
+      "errors": ["studs.back.0.id"]
+    },
+    {
+      "name": "stud id is empty",
+      "zone": { "studs": { "back": [{ "id": "", "x": 464, "source": "measured" }] } },
+      "errors": ["studs.back.0.id"]
+    },
+    {
+      "name": "stud id missing",
+      "zone": { "studs": { "back": [{ "x": 464, "source": "measured" }] } },
+      "errors": ["studs.back.0.id"]
+    },
+    {
+      "name": "repeated stud id is reported on the later one",
+      "zone": {
+        "studs": {
+          "back": [
+            { "id": "stud-1", "x": 464, "source": "measured" },
+            { "id": "stud-2", "x": 976, "source": "measured" },
+            { "id": "stud-1", "x": 1488, "source": "measured" }
+          ]
+        }
+      },
+      "errors": ["studs.back.2.id"]
+    },
+    {
+      "name": "two stud ids that are both objects are each reported and never compared",
+      "zone": { "studs": { "back": [{ "id": {}, "x": 464, "source": "measured" }, { "id": {}, "x": 976, "source": "measured" }] } },
+      "errors": ["studs.back.0.id", "studs.back.1.id"]
+    },
+    {
+      "name": "stud source missing",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": 464 }] } },
+      "errors": ["studs.back.0.source"]
+    },
+    {
+      "name": "stud source null (a stud always has a source)",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": 464, "source": null }] } },
+      "errors": ["studs.back.0.source"]
+    },
+    {
+      "name": "stud source not in the list",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": 464, "source": "guessed" }] } },
+      "errors": ["studs.back.0.source"]
+    },
+    {
+      "name": "empty stud reports every required field",
+      "zone": { "studs": { "back": [{}] } },
+      "errors": ["studs.back.0.id", "studs.back.0.source", "studs.back.0.x"]
+    },
+    {
+      "name": "stud source entered is for typed sizes, not for studs",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": 464, "source": "entered" }] } },
+      "errors": ["studs.back.0.source"]
+    },
+    {
+      "name": "stud source in capitals",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": 464, "source": "Measured" }] } },
+      "errors": ["studs.back.0.source"]
+    },
+    {
+      "name": "stud source is a list holding a real source",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": 464, "source": ["measured"] }] } },
+      "errors": ["studs.back.0.source"]
+    },
+    {
+      "name": "stud is a list",
+      "zone": { "studs": { "back": [[]] } },
+      "errors": ["studs.back.0"]
+    },
+    {
+      "name": "two unknown keys in a stud, one named like a built-in JS property, and its bad x is still reported",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": -16, "source": "measured", "width": 48, "constructor": 1 }] } },
+      "errors": ["studs.back.0.constructor", "studs.back.0.width", "studs.back.0.x"]
+    },
+    {
+      "name": "stud id null",
+      "zone": { "studs": { "back": [{ "id": null, "x": 464, "source": "measured" }] } },
+      "errors": ["studs.back.0.id"]
+    },
+    {
+      "name": "repeat of the id of a stud that is not first and has a bad x, and the later stud's bad source is still reported",
+      "zone": {
+        "studs": {
+          "back": [
+            { "id": "stud-1", "x": 464, "source": "measured" },
+            { "id": "stud-2", "x": -16, "source": "measured" },
+            { "id": "stud-2", "x": 1488, "source": "guessed" }
+          ]
+        }
+      },
+      "errors": ["studs.back.1.x", "studs.back.2.id", "studs.back.2.source"]
+    },
+    {
+      "name": "stud x given as 464.0 is accepted",
+      "zone": { "studs": { "back": [{ "id": "stud-1", "x": 464.0, "source": "measured" }] } },
+      "errors": []
+    },
+    {
+      "name": "every bad wall is reported: unknown, not a list, unknown",
+      "zone": { "studs": { "left": [], "back": null, "right": [] } },
+      "errors": ["studs.back", "studs.left", "studs.right"]
+    },
+    {
+      "name": "studs is null",
+      "zone": { "studs": null },
+      "errors": ["studs"]
+    },
+    {
+      "name": "studs is a number",
+      "zone": { "studs": 5 },
+      "errors": ["studs"]
+    },
+    {
       "name": "several errors are all reported",
       "zone": {
         "width": { "value": 2304.5, "source": "entered" },

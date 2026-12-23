@@ -3,8 +3,9 @@ import { lengthText } from '../engine';
 import { cutTexts, offcutTexts } from './Editor/cutText';
 import { CONTENT, baseStyles, pdfFooter, pdfHeader, savePdf } from './pdfParts';
 
-// A sheet with this many cuts or fewer is kept whole on one page. Every layout the app makes
-// today is within it; a hand-built design can go past it.
+// A sheet with this many cuts or fewer is kept whole on one page. Most layouts the app makes
+// are within it. A small closet's one sheet can go past it now that it has rails, and so can
+// a hand-built design: then the cuts run on to the next page.
 const WHOLE_CUTS = 14;
 
 // The looks only the cut list's PDF has. `colors` also holds `canvas` and `paper`, for the
@@ -62,7 +63,8 @@ function cutPlanDocument(plan, colors) {
                     <Text style={styles.h2}>Boards and rods</Text>
                     <Text style={styles.small}>{count} to cut · tick each one off</Text>
                 </View>
-                <View style={styles.tableHead}>
+                {count === 0 && <Text style={styles.text}>Nothing to cut yet: this design has no parts.</Text>}
+                <View style={[styles.tableHead, count === 0 && { display: "none" }]}>
                     <Text style={styles.boxCell} />
                     <Text style={[styles.partCell, { fontFamily: "Helvetica" }]}>Part</Text>
                     <Text style={styles.sizeCell}>Length</Text>
@@ -126,6 +128,33 @@ function cutPlanDocument(plan, colors) {
                         </View>
                     );
                 })}
+
+                {/* With no rail there is still something to say: why a section has none. */}
+                {(plan.fixing?.length > 0 || plan.fixing_notes?.length > 0) && (
+                    <View wrap={false}>
+                        <View style={styles.sectionHead}>
+                            <Text style={styles.h2}>Fixing to the wall</Text>
+                        </View>
+                        {plan.fixing?.length > 0 && (
+                            <>
+                                <Text style={styles.text}>
+                                    Screw each rail into the studs you found. The places are measured from the left wall. The rails keep the unit from tipping.
+                                </Text>
+                                <View style={styles.tableHead}>
+                                    <Text style={[styles.partCell, { fontFamily: "Helvetica" }]}>Rail</Text>
+                                    <Text>Screw into the stud at</Text>
+                                </View>
+                                {plan.fixing.map((row) => (
+                                    <View key={row.id} style={styles.tableRow}>
+                                        <Text style={styles.partCell}>{row.label}</Text>
+                                        <Text>{row.studs.map(lengthText).join(", ") || "No stud found yet"}</Text>
+                                    </View>
+                                ))}
+                            </>
+                        )}
+                        {(plan.fixing_notes ?? []).map((note) => <Text key={note} style={styles.bullet}>· {note}</Text>)}
+                    </View>
+                )}
 
                 {plan.notes.length > 0 && (
                     <View wrap={false}>

@@ -8,7 +8,8 @@ const KIND_OPTIONS = OBSTACLE_KINDS.map((kind) => ({ value: kind, label: KIND_LA
 // The numbers a new obstacle starts with, in inches, by kind. A kind with no row starts as
 // "other". Each number is stored with the obstacle and shown in its fields, to type over.
 const STARTS = {
-    other: { x0: 0, x1: 4, y0: 12, y1: 16, z0: 0, z1: 1 },   // TODO(verify): a guess, not a real size
+    // 1 in from the side wall, so it starts clear of a panel that stands at that wall.
+    other: { x0: 1, x1: 5, y0: 12, y1: 16, z0: 0, z1: 1 },   // TODO(verify): a guess, not a real size
 };
 
 // The three directions an obstacle is measured in. title names the picker, size the size

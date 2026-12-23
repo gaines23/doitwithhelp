@@ -42,6 +42,7 @@ export default function ShoppingSheet({ sheet }) {
                         <span className="hidden sm:inline"> · tick each one off</span>
                     </Text>
                 </div>
+                {count === 0 && <Text>Nothing to buy yet.</Text>}
                 <ul>
                     {sheet.materials.map((row) => (
                         <li key={row.id} className="flex items-start gap-3.5 border-b border-line-strong py-4 sm:gap-4.5">
@@ -64,7 +65,7 @@ export default function ShoppingSheet({ sheet }) {
                                                 <Text as="li" key={index} className="rounded-sm border-[1.5px] border-ink px-2.5 py-1 font-semibold">{lengthText(length)}</Text>
                                             ))}
                                         </ul>
-                                        <Text small className="text-muted">{lengthText(row.total_length)} in all</Text>
+                                        <Text small className="text-muted">{lengthText(row.total_length)} altogether</Text>
                                     </>
                                 )}
 
@@ -87,6 +88,15 @@ export default function ShoppingSheet({ sheet }) {
                     ))}
                 </ul>
             </section>
+
+            {sheet.notes?.length > 0 && (
+                <section aria-label="Not in this list">
+                    <H2 className="pb-1 text-xl font-bold">Not in this list</H2>
+                    <ul className="list-disc pl-5">
+                        {sheet.notes.map((note) => <Text as="li" key={note}>{note}</Text>)}
+                    </ul>
+                </section>
+            )}
 
             {sheet.tools?.length > 0 && (
                 <section aria-label="Tools for this build">

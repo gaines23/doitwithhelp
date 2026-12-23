@@ -99,6 +99,26 @@ function shelfBoards(parts) {
   return boards
 }
 
+// The rails to cut, one row for each rail that has a width, in the rails' order. `rails`
+// are wallMount's: see mount/index.jsx. A row has the shape of boardRows' rows. A rail is
+// not a stored part, so `parts` is empty, and its id and label come from its place: "Rail 1"
+// is the rail nearest the left wall. So a rail's label, unlike a part's, can change when the
+// design does. A rail fits between the faces it is fixed to, so its length is that span
+// with nothing taken off, as a shelf's is.
+export function railRows(rails) {
+  return rails.filter((rail) => rail.width !== null).map((rail) => ({
+    id: rail.id,
+    label: `Rail ${rail.id.slice('rail-'.length)}`,
+    type: 'rail',
+    parts: [],
+    length: rail.length,
+    width: rail.width,
+    thickness: rail.thickness,
+    nominal: { length: rail.length, width: rail.width },
+    allowances: [],
+  }))
+}
+
 // The ends of shelf boards and rods that only a side wall holds: [{ row, end }], where
 // `row` is the id of the board's or rod's row and `end` is 'left' or 'right'. An end at
 // a wall that also rests on the top of a panel standing there is held by the panel, and

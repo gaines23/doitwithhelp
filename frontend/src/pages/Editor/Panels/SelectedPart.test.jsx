@@ -6,7 +6,7 @@ import { ThemeProvider } from '@mui/material/styles'
 
 import SelectedPart from './SelectedPart.jsx'
 import { designReducer, initialState } from '../designReducer.jsx'
-import fixtures from '../../../engine/fixtures/balanced.json'
+import fixtures from '../../../engine/fixtures/balanced_before_end_panels.json'
 import { theme } from '../../../ui/theme.jsx'
 
 const shelf = { id: 'shelf-2', type: 'shelf', x0: 984, x1: 1544, y: 1536, z: 0, d: 448, contents: 'folded' }

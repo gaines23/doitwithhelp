@@ -35,6 +35,8 @@ export default function CutPlanSheet({ plan }) {
                         <span className="hidden sm:inline"> · tick each one off</span>
                     </Text>
                 </div>
+                {count === 0 && <Text>Nothing to cut yet: this design has no parts.</Text>}
+                {count > 0 && (
                 <table className="w-full text-left">
                     <thead>
                         <tr className="border-b border-ink text-[13px] text-muted">
@@ -59,6 +61,7 @@ export default function CutPlanSheet({ plan }) {
                         ))}
                     </tbody>
                 </table>
+                )}
             </section>
 
             {/* A plan with no sheet can still have something to say: a board too big for one. */}
@@ -96,6 +99,42 @@ export default function CutPlanSheet({ plan }) {
                             <SheetOffcuts sheet={sheet} />
                         </div>
                     ))}
+                </section>
+            )}
+
+            {/* With no rail there is still something to say: why a section has none. */}
+            {(plan.fixing?.length > 0 || plan.fixing_notes?.length > 0) && (
+                <section aria-label="Fixing to the wall" className="break-inside-avoid">
+                    <H2 className="pb-1 text-xl font-bold">Fixing to the wall</H2>
+                    {plan.fixing?.length > 0 && (
+                    <>
+                    <Text>
+                        Screw each rail into the studs you found. The places are measured from the left
+                        wall. The rails keep the unit from tipping.
+                    </Text>
+                    <table className="mt-2 w-full text-left">
+                        <thead>
+                            <tr className="border-b border-ink text-[13px] text-muted">
+                                <th scope="col" className="py-2 font-medium">Rail</th>
+                                <th scope="col" className="py-2 font-medium">Screw into the stud at</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {plan.fixing.map((row) => (
+                                <tr key={row.id} className="border-b border-line-strong">
+                                    <th scope="row" className="py-2.5 font-semibold">{row.label}</th>
+                                    <td className="py-2.5">{row.studs.map(lengthText).join(", ") || "No stud found yet"}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    </>
+                    )}
+                    {plan.fixing_notes?.length > 0 && (
+                        <ul className="list-disc pt-2 pl-5">
+                            {plan.fixing_notes.map((note) => <Text as="li" key={note}>{note}</Text>)}
+                        </ul>
+                    )}
                 </section>
             )}
 

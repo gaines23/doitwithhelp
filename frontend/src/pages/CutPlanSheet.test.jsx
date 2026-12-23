@@ -103,6 +103,43 @@ describe('a cut list that is ready', () => {
     expect(container.querySelector('.cursor-pointer')).toBeNull()
   })
 
+  it('lists each rail with the studs its screws go into, then what the engine says about them', () => {
+    const fixing = [{ id: 'rail-1', label: 'Rail 1', studs: [512, 656] }, { id: 'rail-2', label: 'Rail 2', studs: [] }]
+    renderSheet({ ...PLAN, fixing, fixing_notes: ['1 rail has no found stud a screw can go into.'] })
+    const section = region('Fixing to the wall')
+    expect(within(section).getAllByRole('row').map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([
+      ['Rail', 'Screw into the stud at'],
+      ['Rail 1', '16 in, 20 1/2 in'],
+      ['Rail 2', 'No stud found yet'],
+    ])
+    expect(within(section).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['1 rail has no found stud a screw can go into.'])
+    // After the sheets and before what else is needed.
+    expect(region('Sheets').compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(section.compareDocumentPosition(region('Also needed')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('says why there is no rail when the design has none: the note, and no table', () => {
+    const note = '3 sections have no shelf lying on the panels across the top, so no rail goes there.'
+    renderSheet({ ...PLAN, fixing: [], fixing_notes: [note] })
+    const section = region('Fixing to the wall')
+    expect(within(section).queryByRole('table')).not.toBeInTheDocument()
+    expect(within(section).getAllByRole('listitem').map((item) => item.textContent)).toEqual([note])
+  })
+
+  it('has no fixing section when there is no rail and nothing to say, or the plan was made before it had one', () => {
+    renderSheet({ ...PLAN, fixing: [], fixing_notes: [] })
+    expect(screen.queryByRole('region', { name: 'Fixing to the wall' })).not.toBeInTheDocument()
+    cleanup()
+    renderSheet(PLAN)
+    expect(screen.queryByRole('region', { name: 'Fixing to the wall' })).not.toBeInTheDocument()
+  })
+
+  it('says there is nothing to cut for a design with no parts, and shows no empty table', () => {
+    renderSheet({ ...PLAN, rows: [], sheets: [], kerf: null, sheet_notes: [], notes: [] })
+    expect(screen.getByText('Nothing to cut yet: this design has no parts.')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
   it('shows no sheets section when no sheet is cut up', () => {
     renderSheet({ ...PLAN, sheets: [], kerf: null, sheet_notes: [] })
     expect(screen.queryByRole('region', { name: 'Sheets' })).not.toBeInTheDocument()

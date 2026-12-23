@@ -3,7 +3,8 @@ import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import { toInches, toUnits } from '../engine';
-import { ATTACH, T } from './constants';
+import { T } from './constants';
+import { dragPanels } from './dragPanels';
 
 const a = new Vector3();   // scratch
 const b = new Vector3();
@@ -91,8 +92,9 @@ function DragHandle({ axis, arrow, at, value, label, className, onMove, onDone, 
 }
 
 // The drag handles for whatever is selected: up-down on a shelf or rod, and left and right
-// wherever a panel stands at that end. parts and selection are as stored, in 1/32 inch.
-export default function Handles({ parts, selection, H, dispatch, onHold }) {
+// wherever a panel that can move stands at that end. parts, selection and width are as
+// stored, in 1/32 inch.
+export default function Handles({ parts, selection, H, width, dispatch, onHold }) {
     const part = selection?.kind === "part" ? parts.find((p) => p.id === selection.id) : null;
     const panel = part?.type === "panel" ? part : null;
     const span = selection?.kind === "section" ? selection
@@ -103,9 +105,7 @@ export default function Handles({ parts, selection, H, dispatch, onHold }) {
     if (!span) return null;
 
 
-    const near = (u, v) => Math.abs(u - v) < toUnits(ATTACH);
-    const leftPanel = panel ?? parts.find((p) => p.type === "panel" && near(p.x + toUnits(T), span.x0));
-    const rightPanel = panel ?? parts.find((p) => p.type === "panel" && near(p.x, span.x1));
+    const { left: leftPanel, right: rightPanel } = dragPanels(parts, span, panel, width);
     const edge = leftPanel ?? rightPanel;
 
     // Where the handles sit, in inches: at the part's height and front edge. A section has

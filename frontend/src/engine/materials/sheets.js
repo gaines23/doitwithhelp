@@ -1,6 +1,7 @@
-// The row types that are cut from a sheet. A row of any other type (a rod today) is
-// never put on one, whatever sizes it carries.
-const SHEET_TYPES = ['panel', 'shelf', 'divider', 'kick']
+// The row types that are cut from a sheet. A rail is a board like the others: it is as
+// thick as they are, so it is cut from the same sheets. A row of any other type (a rod
+// today) is never put on one, whatever sizes it carries.
+const SHEET_TYPES = ['panel', 'shelf', 'divider', 'kick', 'rail']
 
 // What a strip is called: "A" to "Z", then "AA", "AB" and on. Strips are named through
 // the whole plan, not sheet by sheet, so two loose strips never share a name.
@@ -140,6 +141,8 @@ function sheetCuts(strips, s) {
  * - notes: [{ what, rows, message }]. 'sheet_edge' names the boards that reach the far
  *   end or the far side of their sheet, or stop less than a saw cut short of it. No full
  *   saw cut sets their size there, so it depends on the size of the sheet as sold.
+ *   'rails_only' names the rails on a sheet that holds nothing but rails: that sheet is
+ *   bought for them alone.
  * - kerf: what one saw cut removes, in stored units.
  *
  * The order is fixed: boards go widest first, then longest, then in the order of the
@@ -224,6 +227,18 @@ export function stripPlan(rows, s) {
       ? '1 board reaches the far end or side of its sheet, or stops less than a saw cut short of it. Check the size of the sheet before you cut.'
       : `${atEdge.length} boards reach the far end or side of their sheet, or stop less than a saw cut short of it. Check the size of the sheet before you cut.`
     notes.push({ what: 'sheet_edge', rows: atEdge, message })
+  }
+
+  // A sheet that holds nothing but rails is bought for them alone. Say so, and which.
+  const typeOf = new Map(rows.map((row) => [row.id, row.type]))
+  const forRails = sheets.filter((sheet) => sheet.boards.every((board) => typeOf.get(board.row) === 'rail'))
+  if (forRails.length > 0) {
+    const names = (sheet) => {
+      const labels = sheet.boards.map((board) => board.label)
+      return labels.length < 2 ? labels.join('') : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
+    }
+    const message = forRails.map((sheet) => `Sheet ${sheet.n} is bought only for ${names(sheet)}.`).join(' ')
+    notes.push({ what: 'rails_only', rows: forRails.flatMap((sheet) => sheet.boards.map((board) => board.row)), message })
   }
 
   return { sheets, buy, leftOut, notes, kerf: s.kerf }

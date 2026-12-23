@@ -48,6 +48,8 @@ export default function ShoppingList() {
         all_measured: !shop.blockers.some((blocker) => blocker.reason === "measure"),
         not_ready: shop.blockers.map((blocker) => blocker.message),
         materials: materialRows(shop.lines),
+        // What has to be bought that no row covers, in the engine's words.
+        notes: shop.leftOut.map((entry) => entry.message),
         tools: toolRows(toolList(design.tool_profile)),
     };
 

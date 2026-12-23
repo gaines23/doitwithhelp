@@ -81,6 +81,15 @@ describe('the shopping list PDF', () => {
     }
   })
 
+  it('says what has to be bought that no row covers', async () => {
+    const made = await read(await shoppingPdf({ ...SHEET, notes: ['1 board is bigger than a sheet, so no sheet is bought for it.'] }, COLORS))
+    expect(made).toMatchObject({ isPdf: true, pages: 1 })
+    for (const words of ['Not in this list', '1 board is bigger than a sheet, so no sheet is bought for it.', '81 3/4 in altogether']) {
+      expect(made.words, words).toContain(squash(words))
+    }
+    expect((await read(await shoppingPdf(SHEET, COLORS))).words).not.toContain(squash('Not in this list'))
+  })
+
   it('is built with no tools and no materials too', async () => {
     expect(await read(await shoppingPdf({ ...SHEET, materials: [], tools: [] }, COLORS))).toMatchObject({ isPdf: true, pages: 1 })
   })
@@ -93,6 +102,16 @@ describe('the cut list PDF', () => {
     for (const words of ['Cut list', 'Boards and rods', 'Panel 1', '83 1/4 in', 'Sheets', 'The plan allows 1/8 in for each saw cut.', '3 rods are not cut from a sheet.', 'Rip the sheet at 14 in: strip A.', 'Crosscut strip F at 18 3/4 in: Shelf 4.', 'Left over: 2 x 96 in', 'Also needed', 'Screws and other fixings are not in this list yet.', 'page 3']) {
       expect(made.words, words).toContain(squash(words))
     }
+  })
+
+  it('lists each rail with the studs its screws go into', async () => {
+    const fixing = [{ id: 'rail-1', label: 'Rail 1', studs: [512, 656] }, { id: 'rail-2', label: 'Rail 2', studs: [] }]
+    const made = await read(await cutPlanPdf({ ...PLAN, fixing, fixing_notes: ['1 rail has no found stud a screw can go into.'] }, COLORS))
+    expect(made.isPdf).toBe(true)
+    for (const words of ['Fixing to the wall', 'Screw into the stud at', 'Rail 1', '16 in, 20 1/2 in', 'No stud found yet', '1 rail has no found stud a screw can go into.']) {
+      expect(made.words, words).toContain(squash(words))
+    }
+    expect((await read(await cutPlanPdf(PLAN, COLORS))).words).not.toContain(squash('Fixing to the wall'))
   })
 
   it('is built for a plan with no sheet but a note, and for a sheet that is one board', async () => {

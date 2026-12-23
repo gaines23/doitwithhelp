@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { MATERIALS_DEFAULTS, cutList, partLabel, sheetPlan, shoppingList } from './index.js'
 import { validateParts } from '../schema.js'
 import { sections } from '../geometry/sections.jsx'
-import { BALANCED_DEFAULTS, balanced } from '../solve/balanced.js'
+import { wallMount } from '../mount/index.jsx'
+import { BALANCED_DEFAULTS, balanced } from '../solve/balanced.jsx'
 import { hanging } from '../solve/hanging.jsx'
 import { shelving } from '../solve/shelving.jsx'
 import fixtures from '../fixtures/materials.json'
@@ -24,7 +25,7 @@ const zone = (w, h, d) => ({
 })
 
 const LAYOUTS = { balanced, hanging, shelving }
-const SIZES = [[34, 60, 19.75], [48, 84, 22], [60, 90, 24], [72, 96, 24], [95.5, 108, 26], [144, 120, 30]]
+const SIZES = [[36, 60, 19.75], [48, 84, 22], [60, 90, 24], [72, 96, 24], [95.5, 108, 26], [144, 120, 30]]
 
 // Every layout at every size, with drawers and without: [name, design].
 async function everyLayout() {
@@ -50,7 +51,8 @@ describe('validateParts', () => {
 describe('cutList: golden cases', () => {
   for (const c of fixtures.cases) {
     it(c.name, async () => {
-      expect(await cutList(c.design, c.options)).toEqual(c.result)
+      // A case's settings are laid over the starting ones. A case with none uses those.
+      expect(await cutList(c.design, c.options, c.settings && { ...MATERIALS_DEFAULTS, ...c.settings })).toEqual({ screws: null, ...c.result })
     })
   }
 })
@@ -85,6 +87,12 @@ describe('cutList: the list adds up to the measured space', () => {
         expect(row.length + taken('length'), `${name}, ${row.label}`).toBe(row.nominal.length)
         if (row.width !== null) expect(row.width + taken('width'), `${name}, ${row.label}`).toBe(row.nominal.width)
         for (const a of row.allowances) expect(['length', 'width'], `${name}, ${row.label}`).toContain(a.on)
+
+        // A rail has no stored part: its size is checked with the rails, further down.
+        if (row.type === 'rail') {
+          expect(row.thickness, `${name}, ${row.label}`).toBe(T)
+          continue
+        }
 
         // The stored size is what the parts say, not something the row made up.
         const stored = row.parts.map((id) => byId.get(id))
@@ -185,8 +193,9 @@ describe('cutList', () => {
     const { parts } = await balanced(zone(72, 96, 24), { drawers: true }, { ...BALANCED_DEFAULTS, ...half })
     const list = await cutList({ zone: zone(72, 96, 24), parts }, {}, { ...MATERIALS_DEFAULTS, ...half })
     expect(list.ready).toBe(true)
-    expect(list.rows.filter((row) => row.type !== 'rod').map((row) => row.thickness)).toEqual(Array(8).fill(16))
-
+    // Ten boards from the stored parts and a rail for each of the three sections.
+    expect(list.rows.filter((row) => row.type !== 'rod').map((row) => row.thickness)).toEqual(Array(13).fill(16))
+    
     // The same parts at the usual thickness no longer meet, so there is no list.
     expect((await cutList({ zone: zone(72, 96, 24), parts })).ready).toBe(false)
   })
@@ -211,6 +220,324 @@ describe('cutList', () => {
   it('needs width, height and depth measured when the options name nothing', async () => {
     const typed = { ...design, zone: { ...design.zone, height: { value: 3072, source: 'entered' } } }
     expect((await cutList(typed)).blockers.map((b) => b.paths)).toEqual([['height.left', 'height.right']])
+  })
+})
+
+// The rails are worked out by wallMount: see mount/mount.test.jsx for where one goes.
+// These check that each is a row to cut.
+describe('cutList: the rails that fix the unit to the wall', () => {
+  // A rail width for these tests only. It is made up, and is not a recommendation.
+  const WITH_RAILS = { ...MATERIALS_DEFAULTS, railW: 3.5 }
+  const NO_RAILS = { ...MATERIALS_DEFAULTS, railW: null }
+  const RAIL_W = 112
+  const railsOf = (rows) => rows.filter((row) => row.type === 'rail')
+
+  it('has no rail row while the rail has no width', async () => {
+    for (const [name, design] of await everyLayout()) {
+      expect(railsOf((await cutList(design, {}, NO_RAILS)).rows), name).toEqual([])
+    }
+  })
+
+  it('has one row for each rail wallMount gives, at the rail\'s length and the rail width', async () => {
+    for (const [name, design] of await everyLayout()) {
+      const { rails } = await wallMount(design, WITH_RAILS)
+      expect(rails.length, name).toBeGreaterThan(0)
+      expect(railsOf((await cutList(design, {}, WITH_RAILS)).rows), name).toEqual(rails.map((rail, i) => ({
+        id: `rail-${i + 1}`,
+        label: `Rail ${i + 1}`,
+        type: 'rail',
+        parts: [],
+        length: rail.x1 - rail.x0,
+        width: RAIL_W,
+        thickness: T,
+        nominal: { length: rail.x1 - rail.x0, width: RAIL_W },
+        allowances: [],
+      })))
+    }
+  })
+
+  it('cuts a rail to fit between the faces of its section: every layout has one in each section', async () => {
+    for (const [name, design] of await everyLayout()) {
+      const spans = sections(design.parts, design.zone.width.value, T).map((section) => section.x1 - section.x0)
+      expect(railsOf((await cutList(design, {}, WITH_RAILS)).rows).map((row) => row.length), name).toEqual(spans)
+    }
+  })
+
+  it('puts the rails after the other boards and before the rods, and changes no other row', async () => {
+    const ORDER = ['panel', 'shelf', 'divider', 'kick', 'rail', 'rod']
+    for (const [name, design] of await everyLayout()) {
+      const { rows } = await cutList(design, {}, WITH_RAILS)
+      const places = rows.map((row) => ORDER.indexOf(row.type))
+      expect(places, name).toEqual(places.toSorted((a, b) => a - b))
+      expect(rows.filter((row) => row.type !== 'rail'), name).toEqual((await cutList(design, {}, NO_RAILS)).rows)
+    }
+  })
+
+  it('still has every stored part in exactly one row or among the drawers, and no part in a rail\'s row', async () => {
+    for (const [name, design] of await everyLayout()) {
+      const { rows, leftOut } = await cutList(design, {}, WITH_RAILS)
+      const drawers = leftOut.find((entry) => entry.what === 'drawers')?.parts ?? []
+      expect([...rows.flatMap((row) => row.parts), ...drawers].sort(), name).toEqual(design.parts.map((part) => part.id).sort())
+      expect(new Set(rows.map((row) => row.id)).size, name).toBe(rows.length)
+    }
+  })
+
+  it('leaves out what it left out before: a rail is a board, not a fixing', async () => {
+    for (const [name, design] of await everyLayout()) {
+      expect((await cutList(design, {}, WITH_RAILS)).leftOut, name).toEqual((await cutList(design, {}, NO_RAILS)).leftOut)
+    }
+  })
+
+  it('lists no rail for a design that is not ready, whatever the rail width', async () => {
+    for (const c of fixtures.cases.filter((c) => !c.result.ready)) {
+      expect((await cutList(c.design, c.options, WITH_RAILS)).rows, c.name).toEqual([])
+    }
+  })
+
+  it('has no rail for a section whose top shelf is lifted off the panels', async () => {
+    const { parts } = await balanced(zone(72, 96, 24), { drawers: false })
+    const top = parts.filter((part) => part.type === 'shelf').reduce((a, b) => (b.y > a.y ? b : a))
+    const lifted = parts.map((part) => (part === top ? { ...part, y: part.y + 32 } : part))
+    const list = await cutList({ zone: zone(72, 96, 24), parts: lifted }, {}, WITH_RAILS)
+    expect(list.ready).toBe(true)
+    expect(railsOf(list.rows)).toEqual([])
+  })
+
+  it('cuts a rail as thick as the boards in the settings, between the faces that thickness gives', async () => {
+    const half = { boardT: 0.5 }
+    const { parts } = await balanced(zone(72, 96, 24), { drawers: true }, { ...BALANCED_DEFAULTS, ...half })
+    const list = await cutList({ zone: zone(72, 96, 24), parts }, {}, { ...WITH_RAILS, ...half })
+    const rails = railsOf(list.rows)
+    expect(rails.map((row) => row.thickness)).toEqual([16, 16, 16])
+    expect(rails.map((row) => row.length)).toEqual(sections(parts, 2304, 16).map((section) => section.x1 - section.x0))
+  })
+
+  it('never rounds a rail width: one that is not a whole number of 1/32 in gives no rail', async () => {
+    const design = { zone: zone(72, 96, 24), parts: (await balanced(zone(72, 96, 24), { drawers: false })).parts }
+    for (const railW of [3.51, 0, -3.5, '3.5', NaN]) {
+      expect(railsOf((await cutList(design, {}, { ...MATERIALS_DEFAULTS, railW })).rows), String(railW)).toEqual([])
+    }
+    expect(railsOf((await cutList(design, {}, { ...MATERIALS_DEFAULTS, railW: 3.53125 })).rows).map((row) => row.width)).toEqual([113, 113, 113])
+  })
+
+  it('lists the rails of every golden design that is ready, whatever else the design holds, and changes nothing else', async () => {
+    let listed = 0
+    for (const c of fixtures.cases.filter((c) => c.result.ready)) {
+      const { rails } = await wallMount(c.design, WITH_RAILS)
+      const list = await cutList(c.design, c.options, WITH_RAILS)
+      const without = await cutList(c.design, c.options, NO_RAILS)
+      expect(railsOf(list.rows).map((row) => [row.id, row.length]), c.name).toEqual(rails.map((rail) => [rail.id, rail.length]))
+      expect(list.rows.filter((row) => row.type !== 'rail'), c.name).toEqual(without.rows)
+      // The one entry rails add is the word about a rail with something in its way.
+      expect(list.leftOut.filter((entry) => entry.what !== 'rails'), c.name).toEqual(without.leftOut)
+      listed += rails.length
+    }
+    // The golden designs with a rail include one with doors and tool answers, one the screen
+    // sends a list of what to measure for, one with a divider, one with a split top shelf,
+    // one with no rod and one with ends only a wall holds.
+    expect(listed).toBeGreaterThan(0)
+  })
+
+  it('lists a rail whatever is behind it or in its way: a found stud, a guessed stud, a part, an obstacle', async () => {
+    const { parts } = await balanced(zone(72, 96, 24), { drawers: false })
+    const plain = railsOf((await cutList({ zone: zone(72, 96, 24), parts }, {}, WITH_RAILS)).rows)
+    expect(plain).toHaveLength(3)
+    // Each is in the first section, which runs from 3/4 in to 30 in. The rail's space is the
+    // 3 1/2 in under the top shelf, 3/4 in out from the wall.
+    const shelf = { id: 'shelf-99', type: 'shelf', x0: 24, x1: 960, y: 2656, z: 0, d: 448, contents: 'folded' }
+    const outlet = { id: 'o-1', kind: 'outlet', source: 'measured', x0: 320, x1: 448, y0: 2560, y1: 2660, z0: 0, z1: 16 }
+    const designs = {
+      'a found stud': [{ zone: { ...zone(72, 96, 24), studs: { back: [{ id: 'stud-1', x: 512, source: 'measured' }] } }, parts }, (rail) => rail.studs],
+      'a guessed stud': [{ zone: { ...zone(72, 96, 24), studs: { back: [{ id: 'stud-1', x: 512, source: 'estimated' }] } }, parts }, (rail) => rail.guessed],
+      'a part in the way': [{ zone: zone(72, 96, 24), parts: [...parts, shelf] }, (rail) => rail.inWay.parts],
+      'an obstacle in the way': [{ zone: { ...zone(72, 96, 24), obstacles: [outlet] }, parts }, (rail) => rail.inWay.obstacles],
+    }
+    for (const [name, [design, what]] of Object.entries(designs)) {
+      // The design has what its name says: wallMount names it on the first rail.
+      expect(what((await wallMount(design, WITH_RAILS)).rails[0]), name).toHaveLength(1)
+      const list = await cutList(design, {}, WITH_RAILS)
+      expect(list.ready, name).toBe(true)
+      expect(railsOf(list.rows), name).toEqual(plain)
+    }
+  })
+
+  it('lists one rail, and twelve in order: Rail 10 comes after Rail 9', async () => {
+    // Panels 3/4 in thick with the same space between each pair, under one top shelf.
+    const design = (count, inches) => {
+      const step = (inches * 32 - T) / count
+      const panels = Array.from({ length: count + 1 }, (_, i) => ({ id: `panel-${i + 1}`, type: 'panel', x: i * step, h: 2664, z: 0, d: 448 }))
+      const shelf = { id: 'shelf-1', type: 'shelf', x0: 0, x1: inches * 32, y: 2688, z: 0, d: 448, contents: 'bins' }
+      return { zone: zone(inches, 96, 24), parts: [...panels, shelf] }
+    }
+    for (const [count, inches] of [[1, 24], [12, 144]]) {
+      const list = await cutList(design(count, inches), {}, WITH_RAILS)
+      expect(list.ready, `${count}`).toBe(true)
+      const numbers = Array.from({ length: count }, (_, i) => i + 1)
+      expect(railsOf(list.rows).map((row) => [row.id, row.label]), `${count}`).toEqual(numbers.map((n) => [`rail-${n}`, `Rail ${n}`]))
+    }
+  })
+
+  it('writes nothing to the design or the settings, even a value that is already there', async () => {
+    // A frozen object throws when it is written to, so this also catches a write that changes
+    // nothing. The design and the settings are made here: no earlier test has passed them to cutList.
+    const frozen = (value) => {
+      if (value !== null && typeof value === 'object') {
+        Object.values(value).forEach(frozen)
+        Object.freeze(value)
+      }
+      return value
+    }
+    const design = frozen({ zone: zone(72, 96, 24), parts: (await balanced(zone(72, 96, 24), { drawers: true })).parts })
+    // The last has no rail width at all, as a caller from before the rails gives them.
+    const older = Object.fromEntries(Object.entries(MATERIALS_DEFAULTS).filter(([name]) => name !== 'railW'))
+    for (const settings of [{ ...WITH_RAILS }, { ...NO_RAILS }, older]) {
+      expect((await cutList(design, {}, frozen(settings))).ready).toBe(true)
+    }
+  })
+})
+
+// The screws are counted by wallMount: see mount/mount.test.jsx for which studs take one.
+// These check that the cut list carries the count for the shopping list.
+describe('cutList: the screws that fix the rails to the wall', () => {
+  // Values for these tests only. They are made up, and are not a recommendation.
+  const CHOSEN = { ...MATERIALS_DEFAULTS, railW: 3.5, screw: 'a made-up screw', screwsPerStud: 2, screwEnd: 1 }
+  // Found studs at 16 in, 40 in and 60 in from the left wall, and a guessed one at 20 in.
+  const studs = [[16, 'measured'], [20, 'estimated'], [40, 'measured'], [60, 'measured']]
+    .map(([inches, source], i) => ({ id: `stud-${i + 1}`, x: inches * 32, source }))
+  const withStuds = async () => {
+    const { parts } = await balanced(zone(72, 96, 24), { drawers: false })
+    return { zone: { ...zone(72, 96, 24), studs: { back: studs } }, parts }
+  }
+
+  it('carries the name and the count wallMount gives: the screws at each found stud a rail crosses', async () => {
+    const design = await withStuds()
+    const list = await cutList(design, {}, CHOSEN)
+    expect(list.ready).toBe(true)
+    expect(list.screws).toEqual({ name: 'a made-up screw', count: 6 })
+    expect(list.screws).toEqual((await wallMount(design, CHOSEN)).screws)
+  })
+
+  it('counts none while no stud is found, and has no row for a screw', async () => {
+    const { parts } = await balanced(zone(72, 96, 24), { drawers: false })
+    const list = await cutList({ zone: zone(72, 96, 24), parts }, {}, CHOSEN)
+    expect(list.screws).toEqual({ name: 'a made-up screw', count: 0 })
+    expect(list.rows.map((row) => row.type).filter((type) => !['panel', 'shelf', 'divider', 'kick', 'rail', 'rod'].includes(type))).toEqual([])
+  })
+
+  it('has no screws while any of the four settings is not chosen', async () => {
+    const design = await withStuds()
+    for (const name of ['railW', 'screw', 'screwsPerStud', 'screwEnd']) {
+      expect((await cutList(design, {}, { ...CHOSEN, [name]: null })).screws, name).toBeNull()
+    }
+    // The starting values are all chosen, so a list made with them has its screws: one at
+    // each of the three found studs.
+    expect((await cutList(design)).screws).toEqual({ name: '#10 x 2 1/2 in washer-head wood screw', count: 3 })
+  })
+
+  it('has no screws for a design that is not ready, whatever the settings', async () => {
+    for (const c of fixtures.cases.filter((c) => !c.result.ready)) {
+      expect((await cutList(c.design, c.options, CHOSEN)).screws, c.name).toBeNull()
+    }
+  })
+})
+
+describe('cutList: what a builder has to know that no row says', () => {
+  const m = (value) => ({ value, source: 'measured' })
+  const railW = { ...MATERIALS_DEFAULTS, railW: 3.5 }
+
+  it('names the boards that stand where the baseboard is: the list gives them whole, with no notch', async () => {
+    const { parts } = await balanced(zone(72, 96, 24), { drawers: true })
+    const withBase = (height, thickness) => ({ zone: { ...zone(72, 96, 24), baseboard: { height: m(height), thickness: m(thickness) } }, parts })
+    const entry = async (design) => (await cutList(design, {}, railW)).leftOut.find((e) => e.what === 'baseboard')
+    // 3 in high and 1/2 in thick: every panel stands against the back wall, and the toe kick does not.
+    expect(await entry(withBase(96, 16))).toEqual({
+      what: 'baseboard',
+      parts: ['panel-1', 'panel-2', 'panel-3', 'panel-4'],
+      message: 'Panel 1, Panel 2, Panel 3 and Panel 4 stand where the baseboard is (3 in high, 1/2 in thick). Cut a notch in each to fit over the baseboard, or take the baseboard off there. The sizes in this list are the full boards.',
+    })
+    // No baseboard, or one with no height or no thickness: nothing to say.
+    for (const design of [{ zone: zone(72, 96, 24), parts }, withBase(0, 16), withBase(96, 0), withBase(0, 0)]) {
+      expect(await entry(design)).toBeUndefined()
+    }
+    // It comes before the fixings, and the rows are not changed by it.
+    const list = await cutList(withBase(96, 16), {}, railW)
+    expect(list.leftOut.map((e) => e.what).slice(-2)).toEqual(['baseboard', 'fixings'])
+    expect(list.rows).toEqual((await cutList({ zone: zone(72, 96, 24), parts }, {}, railW)).rows)
+  })
+
+  it('names one board that stands where a side baseboard is, in the singular', async () => {
+    // One panel off the back wall, at the left wall: only the side wall's baseboard meets it.
+    const parts = [{ id: 'panel-1', type: 'panel', x: 0, h: 2000, z: 100, d: 448 }]
+    const design = { zone: { ...zone(72, 96, 24), baseboard: { height: m(96), thickness: m(16) } }, parts }
+    expect((await cutList(design, {}, railW)).leftOut.find((e) => e.what === 'baseboard')).toEqual({
+      what: 'baseboard',
+      parts: ['panel-1'],
+      message: 'Panel 1 stands where the baseboard is (3 in high, 1/2 in thick). Cut a notch in it to fit over the baseboard, or take the baseboard off there. The sizes in this list are the full boards.',
+    })
+    // The same panel away from every wall meets no baseboard.
+    const clear = { ...design, parts: [{ ...parts[0], x: 400 }] }
+    expect((await cutList(clear, {}, railW)).leftOut.find((e) => e.what === 'baseboard')).toBeUndefined()
+  })
+
+  it('names a split shelf as the one board it is cut as, at the baseboard and in a rail\'s way', async () => {
+    const tall = { height: m(160), thickness: m(16) }   // 5 in high
+    const panels = [0, 1140, 2280].map((x, i) => ({ id: `panel-${i + 1}`, type: 'panel', x, h: 2664, z: 0, d: 448 }))
+    const top = { id: 'shelf-1', type: 'shelf', x0: 0, x1: 2304, y: 2688, z: 0, d: 448, contents: 'bins' }
+    const half = (id, x0, x1, y) => ({ id, type: 'shelf', x0, x1, y, z: 0, d: 448, contents: 'folded' })
+    // Two halves that meet end to end, 4 in up: one board, Shelf 2. And two more, 1 in under the top shelf.
+    const low = [half('shelf-2', 24, 582, 128), half('shelf-3', 582, 1140, 128)]
+    const high = [half('shelf-4', 24, 582, 2656), half('shelf-5', 582, 1140, 2656)]
+    const design = { zone: { ...zone(72, 96, 24), baseboard: tall }, parts: [...panels, top, ...low, ...high] }
+    const list = await cutList(design, {}, railW)
+    expect(list.ready).toBe(true)
+    expect(list.rows.filter((row) => row.type === 'shelf').map((row) => [row.label, row.parts])).toEqual([['Shelf 1', ['shelf-1']], ['Shelf 2', ['shelf-2', 'shelf-3']], ['Shelf 4', ['shelf-4', 'shelf-5']]])
+    const said = (what) => list.leftOut.find((e) => e.what === what)
+    expect(said('baseboard').message.startsWith('Panel 1, Panel 2, Panel 3 and Shelf 2 stand where the baseboard is (5 in high, 1/2 in thick). Cut a notch in each')).toBe(true)
+    expect(said('baseboard').parts).toEqual(['panel-1', 'panel-2', 'panel-3', 'shelf-2', 'shelf-3'])
+    expect(said('rails').message).toBe('Shelf 4 is in the way of Rail 1. The rail is still in this list at its full size.')
+    expect(said('rails').parts).toEqual(['shelf-4', 'shelf-5'])
+  })
+
+  it('finds a board at the right wall\'s baseboard, leaves out a drawer and a rod, and says nothing of a baseboard that is only estimated', async () => {
+    const base = (source) => ({ height: { value: 160, source }, thickness: { value: 16, source } })
+    // A panel off the back wall at the right wall, a kick and a drawer on it against the back
+    // wall, and a rod near the floor: the panel and the kick are rows that meet a baseboard.
+    const parts = [
+      { id: 'panel-1', type: 'panel', x: 2280, h: 2000, z: 100, d: 448 },
+      { id: 'panel-2', type: 'panel', x: 1500, h: 2000, z: 100, d: 448 },
+      { id: 'kick-1', type: 'kick', x0: 1524, x1: 2280, h: 112, z: 0 },
+      { id: 'drawer-1', type: 'drawer', x0: 1524, x1: 2280, y0: 112, h: 300, z: 0, d: 448, contents: 'folded' },
+      { id: 'rod-1', type: 'rod', x0: 1524, x1: 2280, y: 1900, z: 352, contents: 'mixed' },
+    ]
+    const entry = async (source) => (await cutList({ zone: { ...zone(72, 96, 24), baseboard: base(source) }, parts }, {}, railW)).leftOut.find((e) => e.what === 'baseboard')
+    expect((await entry('measured')).parts).toEqual(['panel-1', 'kick-1'])
+    expect((await entry('measured')).message.startsWith('Panel 1 and Toe kick 1 stand where the baseboard is')).toBe(true)
+    expect(await entry('estimated')).toBeUndefined()
+    expect(await entry('entered')).toBeUndefined()
+  })
+
+  it('names a rail with something in its way, and what, and still lists the rail at full size', async () => {
+    const { parts } = await balanced(zone(72, 96, 24), { drawers: false })
+    const shelf = { id: 'shelf-99', type: 'shelf', x0: 24, x1: 960, y: 2656, z: 0, d: 448, contents: 'folded' }
+    const outlet = { id: 'o-1', kind: 'outlet', source: 'measured', x0: 1700, x1: 1800, y0: 2560, y1: 2660, z0: 0, z1: 16 }
+    const clear = await cutList({ zone: zone(72, 96, 24), parts }, {}, railW)
+    expect(clear.leftOut.map((e) => e.what)).not.toContain('rails')
+
+    const one = await cutList({ zone: zone(72, 96, 24), parts: [...parts, shelf] }, {}, railW)
+    expect(one.leftOut.find((e) => e.what === 'rails')).toEqual({
+      what: 'rails', parts: ['shelf-99'], rails: ['rail-1'],
+      message: 'Shelf 99 is in the way of Rail 1. The rail is still in this list at its full size.',
+    })
+    expect(one.rows.filter((row) => row.type === 'rail')).toEqual(clear.rows.filter((row) => row.type === 'rail'))
+
+    const two = await cutList({ zone: { ...zone(72, 96, 24), obstacles: [outlet] }, parts: [...parts, shelf] }, {}, railW)
+    expect(two.leftOut.find((e) => e.what === 'rails')).toEqual({
+      what: 'rails', parts: ['shelf-99'], rails: ['rail-1', 'rail-3'],
+      message: 'Shelf 99 is in the way of Rail 1. The outlet is in the way of Rail 3. Those rails are still in this list at their full size.',
+    })
+    // While the rail has no width it is no row, and nothing is in the way of nothing.
+    const none = await cutList({ zone: zone(72, 96, 24), parts: [...parts, shelf] }, {}, { ...MATERIALS_DEFAULTS, railW: null })
+    expect(none.leftOut.map((e) => e.what)).not.toContain('rails')
   })
 })
 
@@ -239,7 +566,11 @@ describe('sheetPlan: golden cases', () => {
 // [name, rows, settings].
 async function everyRowList() {
   const lists = []
-  for (const [name, design] of await everyLayout()) lists.push([name, (await cutList(design)).rows, MATERIALS_DEFAULTS])
+  for (const [name, design] of await everyLayout()) {
+    lists.push([name, (await cutList(design)).rows, MATERIALS_DEFAULTS])
+    // And with its rails as rows. The rail width is made up for these tests.
+    lists.push([`${name}, with rails`, (await cutList(design, {}, { ...MATERIALS_DEFAULTS, railW: 3.5 })).rows, MATERIALS_DEFAULTS])
+  }
   for (const c of sheetFixtures.cases.filter((c) => c.result.ready)) lists.push([c.name, c.rows, { ...MATERIALS_DEFAULTS, ...c.settings }])
   return lists
 }
@@ -248,7 +579,7 @@ async function everyRowList() {
 // size or is named as left out, and no two boards on a sheet are less than a saw cut
 // apart. These tests share no code with the plan: they read only what it returns.
 describe('sheetPlan: every board is on one sheet, at its cut size, clear of the others', () => {
-  const BOARDS = ['panel', 'shelf', 'divider', 'kick']
+  const BOARDS = ['panel', 'shelf', 'divider', 'kick', 'rail']
 
   it('makes a plan for every layout', async () => {
     for (const [name, design] of await everyLayout()) {
@@ -355,8 +686,14 @@ describe('sheetPlan: every board is on one sheet, at its cut size, clear of the 
       const tight = sheets.flatMap((sheet) => sheet.boards
         .filter((board) => sheet.length - (board.x + board.length) < kerf || sheet.width - (board.y + board.width) < kerf)
         .map((board) => board.row))
-      expect(notes.flatMap((note) => note.rows), name).toEqual(tight)
-      expect(notes.map((note) => note.what), name).toEqual(tight.length > 0 ? ['sheet_edge'] : [])
+      const edge = notes.filter((note) => note.what === 'sheet_edge')
+      expect(edge.flatMap((note) => note.rows), name).toEqual(tight)
+      expect(edge.map((note) => note.what), name).toEqual(tight.length > 0 ? ['sheet_edge'] : [])
+      // The only other note names the rails of each sheet that holds nothing but rails.
+      const type = new Map(rows.map((row) => [row.id, row.type]))
+      const forRails = sheets.filter((sheet) => sheet.boards.every((board) => type.get(board.row) === 'rail'))
+      expect(notes.filter((note) => note.what !== 'sheet_edge').map((note) => [note.what, note.rows]), name)
+        .toEqual(forRails.length > 0 ? [['rails_only', forRails.flatMap((sheet) => sheet.boards.map((board) => board.row))]] : [])
     }
   })
 })
@@ -683,6 +1020,66 @@ describe('sheetPlan', () => {
     expect(sheets[0].boards).toEqual([{ row: 'shelf-1', label: 'Shelf 1', strip: 'A', x: 0, y: 0, length: 3072, width: 448 }])
   })
 
+  it('lays a rail of any width on a sheet, and leaves one out only when it is bigger than the sheet', async () => {
+    const rail = (n, length, width) => ({ id: `rail-${n}`, label: `Rail ${n}`, type: 'rail', parts: [], length, width, thickness: T })
+    // 2 in, 3 in, 3 1/2 in and 5 in wide: each is a strip of its own, widest first, one saw cut apart.
+    const plan = await sheetPlan([64, 96, 112, 160].map((width, i) => rail(i + 1, 1116, width)))
+    expect(plan.leftOut).toEqual([])
+    expect(plan.buy).toEqual([{ thickness: T, length: 3072, width: 1536, count: 1 }])
+    expect(plan.sheets[0].boards.map((board) => [board.row, board.y, board.width])).toEqual([['rail-4', 0, 160], ['rail-3', 164, 112], ['rail-2', 280, 96], ['rail-1', 380, 64]])
+    expect(replay(plan.sheets[0], plan.kerf)).toEqual([])
+    // One too long and one too wide are named as too big, and the rail that fits is still laid.
+    const big = await sheetPlan([rail(1, 3200, 112), rail(2, 1116, 1600), rail(3, 1116, 112)])
+    expect(big.leftOut).toEqual([{ what: 'size', rows: ['rail-1', 'rail-2'], message: '2 boards are bigger than a sheet, so they are not in this plan.' }])
+    expect(big.sheets.flatMap((sheet) => sheet.boards.map((board) => board.row))).toEqual(['rail-3'])
+  })
+
+  it('takes a rail as long as the sheet off as its strip, with no crosscut, and names it in the note', async () => {
+    const rows = [
+      { id: 'shelf-1', label: 'Shelf 1', type: 'shelf', length: 2304, width: 448, thickness: T },
+      { id: 'rail-1', label: 'Rail 1', type: 'rail', length: 3072, width: 112, thickness: T },
+    ]
+    const { sheets: [sheet], leftOut, notes, kerf } = await sheetPlan(rows)
+    expect(leftOut).toEqual([])
+    expect(replay(sheet, kerf)).toEqual([])
+    expect(sheet.boards[1]).toEqual({ row: 'rail-1', label: 'Rail 1', strip: 'B', x: 0, y: 452, length: 3072, width: 112 })
+    expect(sheet.cuts.filter((cut) => cut.type === 'crosscut').map((cut) => cut.gives.row)).toEqual(['shelf-1'])
+    expect(notes.map((note) => [note.what, note.rows])).toEqual([['sheet_edge', ['rail-1']]])
+  })
+
+  it('orders and packs a rail as it does any board: widest first, then longest, in a strip it shares, on the first sheet with room', async () => {
+    const row = (type, n, label, length, width) => ({ id: `${type}-${n}`, label: `${label} ${n}`, type, length, width, thickness: T })
+    const rows = [
+      row('shelf', 1, 'Shelf', 3000, 1400),   // leaves 4 1/8 in beside it: room for a 3 1/2 in strip, not for a 5 in one
+      row('kick', 1, 'Toe kick', 600, 112),
+      row('rail', 1, 'Rail', 500, 160),
+      row('rail', 2, 'Rail', 500, 112),
+      row('rail', 3, 'Rail', 900, 112),
+      row('rail', 4, 'Rail', 700, 112),
+    ]
+    const { sheets, kerf } = await sheetPlan(rows)
+    const where = (sheet) => sheet.boards.map((board) => [board.row, board.strip, board.x, board.y])
+    expect(sheets.map(where)).toEqual([
+      [['shelf-1', 'A', 0, 0], ['rail-3', 'B', 0, 1404], ['rail-4', 'B', 904, 1404], ['kick-1', 'B', 1608, 1404], ['rail-2', 'B', 2212, 1404]],
+      [['rail-1', 'C', 0, 0]],
+    ])
+    for (const sheet of sheets) expect(replay(sheet, kerf)).toEqual([])
+  })
+
+  it('says which rails a sheet is bought for when it holds nothing else', async () => {
+    const row = (type, n, label, length, width) => ({ id: `${type}-${n}`, label: `${label} ${n}`, type, length, width, thickness: T })
+    // The shelf leaves 4 1/8 in beside it: room for the 3 1/2 in rail, not for the 5 in ones.
+    const rows = [row('shelf', 1, 'Shelf', 3000, 1400), row('rail', 1, 'Rail', 500, 160), row('rail', 2, 'Rail', 500, 112), row('rail', 3, 'Rail', 700, 160)]
+    const { sheets, notes } = await sheetPlan(rows)
+    expect(sheets.map((sheet) => sheet.boards.map((board) => board.row))).toEqual([['shelf-1', 'rail-2'], ['rail-3', 'rail-1']])
+    expect(notes).toEqual([{ what: 'rails_only', rows: ['rail-3', 'rail-1'], message: 'Sheet 2 is bought only for Rail 3 and Rail 1.' }])
+    // A rail that shares its sheet with another board is not named.
+    expect((await sheetPlan(rows.slice(0, 3).filter((r) => r.id !== 'rail-1'))).notes).toEqual([])
+    // One sentence for each such sheet.
+    const three = await sheetPlan([row('rail', 1, 'Rail', 3000, 1400), row('rail', 2, 'Rail', 3000, 1400)])
+    expect(three.notes.at(-1).message).toBe('Sheet 1 is bought only for Rail 1. Sheet 2 is bought only for Rail 2.')
+  })
+
   it('names strips past the 26th with two letters, and no two strips alike', async () => {
     const many = Array.from({ length: 54 }, (_, i) => ({ id: `shelf-${i + 1}`, label: `Shelf ${i + 1}`, type: 'shelf', length: 3000, width: 448, thickness: T }))
     const names = (await sheetPlan(many)).sheets.flatMap((sheet) => sheet.boards.map((board) => board.strip))
@@ -729,7 +1126,11 @@ describe('shoppingList: every row is bought for, once', () => {
   // Every layout's cut list, and each golden case's: [name, list, settings].
   async function everyList() {
     const lists = []
-    for (const [name, design] of await everyLayout()) lists.push([name, await cutList(design), MATERIALS_DEFAULTS])
+    for (const [name, design] of await everyLayout()) {
+      lists.push([name, await cutList(design), MATERIALS_DEFAULTS])
+      // And with its rails as rows. The rail width is made up for these tests.
+      lists.push([`${name}, with rails`, await cutList(design, {}, { ...MATERIALS_DEFAULTS, railW: 3.5 }), MATERIALS_DEFAULTS])
+    }
     for (const c of shoppingFixtures.cases) lists.push([c.name, c.list, { ...MATERIALS_DEFAULTS, ...c.settings }])
     return lists
   }
@@ -801,8 +1202,8 @@ describe('shoppingList: every row is bought for, once', () => {
     expect(seen).toBeGreaterThan(50)
   })
 
-  it('gives each line its own id, in the order sheets, edge banding, rods, sockets', async () => {
-    const ORDER = ['sheets', 'edge_banding', 'rods', 'rod_sockets']
+  it('gives each line its own id, in the order sheets, edge banding, rods, sockets, wall screws', async () => {
+    const ORDER = ['sheets', 'edge_banding', 'rods', 'rod_sockets', 'wall_screws']
     for (const [name, list, settings] of await everyList()) {
       const { lines } = await shoppingList(list, FINISH, settings)
       expect(new Set(lines.map((line) => line.id)).size, name).toBe(lines.length)
@@ -827,7 +1228,12 @@ describe('shoppingList: every row is bought for, once', () => {
         expect(entry.message, name).not.toMatch(/plan/)
         expect(entry.message.startsWith(entry.rows.length === 1 ? '1 ' : `${entry.rows.length} `), name).toBe(true)
       }
-      expect(shop.leftOut.slice(fromPlan.length), name).toEqual(list.leftOut)
+      // Then the cut list's entries as they are, but for one message: beside a line of wall
+      // screws, the fixings entry says which fixings are still missing.
+      const rest = shop.leftOut.slice(fromPlan.length)
+      const screws = shop.lines.some((line) => line.what === 'wall_screws')
+      const others = 'The screws and other fixings that join the boards are not in this list yet.'
+      expect(rest, name).toEqual(list.leftOut.map((entry) => (screws && entry.what === 'fixings' ? { ...entry, message: others } : entry)))
       const whats = shop.leftOut.map((entry) => entry.what)
       expect(new Set(whats).size, name).toBe(whats.length)
       // Every board is on a bought sheet or in an entry, so none is missing unsaid.
@@ -946,5 +1352,66 @@ describe('shoppingList: every row is bought for, once', () => {
     const shop = await shoppingList(shoppingFixtures.cases[0].list, shoppingFixtures.cases[0].finish)
     const lists = [...shop.lines.flatMap((line) => [line.rows, line.lengths]), ...shop.leftOut.flatMap((entry) => [entry.rows, entry.parts])].filter(Boolean)
     expect(new Set(lists).size).toBe(lists.length)
+  })
+
+  it('names a rail that is bigger than a sheet, and counts it, as it does any board', async () => {
+    const rail = (n, length) => ({ id: `rail-${n}`, label: `Rail ${n}`, type: 'rail', parts: [], length, width: 112, thickness: 24 })
+    const leftOut = async (rows) => (await shoppingList({ ready: true, blockers: [], rows, leftOut: [] })).leftOut
+    expect(await leftOut([rail(1, 3200)])).toEqual([{ what: 'size', rows: ['rail-1'], message: '1 board is bigger than a sheet, so no sheet is bought for it.' }])
+    expect(await leftOut([rail(1, 3200), rail(2, 3300), rail(3, 1116)])).toEqual([{ what: 'size', rows: ['rail-1', 'rail-2'], message: '2 boards are bigger than a sheet, so no sheet is bought for them.' }])
+  })
+
+  it('buys one sheet and nothing else for rails alone, with or without a rod radius', async () => {
+    const rows = [1, 2].map((n) => ({ id: `rail-${n}`, label: `Rail ${n}`, type: 'rail', parts: [], length: 1116, width: 112, thickness: 24 }))
+    const list = { ready: true, blockers: [], rows, leftOut: [] }
+    const shop = { ready: true, blockers: [], lines: [{ id: 'sheets-24', what: 'sheets', count: 1, thickness: 24, length: 3072, width: 1536, color: 'birch' }], leftOut: [] }
+    expect(await shoppingList(list, FINISH)).toEqual(shop)
+    // A rail is not a rod: a list with no rod needs no rod radius.
+    expect(await shoppingList(list, FINISH, { sheetL: 96, sheetW: 48, kerf: 0.125 })).toEqual(shop)
+  })
+
+  it('still names the ends only a wall holds when the list has rails', async () => {
+    const settings = { ...MATERIALS_DEFAULTS, railW: 3.5 }
+    let seen = 0
+    for (const c of fixtures.cases.filter((c) => c.result.ready && c.result.leftOut.some((entry) => entry.what === 'walls'))) {
+      const list = await cutList(c.design, c.options, settings)
+      if (!list.rows.some((row) => row.type === 'rail')) continue
+      const shop = await shoppingList(list, FINISH, settings)
+      expect(shop.leftOut.filter((entry) => 'parts' in entry), c.name).toEqual(list.leftOut)
+      expect(shop.leftOut.map((entry) => entry.what), c.name).toContain('walls')
+      seen += 1
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+
+  it('lists the wall screws last, by the name and the count the cut list carries', async () => {
+    const c = shoppingFixtures.cases.find((c) => c.name.startsWith('a closet of two panels'))
+    const before = (await shoppingList(c.list, c.finish)).lines
+    const { lines, leftOut } = await shoppingList({ ...c.list, screws: { name: 'a made-up screw', count: 6 } }, c.finish)
+    expect(lines).toEqual([...before, { id: 'wall_screws', what: 'wall_screws', count: 6, name: 'a made-up screw' }])
+    expect(lines.map((line) => line.what)).toEqual(['sheets', 'edge_banding', 'rods', 'rod_sockets', 'wall_screws'])
+    // The cut list's word that no screw is listed would not be true beside that line.
+    expect(leftOut.find((entry) => entry.what === 'fixings')).toEqual({ what: 'fixings', parts: [], message: 'The screws and other fixings that join the boards are not in this list yet.' })
+    expect(leftOut.filter((entry) => entry.what !== 'fixings')).toEqual(c.list.leftOut.filter((entry) => entry.what !== 'fixings'))
+    expect(c.list.leftOut.find((entry) => entry.what === 'fixings').message).toBe('Screws and other fixings are not in this list yet.')
+  })
+
+  it('leaves the cut list\'s words about cutting out of the shopping list: the baseboard notch and a rail with something in its way', async () => {
+    const c = shoppingFixtures.cases.find((c) => c.name.startsWith('a closet of two panels'))
+    const cutting = [
+      { what: 'baseboard', parts: ['panel-1'], message: 'Panel 1 stands where the baseboard is.' },
+      { what: 'rails', parts: [], rails: ['rail-1'], message: 'The outlet is in the way of Rail 1.' },
+    ]
+    const list = { ...c.list, leftOut: [...cutting, ...c.list.leftOut] }
+    expect((await shoppingList(list, c.finish)).leftOut).toEqual((await shoppingList(c.list, c.finish)).leftOut)
+  })
+
+  it('has no line for wall screws when none is counted, and then says what the cut list says', async () => {
+    const c = shoppingFixtures.cases.find((c) => c.name.startsWith('a closet of two panels'))
+    const plain = await shoppingList(c.list, c.finish)
+    // No screws at all (a list from before they were carried), none chosen yet, none to buy.
+    for (const screws of [undefined, null, { name: 'a made-up screw', count: 0 }]) {
+      expect(await shoppingList({ ...c.list, screws }, c.finish), JSON.stringify(screws)).toEqual(plain)
+    }
   })
 })

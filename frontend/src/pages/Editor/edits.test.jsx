@@ -1,12 +1,11 @@
 // The edit functions on their own: parts in, parts out. All lengths are in 1/32 inch.
 import { describe, expect, it } from 'vitest'
-
 import {
   BOARD_T, addDrawer, addRod, addShelf, canSplit, dropUnbuildable, duplicate, flip, movePanel, moveY,
-  newErrors, refitDepth, refitHeight, removePart, split,
+  newErrors, refitDepth, refitHeight, refitWidth, removePart, split,
 } from './edits.jsx'
 import { buildProblems, hanging, sections } from '../../engine'
-import fixtures from '../../engine/fixtures/balanced.json'
+import fixtures from '../../engine/fixtures/balanced_before_end_panels.json'
 
 // The Balanced layout at 72 x 96 x 24 in with drawers: a tower between two hanging sections.
 const balanced = fixtures.cases[0].parts
@@ -850,14 +849,14 @@ describe('newErrors and dropUnbuildable, with doors and obstacles', () => {
 
   it('newErrors leaves out warnings', () => {
     const low = balanced.map((p) => (p.id === 'rod-3' ? { ...p, y: inches(28) } : p))
-    expect(buildProblems({ zone, parts: low }).map((p) => p.severity)).toEqual(['warning'])
+    expect(buildProblems({ zone, parts: low }).map((p) => `${p.check} ${p.severity}`)).toEqual(['clearance warning', 'wall warning', 'wall warning'])
     expect(newErrors({ zone, parts: balanced }, { zone, parts: low })).toEqual([])
   })
 
   it('newErrors leaves out a drawer behind a door, which the check still reports as an error', () => {
     const after = { zone: { ...zone, opening }, doors, parts: balanced }
     const found = buildProblems(after)
-    expect(found.map((p) => `${p.check} ${p.severity}`)).toEqual(['door error', 'door error', 'door error'])
+    expect(found.map((p) => `${p.check} ${p.severity}`)).toEqual(['door error', 'door error', 'door error', 'wall warning', 'wall warning'])
     expect(newErrors({ zone, parts: balanced }, after)).toEqual([])
   })
 
@@ -876,7 +875,7 @@ describe('newErrors and dropUnbuildable, with doors and obstacles', () => {
 
   it('dropUnbuildable keeps drawers that a smaller depth leaves behind a door', () => {
     const deep = { zone: { ...zone, depth: dim(inches(30)), opening }, doors, parts: balanced }
-    expect(buildProblems(deep)).toEqual([])
+    expect(buildProblems(deep).map((p) => p.check)).toEqual(['wall', 'wall'])   // no errors: only the two wall warnings
     expect(dropUnbuildable(deep, { ...deep, zone: { ...zone, opening } })).toBe(balanced)
   })
 
@@ -884,5 +883,156 @@ describe('newErrors and dropUnbuildable, with doors and obstacles', () => {
     const parts = dropUnbuildable({ zone, parts: balanced }, { zone: { ...zone, obstacles: [inShelf] }, parts: balanced })
     expect(byId(parts, 'shelf-2')).toBeUndefined()
     expect(parts).toHaveLength(balanced.length - 1)
+  })
+})
+
+// What the layouts will make once a panel stands at each side wall. Every test here passes
+// before any of that is built: the edits already treat a panel at a wall like any other board.
+describe('with a panel standing at each side wall', () => {
+  // Balanced with two more panels like its own, at the left wall and at the right. The rods
+  // stop at their faces. The top shelf still runs wall to wall and lies on top of all four.
+  const tall = byId(balanced, 'panel-1').h
+  const walled = [
+    ...balanced.map((p) => (p.type === 'rod' ? { ...p, x0: Math.max(p.x0, BOARD_T), x1: Math.min(p.x1, W - BOARD_T) } : p)),
+    { ...byId(balanced, 'panel-1'), id: 'panel-3', x: 0 },
+    { ...byId(balanced, 'panel-1'), id: 'panel-4', x: W - BOARD_T },
+  ]
+  const [first, , last] = sections(walled, W, BOARD_T)
+  const PANELS = ['panel-1', 'panel-2', 'panel-3', 'panel-4']
+  // The same design with no rods, and the panel at one wall stopping at 60 in.
+  const shortAt = (id) => walled.filter((p) => p.type !== 'rod').map((p) => (p.id === id ? { ...p, h: inches(60) } : p))
+  // Everything the check says, warnings too, in a space of this width.
+  const problems = (parts, width = W) => buildProblems({ zone: { ...zone, width: dim(width) }, parts })
+  const ends = (part) => [part.x0, part.x1]
+
+  it('has nothing for the check to report, and its outer sections run from the faces of the two panels', () => {
+    expect(problems(walled)).toEqual([])
+    expect([first, last]).toEqual([{ x0: BOARD_T, x1: inches(30) }, { x0: inches(49), x1: W - BOARD_T }])
+  })
+
+  it('flip swaps the two panels and keeps each rod on a face', () => {
+    const flipped = flip(walled, W)
+    expect([byId(flipped, 'panel-3').x, byId(flipped, 'panel-4').x]).toEqual([W - BOARD_T, 0])
+    expect(ends(byId(flipped, 'rod-1'))).toEqual([inches(42), W - BOARD_T])
+    expect(ends(byId(flipped, 'rod-3'))).toEqual([BOARD_T, inches(23)])
+    expect(problems(flipped)).toEqual([])
+  })
+
+  it('refitWidth keeps both panels at their walls and the rods on their faces, wider or narrower', () => {
+    for (const to of [inches(80), inches(100.5), inches(60), inches(40), W - 1]) {
+      const parts = refitWidth(walled, W, to)
+      const at = `at ${to}`
+      expect([byId(parts, 'panel-3').x, byId(parts, 'panel-4').x], at).toEqual([0, to - BOARD_T])
+      expect([byId(parts, 'rod-1').x0, byId(parts, 'rod-3').x1], at).toEqual([BOARD_T, to - BOARD_T])
+      expect(ends(byId(parts, 'shelf-5')), at).toEqual([0, to])
+      expect(parts, at).toHaveLength(walled.length)
+      expect(problems(parts, to), at).toEqual([])
+    }
+  })
+
+  it('refitWidth to 20 in empties every section, the two beside the walls too, and keeps the panels', () => {
+    const to = inches(20)
+    const parts = refitWidth(walled, W, to)
+    expect(parts.map((p) => p.id).sort()).toEqual([...PANELS, 'shelf-5'])
+    expect([byId(parts, 'panel-3').x, byId(parts, 'panel-4').x]).toEqual([0, to - BOARD_T])
+    expect(problems(parts, to)).toEqual([])
+  })
+
+  it('refitHeight moves both panels with the ceiling, down and back up, like the panels between them', () => {
+    const lower = inches(80)   // the top shelf goes from 84 in to 68 in
+    const parts = refitHeight(walled, H, lower)
+    for (const id of PANELS) expect(byId(parts, id).h, id).toBe(inches(68) - BOARD_T)
+    expect(byId(parts, 'shelf-5').y).toBe(inches(68))
+    // Only the shelf left above the new top goes, as it does with no panels at the walls.
+    const kept = dropUnbuildable({ zone, parts: walled }, { zone: { ...zone, height: dim(lower) }, parts })
+    expect(walled.filter((p) => !byId(kept, p.id)).map((p) => p.id)).toEqual(['shelf-4'])
+    expect(errors(kept, lower)).toEqual([])
+    const back = refitHeight(parts, lower, H)
+    for (const id of PANELS) expect(byId(back, id).h, id).toBe(tall)
+  })
+
+  it('adds a rod, a shelf or a drawer in a section beside a wall, from the face of the panel there', () => {
+    for (const [name, add] of Object.entries({ addRod, addShelf, addDrawer })) {
+      for (const s of [first, last]) {
+        const label = `${name}, from ${s.x0}`
+        const { parts, id } = add(walled, s, H)
+        expect(id, label).not.toBeNull()
+        expect(ends(byId(parts, id)), label).toEqual([s.x0, s.x1])
+        expect(errors(parts), label).toEqual([])
+      }
+    }
+  })
+
+  it('keeps a new rod or shelf under the top of a panel at a wall that stops at 60 in', () => {
+    for (const [panel, s] of [['panel-3', first], ['panel-4', last]]) {
+      const short = shortAt(panel)
+      expect(errors(short), panel).toEqual([])
+      for (const [name, add] of Object.entries({ addRod, addShelf })) {
+        const label = `${name} beside ${panel}`
+        const { parts, id } = add(short, s, H)
+        expect(id, label).not.toBeNull()
+        expect(byId(parts, id).y, label).toBeLessThanOrEqual(inches(60))
+        expect(errors(parts), label).toEqual([])
+      }
+    }
+  })
+
+  it('moveY stops a shelf at the top of a panel at a wall that stops at 60 in', () => {
+    for (const [panel, s] of [['panel-3', first], ['panel-4', last]]) {
+      const { parts, id } = addShelf(shortAt(panel), s, H)
+      const up = moveY(parts, id, H, H)
+      expect(byId(up, id).y, panel).toBe(inches(60))
+      expect(errors(up), panel).toEqual([])
+    }
+  })
+
+  it('movePanel stops a panel between them 8 in from the face of the one at the wall', () => {
+    const moved = movePanel(walled, 'panel-1', 0, W)
+    expect(byId(moved, 'panel-1').x).toBe(BOARD_T + inches(8))
+    expect(byId(movePanel(walled, 'panel-2', W, W), 'panel-2').x).toBe(W - BOARD_T - inches(8) - BOARD_T)
+    // The rods beside the moved panel follow it, and are still held at both ends.
+    expect(ends(byId(moved, 'rod-1'))).toEqual([BOARD_T, BOARD_T + inches(8)])
+    expect(errors(moved)).toEqual([])
+    // With no rods to follow it, only the panel at the wall stops it.
+    const bare = walled.filter((p) => p.type !== 'rod')
+    expect(byId(movePanel(bare, 'panel-1', 0, W), 'panel-1').x).toBe(BOARD_T + inches(8))
+    expect(byId(movePanel(bare, 'panel-2', W, W), 'panel-2').x).toBe(W - BOARD_T - inches(8) - BOARD_T)
+  })
+
+  it('movePanel leaves the panel at each wall where it is, wherever it is sent', () => {
+    for (const id of ['panel-3', 'panel-4']) {
+      for (const x of [0, inches(1), inches(8), inches(36), W - BOARD_T, W]) {
+        expect(movePanel(walled, id, x, W), `${id} to ${x}`).toBe(walled)
+      }
+    }
+    // With a selected section as one more item in the list, as the reducer sends it.
+    const list = [...walled, { kind: 'section', ...first }]
+    expect(movePanel(list, 'panel-3', inches(8), W)).toBe(list)
+  })
+
+  it('movePanel still moves a panel that stands 1/32 in off a wall: only one at the wall stays', () => {
+    const panel = byId(walled, 'panel-3')
+    expect(movePanel([{ ...panel, x: 1 }], 'panel-3', 0, W)[0].x).toBe(inches(8))
+    expect(movePanel([{ ...panel, x: W - BOARD_T - 1 }], 'panel-3', W, W)[0].x).toBe(W - inches(8) - BOARD_T)
+  })
+
+  it('movePanel leaves it when it stops at 60 in, with nothing ending at its face', () => {
+    for (const id of ['panel-3', 'panel-4']) {
+      const short = shortAt(id)
+      expect(movePanel(short, id, inches(36), W), id).toBe(short)
+    }
+  })
+
+  it('movePanel leaves it in a space of another width', () => {
+    const to = inches(80)
+    const wide = refitWidth(walled, W, to)
+    for (const id of ['panel-3', 'panel-4']) expect(movePanel(wide, id, inches(36), to), id).toBe(wide)
+  })
+
+  it('movePanel leaves it when it is the only part', () => {
+    for (const id of ['panel-3', 'panel-4']) {
+      const alone = [byId(walled, id)]
+      expect(movePanel(alone, id, inches(36), W), id).toBe(alone)
+    }
   })
 })
