@@ -3,8 +3,9 @@ import { lengthText } from '../engine';
 import { cutTexts, offcutTexts } from './Editor/cutText';
 import { CONTENT, baseStyles, pdfFooter, pdfHeader, savePdf } from './pdfParts';
 
-// A sheet with this many cuts or fewer is kept whole on one page. Every layout the app makes
-// today is within it; a hand-built design can go past it.
+// A sheet with this many cuts or fewer is kept whole on one page. Most layouts the app makes
+// are within it. A small closet's one sheet can go past it now that it has rails, and so can
+// a hand-built design: then the cuts run on to the next page.
 const WHOLE_CUTS = 14;
 
 // The looks only the cut list's PDF has. `colors` also holds `canvas` and `paper`, for the

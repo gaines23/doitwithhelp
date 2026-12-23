@@ -1,8 +1,9 @@
 {
-  "about": "Wall mounting: the rails that fix the unit to the back wall and the studs their screws go into. Each case is a design in, the settings laid over the starting values (left out when none are given), and the result wallMount must return. Lengths in the designs and results are integers in 1/32 inch. The settings are in inches. The four for the rail and its screws have no starting value. The values in these cases (a 3 1/2 in rail, 2 screws a stud, 1 in from an end, a screw called 'test screw') are made up for the tests and are not recommendations.",
+  "about": "Wall mounting: the rails that fix the unit to the back wall and the studs their screws go into. Each case is a design in, the settings laid over the starting values (left out when none are given), and the result wallMount must return. Lengths in the designs and results are integers in 1/32 inch. The settings are in inches. The four for the rail and its screws have starting values, and a case gives null for one to leave it not chosen. The other values in these cases (a 3 1/2 in rail, 2 screws a stud, 1 in from an end, a screw called 'test screw') are made up for the tests and are not recommendations.",
   "cases": [
     {
       "name": "Balanced at 72 x 96 x 24 in, no studs marked, no setting chosen: three rails with no width, and two notes",
+      "settings": {"railW": null, "screw": null, "screwsPerStud": null, "screwEnd": null},
       "design": {
         "zone": {"width": {"value": 2304, "source": "entered"}, "height": {"value": 3072, "source": "entered"}, "depth": {"value": 768, "source": "entered"}},
         "parts": [
@@ -41,6 +42,7 @@
     },
     {
       "name": "the same with studs marked, no setting chosen: a fixing at each found stud behind a rail, none at a guess",
+      "settings": {"railW": null, "screw": null, "screwsPerStud": null, "screwEnd": null},
       "design": {
         "zone": {"width": {"value": 2304, "source": "entered"}, "height": {"value": 3072, "source": "entered"}, "depth": {"value": 768, "source": "entered"}, "studs": {"back": [{"id": "stud-1", "x": 512, "source": "measured"}, {"id": "stud-2", "x": 1024, "source": "estimated"}, {"id": "stud-3", "x": 1280, "source": "measured"}, {"id": "stud-4", "x": 1536, "source": "measured"}, {"id": "stud-5", "x": 2048, "source": "estimated"}]}},
         "parts": [

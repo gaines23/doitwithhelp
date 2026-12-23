@@ -3,7 +3,8 @@ import { unmeasured } from '../measure/index.js'
 import { capabilities } from '../tools/index.js'
 import { CHECK_DEFAULTS, buildProblems } from '../validate/index.js'
 import { drawerMessage, toolsAnswered } from '../validate/tools.js'
-import { boardRows, wallEnds } from './boards.js'
+import { wallMount } from '../mount/index.jsx'
+import { boardRows, railRows, wallEnds } from './boards.js'
 import { stripPlan } from './sheets.js'
 import { offSheet, shoppingLines } from './shopping.js'
 
@@ -23,22 +24,29 @@ const SHEET_SETTINGS = ['sheetL', 'sheetW', 'kerf']
 
 /**
  * The cut list: every board and rod the design needs, at the size to cut it.
- * Resolves to { ready, blockers, rows, leftOut }.
+ * Resolves to { ready, blockers, rows, leftOut, screws }.
  *
  * - ready: whether a list could be made. Nothing estimated reaches a cut list, and
  *   neither does a design that can't be built, so when it is false `rows` and `leftOut`
- *   are empty and `blockers` says why.
+ *   are empty, `screws` is null and `blockers` says why.
  * - blockers: a list of { reason, message } with one more field each:
  *     'parts'    errors, from validateParts: a part is stored in a way that can't be read
  *     'measure'  paths, from unmeasured: what is still to measure
  *     'problems' problems, the errors from buildProblems (warnings do not block)
- * - rows: see boardRows in boards.js.
+ * - rows: see boardRows in boards.js for the boards and rods of the stored parts, and
+ *   railRows for the rails that fix the unit to the wall. The rails come after the other
+ *   boards and before the rods. A rail is a row only once it has a width: see the railW
+ *   setting of wallMount in mount/index.jsx, which reads the same `settings`.
  * - leftOut: what the design needs that the rows do not cover, as a list of
  *   { what, parts, message } where `parts` holds the ids of the stored parts it is about:
  *     'drawers'  the drawer boxes and their slides
  *     'walls'    the ends only a side wall holds, with `ends`: [{ row, end }]
  *     'fixings'  screws and every other fixing
  *   Every stored part is in exactly one row or in the 'drawers' entry.
+ * - screws: the screws that fix the rails to the wall, { name, count }, as wallMount
+ *   gives them, or null while a setting they need is not chosen. Nothing is cut for
+ *   them, so they are no row: they are carried here for the shopping list, which never
+ *   sees the design.
  *
  * `design` holds zone, parts, doors and tool_profile, as for buildProblems.
  * `options.required` is what else must be measured, as for unmeasured: the screen passes
@@ -47,11 +55,16 @@ const SHEET_SETTINGS = ['sheetL', 'sheetW', 'kerf']
  */
 export async function cutList(design, options = {}, settings = MATERIALS_DEFAULTS) {
   const blockers = blockersOf(design, options.required, settings)
-  if (blockers.length > 0) return { ready: false, blockers, rows: [], leftOut: [] }
+  if (blockers.length > 0) return { ready: false, blockers, rows: [], leftOut: [], screws: null }
 
   const s = { boardT: toUnits(settings.boardT), rodR: toUnits(settings.rodR) }
-  const rows = boardRows(design.parts, s)
-  return { ready: true, blockers: [], rows, leftOut: leftOutOf(design, rows, s) }
+  const boards = boardRows(design.parts, s)
+  const mount = await wallMount(design, settings)
+  const rails = railRows(mount.rails)
+  const isRod = (row) => row.type === 'rod'
+  const rows = [...boards.filter((row) => !isRod(row)), ...rails, ...boards.filter(isRod)]
+  return { ready: true, blockers: [], rows, leftOut: leftOutOf(design, rows, s), screws: mount.screws }
+
 }
 
 /**
@@ -90,8 +103,8 @@ export async function sheetPlan(rows, settings = MATERIALS_DEFAULTS) {
  *   blockers and nothing more. Otherwise they are the sheet plan's 'settings' blocker,
  *   and { reason: 'rod', message, names: ['rodR'] } when the list has a rod and the rod
  *   radius is not a number that comes to 1/32 in or more.
- * - lines: the sheets, the edge banding, the rods and the rod sockets. See shoppingLines
- *   in shopping.js.
+ * - lines: the sheets, the edge banding, the rods, the rod sockets and the wall screws.
+ *   See shoppingLines in shopping.js.
  * - leftOut: what has to be bought that no line covers, as a list of { what, message }
  *   in which no `what` comes twice. First the boards the sheet plan put on no sheet
  *   ('size', 'other': see offSheet in shopping.js), each with `rows`, the ids of the
@@ -117,7 +130,7 @@ export async function shoppingList(list, finish = {}, settings = MATERIALS_DEFAU
   }
   if (blockers.length > 0) return none(blockers)
 
-  const lines = shoppingLines(list.rows, plan, finish, { rodR })
+  const lines = shoppingLines(list.rows, plan, finish, { rodR }, list.screws ?? null)
   return { ready: true, blockers: [], lines, leftOut: [...offSheet(plan), ...structuredClone(list.leftOut)] }
 }
 

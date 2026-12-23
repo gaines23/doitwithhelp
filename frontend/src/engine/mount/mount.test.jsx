@@ -11,9 +11,11 @@ const size = (inches) => ({ value: inches * 32, source: 'entered' })
 const zone = (w, h, d, extra = {}) => ({ width: size(w), height: size(h), depth: size(d), ...extra })
 const found = (id, inches) => ({ id, x: inches * 32, source: 'measured' })
 const guess = (id, inches) => ({ id, x: inches * 32, source: 'estimated' })
-// Made-up values for the four settings that have none yet, so the tests can see what they
-// do. They are test inputs only: none of them is a recommendation.
+// Made-up values for the four settings, so the tests can see what each does whatever the
+// starting values are. They are test inputs only: none of them is a recommendation.
 const SET = { railW: 3.5, screw: 'test screw', screwsPerStud: 2, screwEnd: 1 }
+// The four with none chosen, as they were before the owner chose the starting values.
+const NONE = { railW: null, screw: null, screwsPerStud: null, screwEnd: null }
 const EMPTY = { ready: false, rails: [], fixings: [], screws: null, notes: [] }
 const CLEAR = { parts: [], obstacles: [] }
 
@@ -179,14 +181,14 @@ describe('wallMount: where a rail goes', () => {
 
 describe('wallMount: the rail\'s size', () => {
   it('gives a rail no width until the setting is chosen, and the board thickness always', async () => {
-    const unset = await wallMount(await design())
+    const unset = await wallMount(await design(), NONE)
     expect(unset.rails.map((rail) => [rail.width, rail.thickness])).toEqual([[null, 24], [null, 24], [null, 24]])
     const set = await wallMount(await design(), SET)
     expect(set.rails.map((rail) => [rail.width, rail.thickness])).toEqual([[112, 24], [112, 24], [112, 24]])
   })
 
   it('takes a width, or an end distance, only as a whole number of 1/32 in above zero, and never rounds one', async () => {
-    for (const bad of [0, -3.5, 3.51, '3.5', NaN, Infinity, null, undefined]) {
+    for (const bad of [0, -3.5, 3.51, '3.5', NaN, Infinity, null]) {
       const width = await wallMount(await design(), { ...SET, railW: bad })
       expect(width.rails.map((rail) => rail.width), String(bad)).toEqual([null, null, null])
       expect(width.notes[0], String(bad)).toMatchObject({ what: 'settings', names: ['railW'] })
@@ -194,6 +196,8 @@ describe('wallMount: the rail\'s size', () => {
       expect(end.notes[0], String(bad)).toMatchObject({ what: 'settings', names: ['screwEnd'] })
     }
     expect((await wallMount(await design(), { ...SET, railW: 3.53125 })).rails[0].width).toBe(113)
+    // undefined is a setting not given, so the starting width stands.
+    expect((await wallMount(await design(), { ...SET, railW: undefined })).rails[0].width).toBe(MOUNT_DEFAULTS.railW * 32)
   })
 
   it('takes the board thickness from the settings', async () => {
@@ -217,7 +221,7 @@ describe('wallMount: fixings', () => {
   const studs = [found('stud-1', 16), guess('stud-2', 0), guess('stud-3', 32), found('stud-4', 40), found('stud-5', 64), guess('stud-6', 80)]
 
   it('places one fixing at each found stud behind a rail, and none at a guessed one', async () => {
-    const { rails, fixings } = await wallMount(await design(studs))
+    const { rails, fixings } = await wallMount(await design(studs), NONE)
     expect(rails.map((rail) => [rail.studs, rail.guessed, rail.near])).toEqual([
       [['stud-1'], [], []],          // stud-2 is at the wall, behind the panel there
       [['stud-4'], ['stud-3'], []],
@@ -242,7 +246,7 @@ describe('wallMount: fixings', () => {
     // Rail 1 runs from 24 to 960. A stud on a panel's face line or inside a panel is behind no rail.
     const at = (id, x) => ({ id, x, source: 'measured' })
     const edge = [at('a', 24), at('b', 25), at('c', 959), at('d', 960), at('e', 972), at('f', 984)]
-    const { rails, fixings } = await wallMount(await design(edge))
+    const { rails, fixings } = await wallMount(await design(edge), NONE)
     expect(rails.map((rail) => rail.studs)).toEqual([['b', 'c'], [], []])
     expect(fixings.map((fixing) => [fixing.stud, fixing.x])).toEqual([['b', 25], ['c', 959]])
   })
@@ -288,7 +292,7 @@ describe('wallMount: fixings', () => {
   })
 
   it('takes a number of screws only as a whole number above zero', async () => {
-    for (const screwsPerStud of [0, -1, 1.5, '2', NaN, null, undefined]) {
+    for (const screwsPerStud of [0, -1, 1.5, '2', NaN, null]) {
       const { fixings, notes, screws } = await wallMount(await design(studs), { ...SET, screwsPerStud })
       expect(fixings.map((fixing) => fixing.screws), String(screwsPerStud)).toEqual([null, null, null])
       expect(notes[0], String(screwsPerStud)).toMatchObject({ what: 'settings', names: ['screwsPerStud'] })
@@ -313,7 +317,7 @@ describe('wallMount: the screws to buy', () => {
       expect(screws, name).toBeNull()
       expect(notes[0].names, name).toEqual([name])
     }
-    expect((await wallMount(await design(studs))).screws).toBeNull()
+    expect((await wallMount(await design(studs), NONE)).screws).toBeNull()
   })
 
   it('takes the screw only as text that is not blank', async () => {
@@ -338,7 +342,7 @@ describe('wallMount: what is in the way of a rail', () => {
     expect(set.rails.map((rail) => rail.inWay.parts)).toEqual([['rod-9'], ['shelf-9', 'divider-9'], ['drawer-9']])
     expect(set.notes.find((note) => note.what === 'in_way')).toEqual({ what: 'in_way', rails: ['rail-1', 'rail-2', 'rail-3'], message: 'Something is in the way of 3 rails.' })
     // With no width there is no space to be in the way of.
-    const unset = await wallMount({ ...whole, parts })
+    const unset = await wallMount({ ...whole, parts }, NONE)
     expect(unset.rails.map((rail) => rail.inWay)).toEqual([CLEAR, CLEAR, CLEAR])
     expect(whats(unset)).toEqual(['settings', 'studs'])
   })
@@ -377,9 +381,11 @@ describe('wallMount: what is in the way of a rail', () => {
 
 describe('wallMount: notes', () => {
   const message = 'The rails and their wall screws are not in the cut list or the shopping list yet.'
+  // Once the rail has a width it is in the cut list, so only its screws are missing.
+  const screwsOnly = 'The wall screws for the rails are not in the shopping list yet.'
 
   it('says first that the rails and screws are in no list, naming what is still to choose', async () => {
-    expect((await wallMount(await design())).notes[0]).toEqual({
+    expect((await wallMount(await design(), NONE)).notes[0]).toEqual({
       what: 'settings',
       names: ['railW', 'screw', 'screwsPerStud', 'screwEnd'],
       choose: 'Still to choose: the width of the rail, the screw, the number of screws at each stud and how near the end of a rail a screw may go.',
@@ -391,7 +397,8 @@ describe('wallMount: notes', () => {
       choose: 'Still to choose: the width of the rail and the number of screws at each stud.',
       message,
     })
-    expect((await wallMount(await design(), { ...SET, screw: '  ' })).notes[0]).toEqual({ what: 'settings', names: ['screw'], choose: 'Still to choose: the screw.', message })
+    expect((await wallMount(await design(), { ...SET, screw: '  ' })).notes[0]).toEqual({ what: 'settings', names: ['screw'], choose: 'Still to choose: the screw.', message: screwsOnly })
+    expect((await wallMount(await design(), { ...SET, screwsPerStud: null, screwEnd: null })).notes[0].message).toBe(screwsOnly)
     expect(whats(await wallMount(await design(), SET))).toEqual(['studs'])
   })
 
@@ -426,7 +433,7 @@ describe('wallMount: notes', () => {
 
   it('never stops anything for a note: a design with notes is still ready', async () => {
     const whole = await design([guess('stud-1', 16)])
-    const mount = await wallMount(withTop(whole, (top) => [{ ...top, x1: 2000 }]))
+    const mount = await wallMount(withTop(whole, (top) => [{ ...top, x1: 2000 }]), NONE)
     expect(mount.ready).toBe(true)
     expect(whats(mount)).toEqual(['settings', 'no_shelf', 'studs'])
     expect(Object.keys(mount).sort()).toEqual(['fixings', 'notes', 'rails', 'ready', 'screws'])
@@ -463,8 +470,14 @@ describe('wallMount', () => {
     })
   })
 
-  it('has no value for the four settings to start with. This test is meant to fail the day the owner chooses one', () => {
-    expect([MOUNT_DEFAULTS.railW, MOUNT_DEFAULTS.screw, MOUNT_DEFAULTS.screwsPerStud, MOUNT_DEFAULTS.screwEnd]).toEqual([null, null, null, null])
+  it('starts with the four values the owner chose on 2026-12-23, so a design has rails to cut and screws to buy', async () => {
+    expect([MOUNT_DEFAULTS.railW, MOUNT_DEFAULTS.screw, MOUNT_DEFAULTS.screwsPerStud, MOUNT_DEFAULTS.screwEnd])
+      .toEqual([3.5, '#10 x 2 1/2 in washer-head wood screw', 1, 1])
+    const mount = await wallMount(await design([found('stud-1', 16), found('stud-2', 40)]))
+    expect(mount.rails.map((rail) => rail.width)).toEqual([112, 112, 112])
+    expect(mount.fixings.map((fixing) => [fixing.rail, fixing.screws])).toEqual([['rail-1', 1], ['rail-2', 1]])
+    expect(mount.screws).toEqual({ name: '#10 x 2 1/2 in washer-head wood screw', count: 2 })
+    expect(whats(mount)).toEqual(['no_stud'])
   })
 
   it('returns a Promise, changes nothing it is given, and gives the same answer twice', async () => {

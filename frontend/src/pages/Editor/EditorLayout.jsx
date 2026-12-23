@@ -17,6 +17,7 @@ import CutList from './CutList';
 import StepBar from './StepBar';
 import { pathLabel, requiredToMeasure } from './tapeGroups';
 import Tools from './Tools';
+import WallFixing from './WallFixing';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
 // editor panel and the design view, so both always read the same design.
@@ -183,6 +184,7 @@ export default function EditorLayout() {
                         selection={selection}
                         onSelect={(id) => dispatch({type: "select", selection: {kind: "part", id}})}
                     />
+                    <WallFixing design={design} />
 
                     {showSelected && (
                         <SelectedPart

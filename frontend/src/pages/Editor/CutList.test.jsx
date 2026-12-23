@@ -1,0 +1,219 @@
+// The cut list in the editor's side panel: which row is marked when something is selected,
+// and what a click on a row selects. What the rows are is tested in
+// engine/materials/materials.test.js, and the sheet drawing in SheetDrawing.test.jsx.
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { render, screen, fireEvent, cleanup, within, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { ThemeProvider } from '@mui/material/styles'
+
+import CutList from './CutList.jsx'
+import App from '../../App.jsx'
+import { AuthProvider } from '../../auth/AuthProvider.jsx'
+import { theme } from '../../ui/theme.jsx'
+import fixtures from '../../engine/fixtures/materials.json'
+
+// The screen gets the engine's real cut list, worked out with a rail width fixed for these
+// tests, so they do not change when the starting width does.
+vi.mock('../../engine', async (importOriginal) => {
+  const engine = await importOriginal()
+  const cutList = (design, options) => engine.cutList(design, options, { ...engine.MATERIALS_DEFAULTS, railW: 3.5 })
+  return { ...engine, cutList }
+})
+
+// The 3D canvas needs WebGL, which jsdom doesn't have.
+vi.mock('../../scene/Scene.jsx', () => ({ default: () => null }))
+
+const measured = (value) => ({ value, source: 'measured' })
+// A golden design of the cut list, with everything the editor asks to be measured.
+const ready = (name) => {
+  const { design } = fixtures.cases.find((c) => c.name.startsWith(name))
+  return {
+    ...design,
+    id: 7,
+    space: 'closet',
+    zone: {
+      ...design.zone,
+      opening: { left: measured(96), right: measured(96), width: measured(2112), height: measured(2560) },
+      baseboard: { height: measured(0), thickness: measured(0) },
+      obstacles: [],
+    },
+  }
+}
+// The Balanced closet, 72 in wide: three sections, so three rails.
+const BALANCED = ready('Balanced at 72 x 96 x 24 in with drawers')
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+// Shows the cut list and waits for its sheet drawings. Returns the cut list's region.
+async function show(design, selection, onSelect = () => {}) {
+  render(
+    <MemoryRouter>
+      <ThemeProvider theme={theme}>
+        <CutList design={design} selection={selection} onSelect={onSelect} />
+      </ThemeProvider>
+    </MemoryRouter>,
+  )
+  const region = await screen.findByRole('region', { name: 'Cut list' })
+  await within(region).findByRole('img', { name: 'Drawing of sheet 1' })
+  return region
+}
+// What is marked: the names with aria-current, the rows in the marked colour, and the
+// boards filled in on the sheet drawings.
+const marked = (region) => ({
+  current: [...region.querySelectorAll('[aria-current="true"]')].map((el) => el.textContent),
+  rows: [...region.querySelectorAll('tr.bg-accent-soft')].map((row) => row.querySelector('th').textContent),
+  boards: [...region.querySelectorAll('rect.fill-accent')].map((rect) => rect.parentElement.querySelector('title').textContent),
+})
+const NOTHING = { current: [], rows: [], boards: [] }
+const only = (label) => ({ current: [label], rows: [label], boards: [label] })
+const boardOf = (region, label) => [...region.querySelectorAll('svg g')].find((group) => group.querySelector('title')?.textContent === label)
+
+describe('CutList', () => {
+  it('lists the rails with the boards: after the toe kick, before the rods, at their size to cut', async () => {
+    const region = await show(BALANCED, null)
+    const rows = within(within(region).getByRole('table')).getAllByRole('row').slice(1)
+      .map((row) => [...row.children].map((cell) => cell.textContent))
+    const names = rows.map((row) => row[0])
+    expect(names.slice(names.indexOf('Toe kick 1'), names.indexOf('Rod 1') + 1)).toEqual(['Toe kick 1', 'Rail 1', 'Rail 2', 'Rail 3', 'Rod 1'])
+    // Rail 1 runs from the left wall to the first panel, which stands 30 in from it.
+    expect(rows[names.indexOf('Rail 1')]).toEqual(['Rail 1', '30', '3 1/2', '3/4'])
+    // The count above the table counts the rails too.
+    expect(rows).toHaveLength(14)
+    expect(within(region).getByRole('table').querySelector('caption')).toHaveTextContent('14 boards and rods to cut.')
+  })
+
+  it('marks nothing while nothing is selected, or a section is', async () => {
+    expect(marked(await show(BALANCED, null))).toEqual(NOTHING)
+    cleanup()
+    expect(marked(await show(BALANCED, { kind: 'section', x0: 24, x1: 960 }))).toEqual(NOTHING)
+  })
+
+  it('marks the row of the selected part, and its board on the sheet drawing', async () => {
+    expect(marked(await show(BALANCED, { kind: 'part', id: 'shelf-5' }))).toEqual(only('Shelf 5'))
+  })
+
+  it('marks the one row of a split shelf whichever half is selected', async () => {
+    // Shelf 5 and shelf 6 are the two halves of the top shelf, and one board to cut.
+    const split = ready('a split top shelf running wall to wall')
+    expect(marked(await show(split, { kind: 'part', id: 'shelf-5' }))).toEqual(only('Shelf 5'))
+    cleanup()
+    expect(marked(await show(split, { kind: 'part', id: 'shelf-6' }))).toEqual(only('Shelf 5'))
+  })
+
+  it('marks a rail\'s row and its board when the rail is selected, though a rail is not a stored part', async () => {
+    expect(marked(await show(BALANCED, { kind: 'part', id: 'rail-2' }))).toEqual(only('Rail 2'))
+  })
+
+  it('marks nothing for a selection that is no row: a drawer, or an id nothing has', async () => {
+    expect(marked(await show(BALANCED, { kind: 'part', id: 'drawer-1' }))).toEqual(NOTHING)
+    cleanup()
+    expect(marked(await show(BALANCED, { kind: 'part', id: 'rail-9' }))).toEqual(NOTHING)
+  })
+
+  it('marks nothing for an id that only starts like a row\'s, or that a row\'s only starts like', async () => {
+    for (const id of ['shelf-50', 'rail-10', 'shelf', 'rail-']) {
+      expect(marked(await show(BALANCED, { kind: 'part', id })), id).toEqual(NOTHING)
+      cleanup()
+    }
+  })
+
+  it('moves the mark when the selection changes while the list is on screen', async () => {
+    const list = (selection) => (
+      <MemoryRouter>
+        <ThemeProvider theme={theme}>
+          <CutList design={BALANCED} selection={selection} onSelect={() => {}} />
+        </ThemeProvider>
+      </MemoryRouter>
+    )
+    const { rerender } = render(list(null))
+    const region = await screen.findByRole('region', { name: 'Cut list' })
+    await within(region).findByRole('img', { name: 'Drawing of sheet 1' })
+    rerender(list({ kind: 'part', id: 'rail-2' }))
+    expect(marked(region)).toEqual(only('Rail 2'))
+    rerender(list({ kind: 'part', id: 'shelf-5' }))
+    expect(marked(region)).toEqual(only('Shelf 5'))
+    rerender(list(null))
+    expect(marked(region)).toEqual(NOTHING)
+  })
+
+  it('marks a board that is on the second sheet', async () => {
+    const region = await show(BALANCED, { kind: 'part', id: 'shelf-3' })
+    expect(within(region).getByRole('img', { name: 'Drawing of sheet 2' })).toContainElement(region.querySelector('rect.fill-accent'))
+    expect(marked(region)).toEqual(only('Shelf 3'))
+  })
+
+  it('puts aria-current on the button of the marked name', async () => {
+    const region = await show(BALANCED, { kind: 'part', id: 'rail-2' })
+    expect(within(region).getByRole('button', { current: true })).toHaveTextContent('Rail 2')
+  })
+
+  it('marks the one row of a shelf in three pieces when the middle one is selected', async () => {
+    const split = ready('a split top shelf running wall to wall')
+    const top = split.parts.find((part) => part.id === 'shelf-5')
+    // The pieces meet over the two panels, which stand at 30 in and 48 1/4 in.
+    const three = {
+      ...split,
+      parts: [
+        ...split.parts.filter((part) => part.id !== 'shelf-5' && part.id !== 'shelf-6'),
+        { ...top, id: 'shelf-5', x0: 0, x1: 972 },
+        { ...top, id: 'shelf-6', x0: 972, x1: 1556 },
+        { ...top, id: 'shelf-7', x0: 1556, x1: 2304 },
+      ],
+    }
+    expect(marked(await show(three, { kind: 'part', id: 'shelf-6' }))).toEqual(only('Shelf 5'))
+  })
+
+  it('selects a row by its id when its name is clicked, or its board on the drawing: a part\'s and a rail\'s alike', async () => {
+    const onSelect = vi.fn()
+    const region = await show(BALANCED, null, onSelect)
+    fireEvent.click(within(region).getByRole('button', { name: 'Shelf 5' }))
+    fireEvent.click(within(region).getByRole('button', { name: 'Rail 1' }))
+    fireEvent.click(boardOf(region, 'Rail 3'), { detail: 1 })
+    expect(onSelect.mock.calls).toEqual([['shelf-5'], ['rail-1'], ['rail-3']])
+  })
+
+  it('selects a marked row again when its name is clicked', async () => {
+    const onSelect = vi.fn()
+    const region = await show(BALANCED, { kind: 'part', id: 'rail-2' }, onSelect)
+    fireEvent.click(within(region).getByRole('button', { name: 'Rail 2' }))
+    expect(onSelect.mock.calls).toEqual([['rail-2']])
+  })
+})
+
+// The whole editor page, with fetch answering like the server: a click in the cut list
+// has to come back to it as the selection.
+describe('the cut list in the editor', () => {
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  const SAVED = { ...BALANCED, id: 1, version: 1, name: 'Hall closet', description: '', step: 'design', card_image: '', updated_on: '2026-11-18T10:00:00Z' }
+
+  it('marks a rail when its name is clicked, then a shelf when its board is clicked on the drawing', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (url === '/api/auth/me/') return json(200, { user: { id: 1, email: 'me@example.com' }, signup_enabled: false })
+      if (url === '/api/designs/') return json(200, { designs: [SAVED] })
+      if (url === '/api/designs/1/') return json(200, SAVED)
+      if (url === '/api/designs/1/snapshots/') return json(200, { snapshots: [] })
+      return json(404, { detail: 'Not found.' })
+    }))
+    render(
+      <MemoryRouter initialEntries={['/designs/1']}>
+        <ThemeProvider theme={theme}>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </ThemeProvider>
+      </MemoryRouter>,
+    )
+    const region = await screen.findByRole('region', { name: 'Cut list' })
+    await within(region).findByRole('img', { name: 'Drawing of sheet 1' })
+    expect(marked(region)).toEqual(NOTHING)
+
+    fireEvent.click(within(region).getByRole('button', { name: 'Rail 2' }))
+    await waitFor(() => expect(marked(region)).toEqual(only('Rail 2')))
+
+    fireEvent.click(boardOf(region, 'Shelf 5'), { detail: 1 })
+    await waitFor(() => expect(marked(region)).toEqual(only('Shelf 5')))
+  })
+})

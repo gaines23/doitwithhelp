@@ -16,7 +16,6 @@ const panel = () => screen.findByRole('region', { name: 'Fixing to the wall' })
 // The text of every body row of the table, cell by cell.
 const rows = (region) => within(region).getAllByRole('row').slice(1).map((row) => [...row.children].map((cell) => cell.textContent))
 const notes = (region) => within(region).queryAllByRole('listitem').map((item) => item.textContent)
-const NOT_LISTED = 'The rails and their wall screws are not in the cut list or the shopping list yet.'
 const ABOUT = 'A rail under the top shelf of a section is screwed into the studs you find. It keeps the unit from tipping. The panels carry the weight to the floor.'
 
 afterEach(cleanup)
@@ -58,7 +57,6 @@ describe('WallFixing', () => {
     render(<WallFixing design={design()} />)
     const region = await panel()
     expect(notes(region)).toEqual([
-      NOT_LISTED,
       'No stud is marked as found on the back wall, so no wall screw has a place yet. Mark the studs you find.',
     ])
     const table = within(region).getByRole('table')
@@ -68,7 +66,7 @@ describe('WallFixing', () => {
 
   it('says how many rails have no stud once a stud is found', async () => {
     render(<WallFixing design={design([found('stud-1', 16)])} />)
-    expect(notes(await panel())).toEqual([NOT_LISTED, '2 rails have no found stud a screw can go into.'])
+    expect(notes(await panel())).toEqual(['2 rails have no found stud a screw can go into.'])
   })
 
   it('shows only the notes, with no table and no word about rails, when the top shelf does not lie on the panels', async () => {
@@ -76,7 +74,7 @@ describe('WallFixing', () => {
     const region = await panel()
     expect(within(region).queryByRole('table')).toBeNull()
     expect(within(region).queryByText(ABOUT)).toBeNull()
-    expect(notes(region)).toEqual([NOT_LISTED, '3 sections have no shelf lying on the panels across the top, so no rail goes there.'])
+    expect(notes(region)).toEqual(['3 sections have no shelf lying on the panels across the top, so no rail goes there.'])
   })
 
   it('says "1 rail" for a design with one section', async () => {

@@ -40,6 +40,9 @@
           {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
           {"id": "kick-1", "label": "Toe kick 1", "type": "kick", "parts": ["kick-1"], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
           {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
@@ -53,7 +56,8 @@
             "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}]
           },
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -94,6 +98,9 @@
           {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-7", "label": "Shelf 7", "type": "shelf", "parts": ["shelf-7"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
           {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
@@ -106,7 +113,8 @@
             "ends": [{"row": "shelf-7", "end": "left"}, {"row": "shelf-7", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}]
           },
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -119,7 +127,7 @@
         },
         "parts": []
       },
-      "result": {"ready": true, "blockers": [], "rows": [], "leftOut": []}
+      "result": {"ready": true, "blockers": [], "rows": [], "leftOut": [], "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}}
     },
     {
       "name": "a split shelf is one board named after its first half, and the divider on its seam is a board",
@@ -152,12 +160,16 @@
           {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
-          {"id": "divider-1", "label": "Divider 1", "type": "divider", "parts": ["divider-1"], "length": 360, "width": 432, "thickness": 24, "nominal": {"length": 360, "width": 432}, "allowances": []}
+          {"id": "divider-1", "label": "Divider 1", "type": "divider", "parts": ["divider-1"], "length": 360, "width": 432, "thickness": 24, "nominal": {"length": 360, "width": 432}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []}
         ],
         "leftOut": [
           {"what": "walls", "parts": ["shelf-5"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}]},
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -189,12 +201,16 @@
           {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
-          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []}
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []}
         ],
         "leftOut": [
           {"what": "walls", "parts": ["shelf-5"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}]},
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -237,6 +253,9 @@
           {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
           {"id": "divider-1", "label": "Divider 1", "type": "divider", "parts": ["divider-1"], "length": 360, "width": 432, "thickness": 24, "nominal": {"length": 360, "width": 432}, "allowances": []},
           {"id": "kick-1", "label": "Toe kick 1", "type": "kick", "parts": ["kick-1"], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
           {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
@@ -250,7 +269,8 @@
             "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}]
           },
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -285,12 +305,15 @@
           {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
-          {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 280, "width": 384, "thickness": 24, "nominal": {"length": 280, "width": 384}, "allowances": []}
+          {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 280, "width": 384, "thickness": 24, "nominal": {"length": 280, "width": 384}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []}
         ],
         "leftOut": [
           {"what": "walls", "parts": ["shelf-5"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}]},
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -325,12 +348,15 @@
           {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
-          {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 280, "width": 384, "thickness": 24, "nominal": {"length": 280, "width": 384}, "allowances": []}
+          {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 280, "width": 384, "thickness": 24, "nominal": {"length": 280, "width": 384}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []}
         ],
         "leftOut": [
           {"what": "walls", "parts": ["shelf-5"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}]},
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -367,12 +393,15 @@
           {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
           {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 280, "width": 448, "thickness": 24, "nominal": {"length": 280, "width": 448}, "allowances": []},
-          {"id": "divider-2", "label": "Divider 2", "type": "divider", "parts": ["divider-2"], "length": 360, "width": 432, "thickness": 24, "nominal": {"length": 360, "width": 432}, "allowances": []}
+          {"id": "divider-2", "label": "Divider 2", "type": "divider", "parts": ["divider-2"], "length": 360, "width": 432, "thickness": 24, "nominal": {"length": 360, "width": 432}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []}
         ],
         "leftOut": [
           {"what": "walls", "parts": ["shelf-5"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}]},
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -404,7 +433,10 @@
           {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-3", "label": "Shelf 3", "type": "shelf", "parts": ["shelf-3"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
-          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5", "shelf-6"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []}
+          {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5", "shelf-6"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []}
         ],
         "leftOut": [
           {
@@ -414,7 +446,8 @@
             "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}]
           },
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -446,7 +479,8 @@
         "leftOut": [
           {"what": "walls", "parts": ["right", "left"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "right", "end": "right"}, {"row": "left", "end": "left"}]},
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -469,9 +503,11 @@
         "rows": [
           {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 1000, "width": 448, "thickness": 24, "nominal": {"length": 1000, "width": 448}, "allowances": []},
           {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 1000, "width": 448, "thickness": 24, "nominal": {"length": 1000, "width": 448}, "allowances": []},
-          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 1024, "width": 448, "thickness": 24, "nominal": {"length": 1024, "width": 448}, "allowances": []}
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 1024, "width": 448, "thickness": 24, "nominal": {"length": 1024, "width": 448}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 976, "width": 112, "thickness": 24, "nominal": {"length": 976, "width": 112}, "allowances": []}
         ],
-        "leftOut": [{"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}]
+        "leftOut": [{"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -501,7 +537,8 @@
         "leftOut": [
           {"what": "walls", "parts": ["shelf-1"], "message": "1 end is held only by a wall. The board and fixings that hold it there are not in this list yet.", "ends": [{"row": "shelf-1", "end": "left"}]},
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -524,9 +561,11 @@
         "rows": [
           {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 1000, "width": 448, "thickness": 24, "nominal": {"length": 1000, "width": 448}, "allowances": []},
           {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 1000, "width": 448, "thickness": 24, "nominal": {"length": 1000, "width": 448}, "allowances": []},
-          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 1024, "width": 448, "thickness": 24, "nominal": {"length": 1024, "width": 448}, "allowances": []}
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 1024, "width": 448, "thickness": 24, "nominal": {"length": 1024, "width": 448}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 976, "width": 112, "thickness": 24, "nominal": {"length": 976, "width": 112}, "allowances": []}
         ],
-        "leftOut": [{"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}]
+        "leftOut": [{"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -553,9 +592,11 @@
           {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
           {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 2256, "width": 448, "thickness": 24, "nominal": {"length": 2256, "width": 448}, "allowances": []},
           {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 2256, "width": 112, "thickness": 24, "nominal": {"length": 2256, "width": 112}, "allowances": []},
           {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 2256, "width": null, "thickness": null, "nominal": {"length": 2256, "width": null}, "allowances": []}
         ],
-        "leftOut": [{"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}]
+        "leftOut": [{"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -585,7 +626,8 @@
         "leftOut": [
           {"what": "walls", "parts": ["shelf-1", "rod-1"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-1", "end": "left"}, {"row": "rod-1", "end": "left"}]},
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -615,7 +657,8 @@
         "leftOut": [
           {"what": "walls", "parts": ["shelf-1", "rod-1"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-1", "end": "right"}, {"row": "rod-1", "end": "right"}]},
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -638,7 +681,8 @@
         "leftOut": [
           {"what": "walls", "parts": ["rod-1"], "message": "1 end is held only by a wall. The board and fixings that hold it there are not in this list yet.", "ends": [{"row": "rod-1", "end": "left"}]},
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -665,7 +709,8 @@
           {"id": "left", "label": "Panel left", "type": "panel", "parts": ["left"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
           {"id": "panel-x", "label": "Panel panel-x", "type": "panel", "parts": ["panel-x"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []}
         ],
-        "leftOut": [{"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}]
+        "leftOut": [{"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -706,6 +751,9 @@
           {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
           {"id": "kick-1", "label": "Toe kick 1", "type": "kick", "parts": ["kick-1"], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
           {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
@@ -723,7 +771,8 @@
             "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}]
           },
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -764,6 +813,9 @@
           {"id": "shelf-4", "label": "Shelf 4", "type": "shelf", "parts": ["shelf-4"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
           {"id": "kick-1", "label": "Toe kick 1", "type": "kick", "parts": ["kick-1"], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
           {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
@@ -777,7 +829,8 @@
             "ends": [{"row": "shelf-5", "end": "left"}, {"row": "shelf-5", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}]
           },
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -957,6 +1010,9 @@
           {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-7", "label": "Shelf 7", "type": "shelf", "parts": ["shelf-7"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
           {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
@@ -969,7 +1025,8 @@
             "ends": [{"row": "shelf-7", "end": "left"}, {"row": "shelf-7", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}]
           },
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -1073,6 +1130,9 @@
           {"id": "shelf-5", "label": "Shelf 5", "type": "shelf", "parts": ["shelf-5"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-6", "label": "Shelf 6", "type": "shelf", "parts": ["shelf-6"], "length": 560, "width": 448, "thickness": 24, "nominal": {"length": 560, "width": 448}, "allowances": []},
           {"id": "shelf-7", "label": "Shelf 7", "type": "shelf", "parts": ["shelf-7"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
+          {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
           {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
           {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []},
@@ -1086,7 +1146,8 @@
             "ends": [{"row": "shelf-7", "end": "left"}, {"row": "shelf-7", "end": "right"}, {"row": "rod-1", "end": "left"}, {"row": "rod-2", "end": "left"}, {"row": "rod-3", "end": "right"}, {"row": "rod-4", "end": "right"}]
           },
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
-        ]
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
       }
     },
     {
@@ -1206,6 +1267,115 @@
         ],
         "rows": [],
         "leftOut": []
+      }
+    },
+    {
+      "name": "a rail under the top shelf of each section is a row, after the other boards and before the rods",
+      "note": "The rail width in the settings is made up for this test. It is not a recommendation.",
+      "settings": {"railW": 3.5},
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1140, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-3", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 24, "x1": 1140, "y": 2176, "z": 352, "contents": "mixed"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-3", "label": "Panel 3", "type": "panel", "parts": ["panel-3"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 1116, "width": 112, "thickness": 24, "nominal": {"length": 1116, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 1116, "width": 112, "thickness": 24, "nominal": {"length": 1116, "width": 112}, "allowances": []},
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 1116, "width": null, "thickness": null, "nominal": {"length": 1116, "width": null}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ],
+        "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
+      }
+    },
+    {
+      "name": "the same design while the rail has no width: no rail is a row",
+      "settings": {"railW": null},
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1140, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-3", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 24, "x1": 1140, "y": 2176, "z": 352, "contents": "mixed"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-3", "label": "Panel 3", "type": "panel", "parts": ["panel-3"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 1116, "width": null, "thickness": null, "nominal": {"length": 1116, "width": null}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "with all four settings chosen, the list carries the screws for the found studs its rails cross",
+      "note": "The settings are made up for this test. They are not a recommendation.",
+      "settings": {"railW": 3.5, "screw": "a made-up screw", "screwsPerStud": 2, "screwEnd": 1},
+      "design": {
+        "zone": {
+          "width": {"value": 2304, "source": "measured", "readings": {"top": 2312, "middle": 2304, "bottom": 2308}},
+          "height": {"value": 3072, "source": "measured", "readings": {"left": 3072, "right": 3080}},
+          "depth": {"value": 768, "source": "measured", "readings": {"left": 772, "right": 768}},
+          "studs": {"back": [
+            {"id": "stud-1", "x": 512, "source": "measured"},
+            {"id": "stud-2", "x": 1024, "source": "estimated"},
+            {"id": "stud-3", "x": 1536, "source": "measured"}
+          ]}
+        },
+        "parts": [
+          {"id": "panel-1", "type": "panel", "x": 0, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-2", "type": "panel", "x": 1140, "h": 2664, "z": 0, "d": 448},
+          {"id": "panel-3", "type": "panel", "x": 2280, "h": 2664, "z": 0, "d": 448},
+          {"id": "shelf-1", "type": "shelf", "x0": 0, "x1": 2304, "y": 2688, "z": 0, "d": 448, "contents": "bins"},
+          {"id": "rod-1", "type": "rod", "x0": 24, "x1": 1140, "y": 2176, "z": 352, "contents": "mixed"}
+        ]
+      },
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "panel-3", "label": "Panel 3", "type": "panel", "parts": ["panel-3"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
+          {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
+          {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 1116, "width": 112, "thickness": 24, "nominal": {"length": 1116, "width": 112}, "allowances": []},
+          {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 1116, "width": 112, "thickness": 24, "nominal": {"length": 1116, "width": 112}, "allowances": []},
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 1116, "width": null, "thickness": null, "nominal": {"length": 1116, "width": null}, "allowances": []}
+        ],
+        "leftOut": [
+          {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
+        ],
+        "screws": {"name": "a made-up screw", "count": 4}
       }
     }
   ]

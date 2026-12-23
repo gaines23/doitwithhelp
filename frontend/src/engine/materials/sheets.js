@@ -1,6 +1,7 @@
-// The row types that are cut from a sheet. A row of any other type (a rod today) is
-// never put on one, whatever sizes it carries.
-const SHEET_TYPES = ['panel', 'shelf', 'divider', 'kick']
+// The row types that are cut from a sheet. A rail is a board like the others: it is as
+// thick as they are, so it is cut from the same sheets. A row of any other type (a rod
+// today) is never put on one, whatever sizes it carries.
+const SHEET_TYPES = ['panel', 'shelf', 'divider', 'kick', 'rail']
 
 // What a strip is called: "A" to "Z", then "AA", "AB" and on. Strips are named through
 // the whole plan, not sheet by sheet, so two loose strips never share a name.

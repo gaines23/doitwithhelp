@@ -61,6 +61,13 @@ describe('materialRows', () => {
     expect(decodeURIComponent(white[2].links[1].url)).toBe('https://www.lowes.com/search?searchTerm=closet rod wood 1 5/16 in')
   })
 
+  it('gives the wall screws a row by their name and count, searched for by the name alone', () => {
+    const [screws] = materialRows(linesOf('wall screws the cut list carries')).slice(-1)
+    expect(screws).toMatchObject(row({ id: 'wall_screws', qty: 4, unit: 'screws', name: 'a made-up screw', spec: 'To fix the rails to the wall studs' }))
+    expect(decodeURIComponent(screws.links[0].url)).toBe('https://www.homedepot.com/s/a made-up screw')
+    expect(materialRows([{ id: 'wall_screws', what: 'wall_screws', count: 1, name: 'a made-up screw' }])[0]).toMatchObject({ qty: 1, unit: 'screw' })
+  })
+
   it('gives no rows for no lines', () => {
 
     expect(materialRows([])).toEqual([])

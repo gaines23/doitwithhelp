@@ -6,18 +6,34 @@ import { CHECK_DEFAULTS } from '../validate/index.js'
 
 // Starting values, in inches. The board thickness and rod radius are the buildability
 // check's, so the two agree on what fills what space. The four for the rail and its screws
-// have no value: each is the owner's to choose, and until all four are chosen no screw is
-// counted. A rail has no width until railW is chosen.
+// are the owner's choice of 2026-12-23, taken from published guidance found by a web
+// search. The pages were not read in full, and almost all of them are about hanging wall
+// cabinets, which carry weight: here the panels carry the weight and the rail only keeps
+// the unit from tipping. So each is a starting value, not a structural rule. Until all
+// four have a value no screw is counted, and a rail has no width until railW has one.
 export const MOUNT_DEFAULTS = {
   boardT: CHECK_DEFAULTS.boardT,
   rodR: CHECK_DEFAULTS.rodR,
-  railW: null,           // how wide the rail is cut from the sheet. TODO(verify): no value and no source yet
-  screw: null,           // what the shopping list calls the screw, as text. TODO(verify): no value and no source yet
-  screwsPerStud: null,   // screws at each stud a rail crosses. TODO(verify): no value and no source yet
-  screwEnd: null,        // the nearest a screw may be to an end of a rail. TODO(verify): no value and no source yet
+  // How wide the rail is cut from the sheet. TODO(verify): weakly sourced. Trade forums
+  // (WOODWEB, Fine Homebuilding) give 3 in and This Old House's closet built-ins article
+  // "approximately 4 inches"; 3 1/2 in is the real width of a 1x4 board.
+  railW: 3.5,
+  // What the shopping list calls the screw, as text. TODO(verify): the size the cabinet
+  // install guides of Homecrest, American Woodmark, Hampton Bay and Lowe's give for
+  // fixing to a stud, with at least 1 in in the stud. Through a 3/4 in rail and 1/2 in
+  // drywall a 2 1/2 in screw leaves 1 1/4 in.
+  screw: '#10 x 2 1/2 in washer-head wood screw',
+  // Screws at each stud a rail crosses. TODO(verify): American Woodmark's guide, and the
+  // Container Store's Elfa guide ("a minimum of 1" for each rail at a stud).
+  screwsPerStud: 1,
+  // The nearest a screw may be to an end of a rail. TODO(verify): 1 in with a pilot hole
+  // (Family Handyman, Bob Vila); the USDA Wood Handbook asks for no less than the board's
+  // thickness, 3/4 in here.
+  screwEnd: 1,
 }
 
-// The settings with no starting value, in the order a note names them.
+// The settings for the rail and its screws, in the order a note names them. A caller can
+// still unset one (null), and then it is named as not chosen.
 const TO_CHOOSE = ['railW', 'screw', 'screwsPerStud', 'screwEnd']
 
 /**
@@ -215,7 +231,12 @@ function notesOf(unset, rails, bare, found) {
     // The user cannot choose these, so the message says only what is missing from the lists.
     // `names` and `choose` are for the owner's screens and tests.
     const choose = `Still to choose: ${listed(unset.map((name) => SETTING_NAMES[name]))}.`
-    notes.push({ what: 'settings', names: unset, choose, message: 'The rails and their wall screws are not in the cut list or the shopping list yet.' })
+    // A rail with a width is a row of the cut list, and the sheets to buy count it. Then
+    // only its wall screws are missing.
+    const message = unset.includes('railW')
+      ? 'The rails and their wall screws are not in the cut list or the shopping list yet.'
+      : 'The wall screws for the rails are not in the shopping list yet.'
+    notes.push({ what: 'settings', names: unset, choose, message })
   }
 
   if (bare.length > 0) {

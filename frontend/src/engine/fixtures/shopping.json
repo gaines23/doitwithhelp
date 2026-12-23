@@ -603,6 +603,60 @@
         "lines": [],
         "leftOut": []
       }
+    },
+    {
+      "name": "a rail is cut from the sheets and gets no edge banding: only the shelf's edge is banded",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":2304,"width":448,"thickness":24},
+          {"id":"rail-1","label":"Rail 1","type":"rail","length":1116,"width":112,"thickness":24}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":1,"thickness":24,"length":3072,"width":1536,"color":"birch"},
+          {"id":"edge_banding-24","what":"edge_banding","length":2304,"thickness":24,"color":"birch","rows":["shelf-1"]}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
+    },
+    {
+      "name": "wall screws the cut list carries are the last line, by their name and count",
+      "list": {
+        "ready": true,
+        "blockers": [],
+        "rows": [
+          {"id":"shelf-1","label":"Shelf 1","type":"shelf","length":2304,"width":448,"thickness":24},
+          {"id":"rail-1","label":"Rail 1","type":"rail","length":1116,"width":112,"thickness":24}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ],
+        "screws": {"name":"a made-up screw","count":4}
+      },
+      "finish": {"color":"birch","rod":"metal"},
+      "result": {
+        "ready": true,
+        "blockers": [],
+        "lines": [
+          {"id":"sheets-24","what":"sheets","count":1,"thickness":24,"length":3072,"width":1536,"color":"birch"},
+          {"id":"edge_banding-24","what":"edge_banding","length":2304,"thickness":24,"color":"birch","rows":["shelf-1"]},
+          {"id":"wall_screws","what":"wall_screws","count":4,"name":"a made-up screw"}
+        ],
+        "leftOut": [
+          {"what":"fixings","parts":[],"message":"Screws and other fixings are not in this list yet."}
+        ]
+      }
     }
   ]
 }

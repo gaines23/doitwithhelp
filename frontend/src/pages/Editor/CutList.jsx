@@ -22,7 +22,8 @@ export default function CutList({ design, selection, onSelect }) {
 
     if (!list) return null;
 
-    const selectedRow = selection?.kind === "part" ? list.rows.find((row) => row.parts.includes(selection.id)) : null;
+    // A rail is not a stored part, so its row is found by the row's own id.
+    const selectedRow = selection?.kind === "part" ? list.rows.find((row) => row.id === selection.id || row.parts.includes(selection.id)) : null;
 
     return (
         <section aria-label="Cut list" className="max-w-sm mx-auto px-6 pt-6">

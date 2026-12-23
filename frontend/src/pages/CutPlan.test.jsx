@@ -136,11 +136,12 @@ describe('a design with no sheet to cut up', () => {
     openPage()
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Sheets' })).toBeInTheDocument()
-    expect(screen.getByText('1 board is bigger than a sheet, so it is not in this plan.')).toBeInTheDocument()
+    // The shelf, and the rail under it that runs wall to wall with it.
+    expect(screen.getByText('2 boards are bigger than a sheet, so they are not in this plan.')).toBeInTheDocument()
     expect(screen.queryByText(/not cut from a sheet/)).not.toBeInTheDocument()
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
-    // The board and the rod are still on the list to cut.
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3)
+    // The shelf, its rail and the rod are still on the list to cut.
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(4)
   })
 })
 
