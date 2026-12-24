@@ -58,6 +58,13 @@ export default function CutList({ design, selection, onSelect }) {
                         Printable cut list
                     </Button>
                 )}
+                
+                {list.ready && list.rows.length > 0 && (
+                    <Button variant="secondary" component={Link} to={`/designs/${design.id}/instructions`}>
+                        Instructions
+                    </Button>
+                )}
+
                 {!list.ready && list.blockers.map((blocker) => <Text small key={blocker.reason}>{blocker.message}</Text>)}
                 {list.ready && list.rows.length > 0 && (
                     <table className="w-full text-left text-sm">
