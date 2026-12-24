@@ -15,6 +15,16 @@ import fixtures from '../engine/fixtures/assembly.json'
 
 vi.mock('../api')
 
+
+// The 3D view needs WebGL, which jsdom doesn't have. What the page gives it is kept.
+const scenes = []
+vi.mock('../scene/StepScene.jsx', () => ({
+  default: (props) => {
+    scenes.push(props)
+    return <p>The 3D view</p>
+  },
+}))
+
 // The engine is the real one. Its assemblyPlan is watched, so a test can read what the page
 // asked it for, and hold one answer back.
 vi.mock('../engine', async (importOriginal) => {
@@ -113,6 +123,7 @@ beforeEach(() => {
   // Back to the real engine, with nothing kept from the test before.
   assemblyPlan.mockReset()
   given.length = 0
+  scenes.length = 0
 })
 afterEach(cleanup)
 
@@ -792,5 +803,239 @@ describe('moving through the steps', () => {
     fireEvent.click(screen.getByRole('link', { name: 'The other design' }))
     expect(await screen.findByText('Bedroom closet · Closet')).toBeInTheDocument()
     expect(count()).toBe('Step 1 of 9')
+  })
+})
+
+
+describe('the 3D view', () => {
+  const view = () => screen.getByRole('region', { name: '3D view' })
+
+  it('shows the build above the steps, and gives it the space, the finish, the steps and the current step', async () => {
+    const design = { ...READY, finish: { color: 'white', rod: 'wood' } }
+    api.getDesign.mockResolvedValue(design)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+
+    expect(within(view()).getByText('The 3D view')).toBeInTheDocument()
+    const props = scenes.at(-1)
+    expect(Object.keys(props).sort()).toEqual(['at', 'finish', 'onStep', 'steps', 'zone'])
+    expect(props.zone).toBe(design.zone)
+    expect(props.finish).toBe(design.finish)
+    expect(props.at).toBe(1)
+    // The rows of the plan, each with the box of its board. The words of the sheet have none.
+    expect(props.steps.map((step) => `Step ${step.n}: ${step.label}`)).toEqual(STEPS)
+    expect(props.steps[2]).toMatchObject({ n: 3, id: 'rail-1', type: 'rail', box: { x0: 24, x1: 960, y0: 2552, y1: 2664, z0: 0, z1: 24 } })
+    expect(given.at(-1).steps[2]).not.toHaveProperty('box')
+  })
+
+  it('has the view above the sheet, in a part of the page with a name, and leaves it off paper', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+
+    const sheet = document.querySelector('article')
+    expect(sheet).not.toContainElement(view())
+    expect(view().compareDocumentPosition(sheet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(view().className).toMatch(/\bprint:hidden\b/)
+    // It has a height of its own: a canvas is as high as what it is in.
+    expect(view().className).toMatch(/\bh-\[38dvh\]/)
+    expect(screen.getAllByText('The 3D view')).toHaveLength(1)
+  })
+
+  it('follows the current step, with the same space and the same steps', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+    const first = scenes.at(-1)
+    expect(first.at).toBe(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(scenes.at(-1).at).toBe(2))
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(scenes.at(-1).at).toBe(3))
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await waitFor(() => expect(scenes.at(-1).at).toBe(2))
+
+    expect(scenes.at(-1).zone).toBe(first.zone)
+    expect(scenes.at(-1).steps).toEqual(first.steps)
+    // No more is asked of the engine for it.
+    expect(assemblyPlan).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows no 3D view where there are no steps', async () => {
+    api.getDesign.mockResolvedValue(UNMEASURED)
+    openPage()
+    expect(await screen.findByText('The instructions for Hall closet are not ready yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: '3D view' })).not.toBeInTheDocument()
+
+    cleanup()
+    api.getDesign.mockResolvedValue({ ...READY, parts: [] })
+    openPage()
+    expect(await screen.findByText('Nothing to build yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: '3D view' })).not.toBeInTheDocument()
+    expect(scenes).toEqual([])
+  })
+
+  it('shows the view at its address in the app', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openApp('/designs/7/instructions?step=4')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Instructions' })).toBeInTheDocument()
+    expect(screen.getByRole('main')).toContainElement(view())
+    expect(scenes.at(-1).at).toBe(4)
+  })
+})
+
+
+describe('the layout of the page', () => {
+  // What scrolls: the thing the sheet is in.
+  const pane = () => document.querySelector('article').parentElement
+  const view = () => screen.getByRole('region', { name: '3D view' })
+  const bar = () => screen.getByRole('group', { name: 'Steps' })
+
+  it('is a column as high as the screen, less the padding around it and the bar across the top of a phone', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+
+    const column = pane().parentElement
+    expect(column.className).toMatch(/\bflex\b/)
+    expect(column.className).toMatch(/\bflex-col\b/)
+    expect(column.className).toContain('h-[calc(100dvh-5.5rem)]')
+    expect(column.className).toContain('md:h-[calc(100dvh-2rem)]')
+    // Still no wider than a Letter page.
+    expect(column.className).toMatch(/\bmax-w-204\b/)
+    // The link back, the 3D view, then what scrolls.
+    expect([...column.children]).toEqual([screen.getByRole('link', { name: 'Back to the design' }).parentElement, view(), pane()])
+  })
+
+  it('keeps the 3D view at its height and lets the words scroll under it, on their own', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+
+    expect(view().className).toMatch(/\bshrink-0\b/)
+    expect(view().className).toMatch(/\bh-\[38dvh\]/)
+    expect(pane().className).toMatch(/\boverflow-y-auto\b/)
+    expect(pane().className).toMatch(/\bflex-1\b/)
+    // Without this a column lets what is in it grow past its height, and nothing scrolls.
+    expect(pane().className).toMatch(/\bmin-h-0\b/)
+    expect(pane()).not.toContainElement(view())
+    expect(pane()).not.toContainElement(screen.getByRole('link', { name: 'Back to the design' }))
+  })
+
+  it('has the buttons in what scrolls, after the sheet, stuck to the bottom of it', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+
+    expect([...pane().children]).toEqual([document.querySelector('article'), bar()])
+    expect(bar().className).toMatch(/\bsticky\b/)
+    expect(bar().className).toMatch(/\bbottom-0\b/)
+  })
+
+  it('is as long as its words on paper, with nothing cut off', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+
+    const column = pane().parentElement
+    expect(column.className).toMatch(/\bprint:h-auto\b/)
+    expect(column.className).toMatch(/\bprint:block\b/)
+    expect(pane().className).toMatch(/\bprint:overflow-visible\b/)
+  })
+
+  it('has the same column, with only the words in it, where there are no steps', async () => {
+    api.getDesign.mockResolvedValue(UNMEASURED)
+    openPage()
+    expect(await screen.findByText('The instructions for Hall closet are not ready yet.')).toBeInTheDocument()
+
+    expect(pane().className).toMatch(/\boverflow-y-auto\b/)
+    expect([...pane().children]).toEqual([document.querySelector('article')])
+    expect([...pane().parentElement.children]).toEqual([screen.getByRole('link', { name: 'Back to the design' }).parentElement, pane()])
+  })
+})
+
+describe('a click on a board in the 3D view', () => {
+  // What the address bar would say, and the browser's Back button.
+  function Browser() {
+    const { pathname, search } = useLocation()
+    const navigate = useNavigate()
+    return (
+      <>
+        <p id="address">{pathname + search}</p>
+        <button type="button" onClick={() => navigate(-1)}>Browser back</button>
+      </>
+    )
+  }
+  // The page with the Balanced closet, reached from another page of the app.
+  async function opened(path = '/designs/7/instructions') {
+    api.getDesign.mockResolvedValue(READY)
+    render(
+      <MemoryRouter initialEntries={['/before', path]}>
+        <ThemeProvider theme={theme}>
+          <Routes>
+            <Route path="/designs/:id/instructions" element={<Instructions />} />
+            <Route path="*" element={<p>Another page</p>} />
+          </Routes>
+          <Browser />
+        </ThemeProvider>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+  }
+  const address = () => document.getElementById('address').textContent
+  const count = () => screen.getByRole('group', { name: 'Steps' }).querySelector('p').textContent
+  const marked = () => [...document.querySelectorAll('ol > li[aria-current="step"]')].map((item) => item.querySelector('h3').textContent)
+  // What the view does when a board is clicked: it calls onStep with the number of its step.
+  async function click(n) {
+    act(() => scenes.at(-1).onStep(n))
+    await waitFor(() => expect(count()).toMatch(new RegExp(`^Step ${n} of `)))
+  }
+
+  it('goes to the step that puts the board up: the words, the count, the address and the view', async () => {
+    await opened('/designs/7/instructions?step=9')
+    await click(4)
+    expect(count()).toBe('Step 4 of 16')
+    expect(marked()).toEqual(['Step 4: Panel 2'])
+    expect(address()).toBe('/designs/7/instructions?step=4')
+    expect(scenes.at(-1).at).toBe(4)
+    // The words go there as they do for Back and Next: the heading of the step has the focus.
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3, name: /^Step 4:/ }))
+  })
+
+  it('goes on to a later step as well as back to an earlier one', async () => {
+    await opened()
+    await click(16)
+    expect(marked()).toEqual(['Step 16: Rod 1'])
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    await click(2)
+    expect(marked()).toEqual(['Step 2: Panel 1'])
+  })
+
+  it('changes nothing for a click on the board of the current step', async () => {
+    await opened()
+    act(() => scenes.at(-1).onStep(1))
+    // The address is as it was: no ?step=1 is written into it.
+    expect(address()).toBe('/designs/7/instructions')
+    expect(count()).toBe('Step 1 of 16')
+
+    await click(3)
+    act(() => scenes.at(-1).onStep(3))
+    act(() => scenes.at(-1).onStep(3))
+    expect(address()).toBe('/designs/7/instructions?step=3')
+    // One move was made, so one press of the browser's Back button undoes it, and the next leaves the page.
+    fireEvent.click(screen.getByRole('button', { name: 'Browser back' }))
+    await waitFor(() => expect(count()).toBe('Step 1 of 16'))
+    expect(address()).toBe('/designs/7/instructions')
+    fireEvent.click(screen.getByRole('button', { name: 'Browser back' }))
+    expect(await screen.findByText('Another page')).toBeInTheDocument()
+  })
+
+  it('asks the server and the engine for nothing more', async () => {
+    await opened()
+    await click(5)
+    await click(2)
+    expect(api.getDesign).toHaveBeenCalledTimes(1)
+    expect(assemblyPlan).toHaveBeenCalledTimes(1)
   })
 })

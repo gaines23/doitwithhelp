@@ -458,8 +458,9 @@ describe('the current step', () => {
     expect(focus.mock.contexts).toEqual([heading(2)])
     expect(scrolled).toEqual([['Step 2: Board 2', { block: 'start' }]])
     // Room above it, for the bar across the top of a phone.
-    expect(heading(2).className).toMatch(/\bscroll-mt-18\b/)
-
+    expect(heading(2).className).toMatch(/\bscroll-mt-4\b/)
+    expect(heading(2).className).not.toMatch(/scroll-mt-18/)
+    
     // On to a step in another part of the build, and back to the first.
     rerender(withCurrent(SHEET, 4))
     expect(document.activeElement).toBe(heading(4))

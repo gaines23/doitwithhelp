@@ -22,6 +22,7 @@ vi.mock('../../engine', async (importOriginal) => {
 
 // The 3D canvas needs WebGL, which jsdom doesn't have.
 vi.mock('../../scene/Scene.jsx', () => ({ default: () => null }))
+vi.mock('../../scene/StepScene.jsx', () => ({ default: () => null }))
 
 const measured = (value) => ({ value, source: 'measured' })
 // A golden design of the cut list, with everything the editor asks to be measured.
@@ -133,6 +134,19 @@ describe('CutList', () => {
     expect(within(within(region).getByRole('table')).getAllByRole('row')).toHaveLength(2)
   })
 
+  it('lists the rails with the boards: after the toe kick, before the rods, at their size to cut', async () => {
+    const region = await show(BALANCED, null)
+    const rows = within(within(region).getByRole('table')).getAllByRole('row').slice(1)
+      .map((row) => [...row.children].map((cell) => cell.textContent))
+    const names = rows.map((row) => row[0])
+    expect(names.slice(names.indexOf('Toe kick 1'), names.indexOf('Rod 1') + 1)).toEqual(['Toe kick 1', 'Rail 1', 'Rail 2', 'Rail 3', 'Rod 1'])
+    // Rail 1 runs from the left wall to the first panel, which stands 30 in from it.
+    expect(rows[names.indexOf('Rail 1')]).toEqual(['Rail 1', '30', '3 1/2', '3/4'])
+    // The count above the table counts the rails too.
+    expect(rows).toHaveLength(14)
+    expect(within(region).getByRole('table').querySelector('caption')).toHaveTextContent('14 boards and rods to cut.')
+  })
+
   it('says there is nothing to cut for a design with no parts, with no table and no links to the lists', async () => {
     render(
       <MemoryRouter>
@@ -145,6 +159,8 @@ describe('CutList', () => {
     expect(await within(region).findByText('Nothing to cut yet. This design has no parts.')).toBeInTheDocument()
     expect(within(region).queryByRole('table')).toBeNull()
     expect(within(region).queryByRole('link')).toBeNull()
+    // Nothing but its two lines: a count used as a condition would print a "0" here.
+    expect(region.textContent).toBe('Cut listNothing to cut yet. This design has no parts.')
   })
 
   it('marks nothing while nothing is selected, or a section is', async () => {

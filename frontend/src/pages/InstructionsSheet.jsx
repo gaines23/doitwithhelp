@@ -101,10 +101,8 @@ export default function InstructionsSheet({ sheet, current }) {
                             const isCurrent = step.n === current;
                             return (
                                 // break-inside-avoid: a printed page does not split one step.
-                                                                <li key={step.id} aria-current={isCurrent ? "step" : undefined} className="break-inside-avoid border-b border-line-strong py-4">
-                                    {/* scroll-mt: room above a heading that is put at the top of the
-                                        screen. Under md that is Layout's 3.5rem top bar and more. */}
-                                    <H3 ref={isCurrent ? heading : undefined} tabIndex={isCurrent ? -1 : undefined} className="scroll-mt-18 text-lg font-semibold md:scroll-mt-4">Step {step.n}: {step.title}</H3>
+                                    <li key={step.id} aria-current={isCurrent ? "step" : undefined} className="break-inside-avoid border-b border-line-strong py-4">
+                                    <H3 ref={isCurrent ? heading : undefined} tabIndex={isCurrent ? -1 : undefined} className="scroll-mt-4 text-lg font-semibold">Step {step.n}: {step.title}</H3>
                                     {/* The words and their border mark the current step, not a colour. Not for paper. */}
                                     {isCurrent && (
                                         <Text small as="div" className="my-1 w-max rounded-sm border-[1.5px] border-accent px-2.5 py-0.5 font-semibold text-accent print:hidden">Current step</Text>
