@@ -1,0 +1,216 @@
+// The step bar of the editor: where the design is in the steps, and the buttons that move
+// between them. Its last button opens the instructions, which are a page of their own.
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { ThemeProvider } from '@mui/material/styles'
+
+import StepBar from './StepBar.jsx'
+import App from '../../App.jsx'
+import { AuthProvider } from '../../auth/AuthProvider.jsx'
+import { theme } from '../../ui/theme.jsx'
+import fixtures from '../../engine/fixtures/materials.json'
+
+// The 3D canvases need WebGL, which jsdom doesn't have.
+vi.mock('../../scene/Scene.jsx', () => ({ default: () => null }))
+vi.mock('../../scene/StepScene.jsx', () => ({ default: () => null }))
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+// The bar on the editor's address, with a stand-in for the instructions page. Returns what
+// the bar calls to store a step.
+function show(props) {
+  const onStep = vi.fn()
+  render(
+    <MemoryRouter initialEntries={['/designs/7']}>
+      <ThemeProvider theme={theme}>
+        <Routes>
+          <Route path="/designs/:id" element={<StepBar step="tools" blocked="" onStep={onStep} instructionsTo="/designs/7/instructions" {...props} />} />
+          <Route path="/designs/:id/instructions" element={<p>The instructions</p>} />
+        </Routes>
+      </ThemeProvider>
+    </MemoryRouter>,
+  )
+  return onStep
+}
+const bar = () => screen.getByRole('region', { name: 'Steps' })
+
+describe('StepBar', () => {
+  it('says where the design is in the steps, and what comes next', () => {
+    show({ step: 'design' })
+    expect(within(bar()).getByText('Step 1 of 3 · Design')).toBeInTheDocument()
+    expect(within(bar()).getByRole('status')).toHaveTextContent('Next: tell us your tools and get your cut list and shopping list.')
+  })
+
+  it('moves a design from Design to Tools & Materials by storing the step', () => {
+    const onStep = show({ step: 'design' })
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Continue to Tools & Materials' }))
+    expect(onStep.mock.calls).toEqual([['tools']])
+    expect(within(bar()).queryByRole('link')).toBeNull()
+    // The first step has nothing to go back to.
+    expect(within(bar()).queryByRole('button', { name: 'Back to Design' })).toBeNull()
+  })
+
+  it('keeps the button off, and says why, while the design is not ready for the next step', () => {
+    const onStep = show({ step: 'design', blocked: 'Still to do: fix the problems in the design.' })
+    expect(within(bar()).getByRole('button', { name: 'Continue to Tools & Materials' })).toBeDisabled()
+    expect(within(bar()).getByRole('status')).toHaveTextContent('Still to do: fix the problems in the design.')
+    expect(onStep).not.toHaveBeenCalled()
+  })
+
+  it('opens the instructions of the design from Tools & Materials, with a link that stores no step', () => {
+    const onStep = show({ step: 'tools' })
+    expect(within(bar()).getByText('Step 2 of 3 · Tools & Materials')).toBeInTheDocument()
+    expect(within(bar()).getByRole('status')).toHaveTextContent('Next: follow the step-by-step 3D build.')
+    const link = within(bar()).getByRole('link', { name: 'Continue to Instructions' })
+    expect(link).toHaveAttribute('href', '/designs/7/instructions')
+    // It is the one way on: there is no button of that name beside it.
+    expect(within(bar()).queryByRole('button', { name: 'Continue to Instructions' })).toBeNull()
+
+    fireEvent.click(link)
+    expect(screen.getByText('The instructions')).toBeInTheDocument()
+    expect(onStep).not.toHaveBeenCalled()
+  })
+
+  it('goes to the address it is given', () => {
+    show({ step: 'tools', instructionsTo: '/designs/42/instructions' })
+    expect(within(bar()).getByRole('link', { name: 'Continue to Instructions' })).toHaveAttribute('href', '/designs/42/instructions')
+  })
+
+  it('has no way into the instructions while the design is not ready: a button that is off, and the reason', () => {
+    const onStep = show({ step: 'tools', blocked: 'Still to measure: the door opening.' })
+    expect(within(bar()).queryByRole('link')).toBeNull()
+    const button = within(bar()).getByRole('button', { name: 'Continue to Instructions' })
+    expect(button).toBeDisabled()
+    expect(within(bar()).getByRole('status')).toHaveTextContent('Still to measure: the door opening.')
+    fireEvent.click(button)
+    expect(onStep).not.toHaveBeenCalled()
+    expect(screen.queryByText('The instructions')).toBeNull()
+  })
+
+  it('goes back to Design from Tools & Materials by storing the step', () => {
+    const onStep = show({ step: 'tools' })
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Back to Design' }))
+    expect(onStep.mock.calls).toEqual([['design']])
+  })
+})
+
+// The whole editor page, with fetch answering like the server.
+describe('the step bar in the editor', () => {
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  const measured = (value) => ({ value, source: 'measured' })
+  // A golden closet with everything the editor asks to be measured, saved at the Tools & Materials step.
+  const { design } = fixtures.cases.find((c) => c.name.startsWith('Balanced at 72 x 96 x 24 in with drawers'))
+  const SAVED = {
+    ...design,
+    id: 1,
+    version: 1,
+    name: 'Hall closet',
+    description: '',
+    space: 'closet',
+    step: 'tools',
+    card_image: '',
+    updated_on: '2026-11-18T10:00:00Z',
+    zone: {
+      ...design.zone,
+      opening: { left: measured(96), right: measured(96), width: measured(2112), height: measured(2560) },
+      baseboard: { height: measured(0), thickness: measured(0) },
+      obstacles: [],
+    },
+  }
+  const openEditor = () => render(
+    <MemoryRouter initialEntries={['/designs/1']}>
+      <ThemeProvider theme={theme}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </ThemeProvider>
+    </MemoryRouter>,
+  )
+
+  it('opens the instructions of the design when Continue to Instructions is pressed, and saves nothing', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (url === '/api/auth/me/') return json(200, { user: { id: 1, email: 'me@example.com' }, signup_enabled: false })
+      if (url === '/api/designs/') return json(200, { designs: [SAVED] })
+      if (url === '/api/designs/1/') return json(200, SAVED)
+      if (url === '/api/designs/1/snapshots/') return json(200, { snapshots: [] })
+      return json(404, { detail: 'Not found.' })
+    }))
+    openEditor()
+    fireEvent.click(await screen.findByRole('link', { name: 'Continue to Instructions' }))
+
+    // The instructions page, for this design, in place of the editor.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Instructions' })).toBeInTheDocument()
+    expect(screen.getByText('Hall closet · Closet')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: /^Step 1: / })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to the design' })).toHaveAttribute('href', '/designs/1')
+    expect(screen.queryByRole('region', { name: 'Steps' })).toBeNull()
+    // The link stores no step on the design: every request only reads.
+    expect(fetch.mock.calls.map(([, opts = {}]) => opts.method ?? 'GET')).not.toContain('PUT')
+  })
+
+  it('has no other way into the instructions: the cut list links to the two lists only', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (url === '/api/auth/me/') return json(200, { user: { id: 1, email: 'me@example.com' }, signup_enabled: false })
+      if (url === '/api/designs/') return json(200, { designs: [SAVED] })
+      if (url === '/api/designs/1/') return json(200, SAVED)
+      if (url === '/api/designs/1/snapshots/') return json(200, { snapshots: [] })
+      return json(404, { detail: 'Not found.' })
+    }))
+    openEditor()
+    const list = await screen.findByRole('region', { name: 'Cut list' })
+    await within(list).findByRole('link', { name: 'Shopping list' })
+    expect(within(list).getAllByRole('link').map((link) => link.textContent)).toEqual(['Shopping list', 'Printable cut list'])
+    const ways = screen.getAllByRole('link').filter((link) => link.getAttribute('href') === '/designs/1/instructions')
+    expect(ways.map((link) => link.textContent)).toEqual(['Continue to Instructions'])
+  })
+
+  it('shows the instructions of the design with a change made just before the link is pressed: the page waits for its save', async () => {
+    // The server holds the save until it is let go. A read answers with what is stored, and
+    // one that arrives while the save is on its way is counted.
+    let letGo
+    const held = new Promise((resolve) => { letGo = resolve })
+    let stored = SAVED
+    let saving = false
+    let early = 0
+    vi.stubGlobal('fetch', vi.fn(async (url, opts = {}) => {
+      if (url === '/api/auth/me/') return json(200, { user: { id: 1, email: 'me@example.com' }, signup_enabled: false })
+      if (url === '/api/designs/') return json(200, { designs: [SAVED] })
+      if (url === '/api/designs/1/') {
+        if (saving) early += 1
+        return json(200, stored)
+      }
+      if (url === '/api/designs/1/snapshots/') return json(200, { snapshots: [] })
+      if (url === '/api/designs/1/1/' && opts.method === 'PUT') {
+        saving = true
+        await held
+        stored = { ...JSON.parse(opts.body), version: 2 }
+        saving = false
+        return json(200, stored)
+      }
+      return json(404, { detail: 'Not found.' })
+    }))
+    openEditor()
+    const link = await screen.findByRole('link', { name: 'Continue to Instructions' })
+    try {
+      // The builder says they have a pocket-hole jig, then goes straight on.
+      fireEvent.click(screen.getByRole('checkbox', { name: /Pocket-hole jig/ }))
+      fireEvent.click(link)
+      // Leaving the editor sends the save at once, before the 1 s autosave would.
+      await waitFor(() => expect(saving).toBe(true))
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Steps' })).toBeNull())
+    } finally {
+      // Also when a step above fails, so the held save can't keep design 1 waiting in the next test.
+      letGo()
+    }
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Instructions' })).toBeInTheDocument()
+    expect(early).toBe(0)
+    expect(stored.tool_profile.tools).toContain('pocket_hole_jig')
+    // The page was made from the saved design: it does not ask for a jig the builder has.
+    expect(screen.queryByText(/You need a pocket-hole jig/)).toBeNull()
+  })
+})

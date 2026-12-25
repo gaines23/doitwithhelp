@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { toInches } from '../engine';
-import { Button } from '../ui/ui';
+import { Button, Text } from '../ui/ui';
 import { closetShell } from './shells/closet.jsx';
 import Room from './Room';
 import Lights from './Lights.jsx';
@@ -23,7 +23,11 @@ const noPick = () => {};
 // pulls the boards apart, so the places where they meet can be seen, and puts them together.
 // The board of the current step slides into its place, unless the device asks for less motion,
 // and a third button plays that slide again.
-export default function StepScene({ zone, finish, steps, at, onStep }) {
+// `joined` are the ids of the boards the board of this step is joined to, as stepJoined
+// gives them: they are drawn in blue. A line under the buttons says what the colours and
+// the dots are. The words of the step name the same boards, so the colours are never the
+// only way to tell them.
+export default function StepScene({ zone, finish, steps, at, marks, joined, onStep }) {
     const W = toInches(zone.width.value);
     const H = toInches(zone.height.value);
     const D = toInches(zone.depth.value);
@@ -77,6 +81,9 @@ export default function StepScene({ zone, finish, steps, at, onStep }) {
                     {apart ? "Put the boards together" : "Pull the boards apart"}
                 </Button>
             </div>
+            <Text small className="px-2 pb-1 text-right text-muted">
+                Green: the piece of this step. Blue: the boards that hold it. Dots: its screws and sockets.
+            </Text>
             <div className="min-h-0 flex-1">
                 <Canvas
                     camera={{ position: [0, 65, 145], fov: 40, near: 1, far: 3000 }}
@@ -95,7 +102,7 @@ export default function StepScene({ zone, finish, steps, at, onStep }) {
                         {/* "some": a wall that stands between the camera and the boards is not drawn.
                             "none": only the floor is. Pulled apart, the boards go out past the walls. */}
                         <Room shell={shell} materials={materials} walls={apart ? "none" : "some"} onPick={noPick} />
-                        <StepBoards steps={steps} at={at} material={board} rodMaterial={rodMaterial} highlight={materials.highlight} ghost={ghost} anchor={anchor} run={run} still={still} onPick={onStep} onHover={setOverBoard} />
+                        <StepBoards steps={steps} at={at} material={board} rodMaterial={rodMaterial} highlight={materials.highlight} ghost={ghost} anchor={anchor} run={run} still={still} marks={marks} joined={joined} joinedMaterial={materials.joined} onPick={onStep} onHover={setOverBoard} />
                     </group>
 
                     {/* No idle motion: the view stays where the reader leaves it. */}

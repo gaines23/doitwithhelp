@@ -6,7 +6,14 @@ import { describe, expect, it, vi, afterEach } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import StepBoards from './StepBoards.jsx'
 import { buildSteps } from '../pages/buildSteps'
+import { stepMarks } from './stepMarks.jsx'
+import { joinery } from '../engine'
 import fixtures from '../engine/fixtures/assembly.json'
+
+// One fastener of the step, drawn as a small ball. It is replaced by an <ellipse>.
+vi.mock('./FastenerMark', () => ({
+    default: ({ kind, position }) => <ellipse data-kind={kind} data-position={position.join(' ')} />,
+}))
 
 // The group that slides the current board into place. It is replaced by a <g> that keeps
 // what it was given and draws what is in it.
@@ -375,5 +382,146 @@ describe('the slide of the current board', () => {
         const { container } = render(show({ at: 3, onPick }))
         fireEvent.click(sliding(container)[0].querySelector('rect'))
         expect(onPick.mock.calls).toEqual([[3]])
+    })
+})
+
+describe('the fasteners of the step', () => {
+    // The same golden plan with its joinery filled in. Its steps are in the order of STEPS.
+    const PLAN = joinery(fixtures.cases.find((each) => each.name.startsWith('Balanced at 72 x 96 x 24 in with drawers')).result)
+    const at = (n, props = {}) => show({ at: n, marks: stepMarks(PLAN, n), ...props })
+    // What each mark was given, in the order drawn: [kind, position].
+    const dots = (container) => [...container.querySelectorAll('ellipse')].map((each) => [each.dataset.kind, each.dataset.position])
+
+    it('draws no mark when it is given none', () => {
+        const { container } = render(show({ at: 9 }))
+        expect(dots(container)).toEqual([])
+    })
+
+    it('draws the pocket holes of a shelf on the shelf, inside the group that slides it in', () => {
+        // Step 9 is Shelf 1: three holes under each end.
+        const { container } = render(at(9))
+        expect(dots(container)).toEqual([
+            ['pocket', '30.75 35.25 1'], ['pocket', '30.75 35.25 7'], ['pocket', '30.75 35.25 13'],
+            ['pocket', '48.25 35.25 1'], ['pocket', '48.25 35.25 7'], ['pocket', '48.25 35.25 13'],
+        ])
+        const sliding = container.querySelector('g')
+        expect(sliding.querySelectorAll('ellipse')).toHaveLength(6)
+        // After the board and the box that shows it through.
+        expect([...sliding.children].map((each) => each.tagName)).toEqual(['rect', 'circle', ...Array(6).fill('ellipse')])
+    })
+
+    it('draws the holes of the top shelf on the panels they are in, which stay where they are', () => {
+        // Step 13 is Shelf 5: three holes at the top of each of the four panels.
+        const { container } = render(at(13))
+        expect(dots(container)).toHaveLength(12)
+        expect(container.querySelector('g').querySelectorAll('ellipse')).toHaveLength(0)
+        // Each mark is in the group of its own panel, beside that panel's board.
+        const groups = [...container.querySelectorAll('ellipse')].map((each) => each.parentElement)
+        expect(groups.every((group) => group.tagName === 'group')).toBe(true)
+        expect(new Set(groups).size).toBe(4)
+        for (const group of new Set(groups)) expect(group.querySelector('rect').dataset.size).toBe('0.75 83.25 14')
+    })
+
+    it('draws the two sockets of a rod on the panels it hangs between', () => {
+        // Step 16 is Rod 1, 80 1/2 in up and 11 in out.
+        const { container } = render(at(16))
+        expect(dots(container).toSorted()).toEqual([['socket', '0.75 80.5 11'], ['socket', '30 80.5 11']])
+        expect(container.querySelector('g').querySelectorAll('ellipse')).toHaveLength(0)
+    })
+
+    it('moves each mark as far as its board when the boards are pulled apart', () => {
+        const { container } = render(at(9, { anchor: [36, 0, 0] }))
+        // Pulled apart, Shelf 1 is drawn 7/8 in to the right, 8 29/32 in up and 1 3/4 in out.
+        expect(drawn(container).at(-1)[2]).toBe('40.375 44.53125 8.75')
+        expect(dots(container)[0]).toEqual(['pocket', '31.625 44.15625 2.75'])
+        expect(dots(container)[5]).toEqual(['pocket', '49.125 44.15625 14.75'])
+        // The marks on the panels move with the panels, each its own way.
+        const top = render(at(13, { anchor: [36, 0, 0] }))
+        expect(dots(top.container)).toHaveLength(12)
+        expect(dots(top.container)).not.toEqual(dots(render(at(13)).container))
+    })
+
+    it('draws no mark for a board that is not drawn', () => {
+        // The marks of step 13 at step 3: Panel 2 and Panel 4 are not up yet.
+        const { container, rerender } = render(show({ at: 3, marks: stepMarks(PLAN, 13) }))
+        expect(dots(container)).toHaveLength(6)
+        // With the boards still to come drawn faint, their marks are drawn too.
+        rerender(show({ at: 3, marks: stepMarks(PLAN, 13), ghost: true }))
+        expect(dots(container)).toHaveLength(12)
+    })
+
+    it('draws the marks of each step in its turn, and none that are left from the step before', () => {
+        const { container, rerender } = render(at(1))
+        for (const step of STEPS) {
+            rerender(at(step.n))
+            expect(dots(container), `step ${step.n}`).toHaveLength(stepMarks(PLAN, step.n).length)
+        }
+        // 16 steps: every pocket-hole screw and every socket of the plan has been marked once.
+        expect(STEPS.reduce((sum, step) => sum + stepMarks(PLAN, step.n).length, 0)).toBe(58)
+    })
+
+    it('still goes to the step of a board when one of its marks is clicked', () => {
+        const onPick = vi.fn()
+        const { container } = render(at(13, { onPick }))
+        fireEvent.click(container.querySelector('ellipse'))
+        expect(onPick).toHaveBeenCalledTimes(1)
+        // The mark is on a panel, so the click goes to that panel's step.
+        expect(onPick.mock.calls[0][0]).toBeLessThan(13)
+    })
+})
+
+describe('the boards the piece of a step is joined to', () => {
+    // Rail 1 is step 3, between Panel 3 (step 1) and Panel 1 (step 2).
+    const joined = (props) => show({ at: 3, joined: ['panel-1', 'panel-3'], joinedMaterial: 'joined', ...props })
+
+    it('draws them in their own material, and the piece itself in the highlight', () => {
+        const { container } = render(joined())
+        expect(materials(container)).toEqual(['joined', 'joined', 'highlight'])
+    })
+
+    it('draws only those: another board that is up keeps the board material', () => {
+        const { container } = render(joined({ joined: ['panel-1'] }))
+        // Panel 3 is drawn first, then Panel 1, then the rail.
+        expect(materials(container)).toEqual(['board', 'joined', 'highlight'])
+    })
+
+    it('draws every board that is up in the board material when it is given none', () => {
+        const { container } = render(show({ at: 3 }))
+        expect(materials(container)).toEqual(['board', 'board', 'highlight'])
+        cleanup()
+        expect(materials(render(joined({ joined: [] })).container)).toEqual(['board', 'board', 'highlight'])
+    })
+
+    it('changes nothing but the material: the same boards, in the same places', () => {
+        const plain = drawn(render(show({ at: 3 })).container).map((each) => each.slice(0, 3))
+        cleanup()
+        expect(drawn(render(joined()).container).map((each) => each.slice(0, 3))).toEqual(plain)
+    })
+
+    it('leaves the piece of the step, and a board still to come, as they are, though they are named', () => {
+        // Rail 1 itself, and Panel 2, which is step 4.
+        const { container } = render(joined({ joined: ['rail-1', 'panel-2'], ghost: true }))
+        expect(materials(container)).toEqual(['board', 'board', 'highlight'])
+        // The boards still to come are drawn faint, all 13 of them.
+        expect(container.querySelectorAll('path')).toHaveLength(13)
+    })
+
+    it('keeps a rod that is up in the rod material', () => {
+        // At the last step, Rod 2 and Rod 3 are up. A rod is never joined to, and is drawn as a rod if named.
+        const { container } = render(show({ at: 16, joined: ['rod-2', 'panel-1'], joinedMaterial: 'joined' }))
+        const rods = drawn(container).filter((each) => each[0] === 'line').map((each) => each[3])
+        expect(rods).toEqual(['rod', 'rod', 'highlight'])
+        expect(materials(container).filter((each) => each === 'joined')).toHaveLength(1)
+    })
+
+    it('keeps them in their material while the boards are pulled apart', () => {
+        const { container } = render(joined({ anchor: [36, 0, 0] }))
+        expect(materials(container)).toEqual(['joined', 'joined', 'highlight'])
+    })
+
+    it('follows the step: the boards joined at one step are not marked at the next', () => {
+        const { container, rerender } = render(joined())
+        rerender(show({ at: 4, joined: [], joinedMaterial: 'joined' }))
+        expect(materials(container)).toEqual(['board', 'board', 'board', 'highlight'])
     })
 })

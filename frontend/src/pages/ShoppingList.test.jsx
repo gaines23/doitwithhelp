@@ -71,7 +71,10 @@ describe('opening the page', () => {
     expect(screen.getByText('Rod sockets')).toBeInTheDocument()
     // What the engine's list leaves out is said on the page, under the materials.
     const left = within(screen.getByRole('region', { name: 'Not in this list' })).getAllByRole('listitem').map((item) => item.textContent)
-    expect(left).toContain('Screws and other fixings are not in this list yet.')
+    // The screws that join the boards have a row now. The wall screws have none: no stud is marked.
+    expect(left).not.toContain('Screws and other fixings are not in this list yet.')
+    expect(left).toContain('The screws that fix the rails to the wall studs are not in this list yet.')
+    expect(screen.getByText('1 1/4 in coarse-thread washer-head pocket-hole screw')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to the design' })).toHaveAttribute('href', '/designs/7')
     expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled()
   })
@@ -116,9 +119,9 @@ describe('the Download PDF button', () => {
     expect(name).toBe('hall-closet-shopping-list-rev12.pdf')
     expect(colors).toEqual({ ink: '#1B1B19', muted: '#6E6C66', accent: '#2F6F5E', rule: '#BDB9B0' })
     expect(sheet).toMatchObject({ design_name: 'Hall closet', design_kind: 'Closet', revision: 12, all_measured: true, not_ready: [] })
-    expect(sheet.materials.map((row) => row.unit)).toEqual(['sheets', 'inches', 'rods', 'sockets'])
+    expect(sheet.materials.map((row) => row.unit)).toEqual(['sheets', 'inches', 'rods', 'sockets', 'screws'])
     // The fixture's design has no tool answers yet: the basics, all not sure, and no saw.
-    expect(sheet.tools.map((tool) => [tool.name, tool.status])).toEqual([['Tape measure', 'have'], ['Drill', 'unknown'], ['Level', 'unknown'], ['Stud finder', 'unknown']])
+    expect(sheet.tools.map((tool) => [tool.name, tool.status])).toEqual([['Tape measure', 'have'], ['Drill', 'unknown'], ['Level', 'unknown'], ['Stud finder', 'unknown'], ['Pocket-hole jig', 'unknown']])
 
     finish()
     expect(await screen.findByRole('button', { name: 'Download PDF' })).toBeEnabled()
@@ -140,5 +143,80 @@ describe('the Download PDF button', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
     await waitFor(() => expect(downloadPdf).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+})
+
+describe('the joinery in the list', () => {
+  const SCREW = '1 1/4 in coarse-thread washer-head pocket-hole screw'
+  const WALL = 'The screws that fix the rails to the wall studs are not in this list yet.'
+  // The same closet with a stud marked as found behind each of its three rails.
+  const STUDS = { ...READY, zone: { ...READY.zone, studs: { back: [256, 768, 1280, 1792].map((x, i) => ({ id: `stud-${i + 1}`, x, source: 'measured' })) } } }
+  const withTools = (tools) => ({ ...READY, tool_profile: { tools, cutting: 'store', experience: 'none' } })
+
+  // The text of each row of the materials, each line of what is not in the list, and each tool.
+  const rows = () => within(screen.getByRole('region', { name: 'Materials' })).getAllByRole('listitem').map((row) => row.textContent)
+  const left = () => within(screen.getByRole('region', { name: 'Not in this list' })).getAllByRole('listitem').map((item) => item.textContent)
+  const tools = () => within(screen.getByRole('region', { name: 'Tools for this build' })).getAllByRole('listitem').map((item) => item.textContent)
+  async function opened(design) {
+    api.getDesign.mockResolvedValue(design)
+    openPage()
+    await screen.findByRole('heading', { level: 2, name: 'Materials' })
+  }
+
+  it('lists the pocket-hole screws last, with how many and what they are for', async () => {
+    await opened(READY)
+    // This closet has 42 pocket holes: five of its ends are held only by a wall.
+    expect(rows().at(-1)).toMatch(new RegExp(`^42screws${SCREW}To join the boards to each other`))
+    expect(rows().filter((row) => row.includes(SCREW))).toHaveLength(1)
+  })
+
+  it('says the wall screws are not in the list while no stud is marked, and nothing about other screws', async () => {
+    await opened(READY)
+    expect(left()).toContain(WALL)
+    expect(left().filter((line) => /screw|fixings that join/i.test(line))).toEqual([WALL])
+  })
+
+  it('says nothing about screws once the wall screws have a row too', async () => {
+    await opened(STUDS)
+    expect(rows().some((row) => row.includes('To fix the rails to the wall studs'))).toBe(true)
+    expect(rows().at(-1)).toContain(SCREW)
+    expect(left().filter((line) => /screw/i.test(line))).toEqual([])
+    // What else is not in the list is still said.
+    expect(left().length).toBeGreaterThan(0)
+  })
+
+  it('lists a pocket-hole jig to buy or borrow when the tool answers have none', async () => {
+    await opened(withTools(['drill', 'level', 'stud_finder']))
+    expect(tools()).toContain('Pocket-hole jigBuy or borrow')
+    expect(tools().filter((tool) => tool.startsWith('Pocket-hole jig'))).toHaveLength(1)
+  })
+
+  it('says the builder has the jig when the tool answers list one, and is not sure with no answers', async () => {
+    await opened(withTools(['drill', 'level', 'stud_finder', 'pocket_hole_jig']))
+    expect(tools()).toContain('Pocket-hole jigYou have it')
+    cleanup()
+    await opened(READY)
+    expect(tools()).toContain('Pocket-hole jigNot sure yet, check')
+  })
+
+  it('adds nothing for a design that is not ready', async () => {
+    api.getDesign.mockResolvedValue(UNMEASURED)
+    openPage()
+    expect(await screen.findByText('The shopping list for Hall closet is not ready yet.')).toBeInTheDocument()
+    expect(screen.queryByText(SCREW)).not.toBeInTheDocument()
+    expect(screen.queryByText('Pocket-hole jig')).not.toBeInTheDocument()
+  })
+
+  it('gives the PDF the same rows, notes and tools as the page', async () => {
+    await opened(STUDS)
+    fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
+    await waitFor(() => expect(downloadPdf).toHaveBeenCalledTimes(1))
+    const [sheet] = downloadPdf.mock.calls[0]
+    expect(sheet.materials.map((row) => row.id)).toEqual(['sheets-24', 'edge_banding-24', 'rods', 'rod_sockets', 'wall_screws', 'pocket_screws'])
+    expect(sheet.materials.at(-1)).toMatchObject({ qty: 42, unit: 'screws', name: SCREW })
+    expect(sheet.notes.some((note) => /screw/i.test(note))).toBe(false)
+    expect(sheet.tools.at(-1)).toEqual({ id: 'pocket_hole_jig', name: 'Pocket-hole jig', status: 'unknown' })
+    // Nothing in it but words, numbers and lists.
+    expect(JSON.parse(JSON.stringify(sheet))).toEqual(sheet)
   })
 })

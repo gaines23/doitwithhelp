@@ -1,7 +1,7 @@
 // The instructions sheet shows the plain object it is given and works nothing out.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { StrictMode } from 'react'
-import { render, screen, cleanup, within } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material/styles'
 
 import InstructionsSheet from './InstructionsSheet.jsx'
@@ -581,5 +581,489 @@ describe('the current step', () => {
     rerender(withCurrent(sheet, 9))
     expect(marked()).toEqual(['LI step Step 9: Rod 1'])
     expect(JSON.stringify(sheet)).toBe(was)
+  })
+})
+
+describe('how a board is joined', () => {
+  // A step with every kind of sentence, and one that is only joined.
+  const JOINED = {
+    ...SHEET,
+    above: [],
+    steps: [
+      step(1, 'shelves', {
+        before: ['Drill board 1 first.', 'Then mark it.'],
+        meets: ['It meets board 9.'],
+        checks: ['Check board 1.'],
+        studs: ['Screw it to the wall.'],
+        fix: ['Drive screws into board 9.', 'Use this screw.'],
+        notes: ['A note.'],
+      }),
+      step(2, 'shelves', { before: ['Drill board 2 first.'] }),
+      step(3, 'shelves', { fix: ['Drive screws into board 2.'] }),
+      step(4, 'rods'),
+    ],
+  }
+
+  it('shows what is done before the board goes up between its size and where it goes', () => {
+    renderSheet(JOINED)
+    expect(linesIn(stepItem(1)).slice(0, 5)).toEqual(['Step 1: Board 1', '1 in long', 'Drill board 1 first.', 'Then mark it.', 'Put board 1 up.'])
+    expect(linesIn(stepItem(2))).toEqual(['Step 2: Board 2', '2 in long', 'Drill board 2 first.', 'Put board 2 up.'])
+  })
+
+  it('shows what fixes the board last of its sentences, after the checks and the wall screws, and before its notes', () => {
+    renderSheet(JOINED)
+    expect(linesIn(stepItem(1)).slice(4)).toEqual([
+      'Put board 1 up.',
+      'It meets board 9.', 'Check board 1.', 'Screw it to the wall.',
+      'Drive screws into board 9.', 'Use this screw.',
+      'Note: A note.',
+    ])
+    expect(linesIn(stepItem(3))).toEqual(['Step 3: Board 3', '3 in long', 'Put board 3 up.', 'Drive screws into board 2.'])
+  })
+
+  it('has the two kinds in lists of their own, one before where the board goes and one after', () => {
+    renderSheet(JOINED)
+    const lists = within(stepItem(1)).getAllByRole('list')
+    expect(lists.map((list) => [...list.children].map((item) => item.textContent))).toEqual([
+      ['Drill board 1 first.', 'Then mark it.'],
+      ['It meets board 9.', 'Check board 1.', 'Screw it to the wall.', 'Drive screws into board 9.', 'Use this screw.'],
+    ])
+    const caption = within(stepItem(1)).getByText('Put board 1 up.')
+    expect(lists[0].compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(caption.compareDocumentPosition(lists[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // One list each for the steps that have only one kind.
+    expect(within(stepItem(2)).getAllByRole('list')).toHaveLength(1)
+    expect(within(stepItem(3)).getAllByRole('list')).toHaveLength(1)
+  })
+
+  it('shows a step with neither as it was, and no empty list for an empty one', () => {
+    const { container } = renderSheet({ ...JOINED, steps: [step(4, 'rods'), step(5, 'rods', { before: [], fix: [] })] })
+    expect(linesIn(stepItem(4))).toEqual(['Step 4: Board 4', '4 in long', 'Put board 4 up.'])
+    expect(linesIn(stepItem(5))).toEqual(['Step 5: Board 5', '5 in long', 'Put board 5 up.'])
+    expect(container.querySelectorAll('ul')).toHaveLength(0)
+    expect(onlyLines(container)).toBe(true)
+  })
+
+  it('has no text but its lines, each once, with the joinery in', () => {
+    const { container } = renderSheet(JOINED)
+    expect(bodyLines(container)).toEqual([
+      'Shelves, toe kicks and dividers',
+      'Step 1: Board 1', '1 in long', 'Drill board 1 first.', 'Then mark it.', 'Put board 1 up.',
+      'It meets board 9.', 'Check board 1.', 'Screw it to the wall.', 'Drive screws into board 9.', 'Use this screw.', 'Note: A note.',
+      'Step 2: Board 2', '2 in long', 'Drill board 2 first.', 'Put board 2 up.',
+      'Step 3: Board 3', '3 in long', 'Put board 3 up.', 'Drive screws into board 2.',
+      'Rods',
+      'Step 4: Board 4', '4 in long', 'Put board 4 up.',
+    ])
+    expect(onlyLines(container)).toBe(true)
+  })
+
+  it('still marks the current step, with the mark above what is done before the board goes up', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <InstructionsSheet sheet={JOINED} current={2} />
+      </ThemeProvider>,
+    )
+    expect([...stepItem(2).children].slice(0, 4).map((each) => each.textContent)).toEqual(['Step 2: Board 2', 'Current step', '2 in long', 'Drill board 2 first.'])
+  })
+})
+
+describe('boxes to tick', () => {
+  // Two steps with a line of every kind, and a third with only its caption.
+  const TICKS = {
+    ...HEADER,
+    not_ready: [],
+    above: [],
+    steps: [
+      step(1, 'frame', {
+        before: ['Drill board 1 first.'],
+        meets: ['It meets board 9.'],
+        checks: ['Check board 1.'],
+        studs: ['Screw it to the wall.', 'Use this wall screw.'],
+        fix: ['Drive screws into board 9.', 'Use this screw.'],
+        info: ['Use this wall screw.', 'Use this screw.'],
+        notes: ['A note.'],
+      }),
+      step(2, 'frame', { checks: ['Check board 1.'] }),
+      step(3, 'rods'),
+    ],
+    stuck: [],
+  }
+  const key = (n, line) => `board-${n}|${line}`
+  const ALL_OF_1 = ['Drill board 1 first.', 'Put board 1 up.', 'Check board 1.', 'Screw it to the wall.', 'Drive screws into board 9.'].map((line) => key(1, line))
+
+  function renderTicks(props = {}, sheet = TICKS) {
+    const onTick = vi.fn()
+    const onClearTicks = vi.fn()
+    const view = render(
+      <ThemeProvider theme={theme}>
+        <InstructionsSheet sheet={sheet} onTick={onTick} onClearTicks={onClearTicks} {...props} />
+      </ThemeProvider>,
+    )
+    return { ...view, onTick, onClearTicks }
+  }
+  const boxes = (n) => within(stepItem(n)).queryAllByRole('checkbox')
+  const box = (n, line) => within(stepItem(n)).getByRole('checkbox', { name: line })
+  const progress = () => screen.getByRole('status').textContent
+
+  it('puts a box beside every thing to do, named by its line, in the order read', () => {
+    renderTicks()
+    expect(boxes(1).map((each) => each.closest('li').textContent)).toEqual(['Drill board 1 first.', 'Put board 1 up.', 'Check board 1.', 'Screw it to the wall.', 'Drive screws into board 9.'])
+    for (const each of boxes(1)) expect(each).toHaveAccessibleName(each.closest('li').textContent)
+    expect(boxes(2).map((each) => each.closest('li').textContent)).toEqual(['Put board 2 up.', 'Check board 1.'])
+    expect(boxes(3).map((each) => each.closest('li').textContent)).toEqual(['Put board 3 up.'])
+    for (const each of screen.getAllByRole('checkbox')) expect(each).not.toBeChecked()
+  })
+
+  it('puts none beside what the board meets, the lines that only say more, or a note', () => {
+    renderTicks()
+    for (const line of ['It meets board 9.', 'Use this wall screw.', 'Use this screw.', 'Note: A note.']) {
+      const shown = within(stepItem(1)).getByText((_, element) => element.textContent === line && element.matches('li, p'))
+      expect(within(shown).queryByRole('checkbox'), line).toBeNull()
+      expect(shown.closest('label'), line).toBeNull()
+    }
+    // Those lines are still in their places, between the boxes.
+    expect(linesIn(stepItem(1))).toEqual([
+      'Step 1: Board 1', '1 in long', 'Drill board 1 first.', 'Put board 1 up.', 'It meets board 9.', 'Check board 1.',
+      'Screw it to the wall.', 'Use this wall screw.', 'Drive screws into board 9.', 'Use this screw.', 'Note: A note.',
+    ])
+  })
+
+  it('shows the same lines in the same order as the sheet with no boxes', () => {
+    const plain = renderSheet(TICKS)
+    const without = [1, 2, 3].map((n) => linesIn(stepItem(n)))
+    plain.unmount()
+    renderTicks()
+    expect([1, 2, 3].map((n) => linesIn(stepItem(n)))).toEqual(without)
+  })
+
+  it('ticks the boxes whose keys it is given, and no other', () => {
+    renderTicks({ ticks: [key(1, 'Check board 1.'), key(3, 'Put board 3 up.')] })
+    expect(screen.getAllByRole('checkbox').filter((each) => each.checked).map((each) => each.closest('li').textContent)).toEqual(['Check board 1.', 'Put board 3 up.'])
+    // The same line on another step has its own box: step 2's is not ticked.
+    expect(box(1, 'Check board 1.')).toBeChecked()
+    expect(box(2, 'Check board 1.')).not.toBeChecked()
+  })
+
+  it('calls onTick with the key of a box and true when it is ticked, and false when it is unticked', () => {
+    const { onTick } = renderTicks({ ticks: [key(2, 'Put board 2 up.')] })
+    fireEvent.click(box(1, 'Drill board 1 first.'))
+    expect(onTick.mock.calls).toEqual([[key(1, 'Drill board 1 first.'), true]])
+    fireEvent.click(box(2, 'Put board 2 up.'))
+    expect(onTick.mock.calls[1]).toEqual([key(2, 'Put board 2 up.'), false])
+    // The sheet keeps no ticks of its own: the box stays as it was given.
+    expect(box(1, 'Drill board 1 first.')).not.toBeChecked()
+  })
+
+  it('ticks a box at a click on its words', () => {
+    const { onTick } = renderTicks()
+    fireEvent.click(within(stepItem(3)).getByText('Put board 3 up.'))
+    expect(onTick.mock.calls).toEqual([[key(3, 'Put board 3 up.'), true]])
+  })
+
+  it('marks a step done when every one of its boxes is ticked, with a word, and not before', () => {
+    const { rerender, onTick } = renderTicks({ ticks: ALL_OF_1.slice(0, 4) })
+    expect(screen.queryByText('Done')).toBeNull()
+    rerender(
+      <ThemeProvider theme={theme}>
+        <InstructionsSheet sheet={TICKS} onTick={onTick} ticks={ALL_OF_1} />
+      </ThemeProvider>,
+    )
+    expect(within(stepItem(1)).getByText('Done')).toBeInTheDocument()
+    expect(within(stepItem(2)).queryByText('Done')).toBeNull()
+    // Beside the heading of the step, which keeps its own name, and above its size.
+    const heading = screen.getByRole('heading', { level: 3, name: 'Step 1: Board 1' })
+    expect(heading.nextElementSibling).toHaveTextContent(/^Done$/)
+    expect(heading.parentElement.nextElementSibling).toHaveTextContent('1 in long')
+  })
+
+  it('puts the mark of a step done on the line of its heading, so no box moves when the last one is ticked', () => {
+    const { rerender, onTick } = renderTicks({ ticks: ALL_OF_1.slice(0, 4) })
+    const children = () => [...stepItem(1).children].map((each) => each.tagName)
+    const was = children()
+    rerender(
+      <ThemeProvider theme={theme}>
+        <InstructionsSheet sheet={TICKS} onTick={onTick} ticks={ALL_OF_1} />
+      </ThemeProvider>,
+    )
+    // The step has the same things under one another as before: the mark is inside the first.
+    expect(children()).toEqual(was)
+    expect(stepItem(1).firstElementChild).toContainElement(within(stepItem(1)).getByText('Done'))
+    expect(stepItem(1).firstElementChild).toContainElement(screen.getByRole('heading', { level: 3, name: 'Step 1: Board 1' }))
+  })
+
+  it('shows both marks on a current step that is done', () => {
+    renderTicks({ ticks: ALL_OF_1, current: 1 })
+    expect([...stepItem(1).children].slice(0, 3).map((each) => each.textContent)).toEqual(['Step 1: Board 1Done', 'Current step', '1 in long'])
+    // Done is for paper too. The current step is not.
+    expect(within(stepItem(1)).getByText('Done').className).not.toMatch(/print:hidden/)
+    // The heading still takes the focus when the step becomes the current one.
+    expect(screen.getByRole('heading', { level: 3, name: 'Step 1: Board 1' })).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('tells a board in one place from the board of that id in another, when the steps say where their boards are', () => {
+    const placed = { ...TICKS, steps: TICKS.steps.map((each, i) => ({ ...each, place: `0,${i},2,3,4,5` })) }
+    const { onTick } = renderTicks({ ticks: ['board-3@0,2,2,3,4,5|Put board 3 up.', 'board-2@9,9,9,9,9,9|Put board 2 up.', key(1, 'Put board 1 up.')] }, placed)
+    // Board 3 is where it was ticked. Board 2 was ticked somewhere else, and board 1 with no place.
+    expect(screen.getAllByRole('checkbox').filter((each) => each.checked).map((each) => each.closest('li').textContent)).toEqual(['Put board 3 up.'])
+    expect(progress()).toBe('1 of 3 steps done')
+    fireEvent.click(box(2, 'Put board 2 up.'))
+    expect(onTick.mock.calls).toEqual([['board-2@0,1,2,3,4,5|Put board 2 up.', true]])
+  })
+
+  it('says how many steps are done, above the steps', () => {
+    const { rerender, onTick } = renderTicks()
+    expect(progress()).toBe('0 of 3 steps done')
+    expect(before(screen.getByRole('status'), stepItem(1))).toBe(true)
+    rerender(
+      <ThemeProvider theme={theme}>
+        <InstructionsSheet sheet={TICKS} onTick={onTick} ticks={[...ALL_OF_1, key(3, 'Put board 3 up.'), key(2, 'Put board 2 up.')]} />
+      </ThemeProvider>,
+    )
+    // Step 2 has one box of two ticked.
+    expect(progress()).toBe('2 of 3 steps done')
+  })
+
+  it('counts no tick whose key is no box of the sheet', () => {
+    renderTicks({ ticks: ['board-9|Put board 9 up.', key(3, 'Put board 3 up, changed.'), 'Put board 3 up.'] })
+    expect(progress()).toBe('0 of 3 steps done')
+    for (const each of screen.getAllByRole('checkbox')) expect(each).not.toBeChecked()
+    // With no box ticked there is nothing to untick, whatever is kept.
+    expect(screen.queryByRole('button', { name: 'Untick every box' })).toBeNull()
+  })
+
+  it('offers to untick every box once one is ticked, and calls onClearTicks at a press', () => {
+    const { rerender, onTick, onClearTicks } = renderTicks()
+    expect(screen.queryByRole('button', { name: 'Untick every box' })).toBeNull()
+    rerender(
+      <ThemeProvider theme={theme}>
+        <InstructionsSheet sheet={TICKS} onTick={onTick} onClearTicks={onClearTicks} ticks={[key(3, 'Put board 3 up.')]} />
+      </ThemeProvider>,
+    )
+    const clear = screen.getByRole('button', { name: 'Untick every box' })
+    // Not for paper.
+    expect(clear.className).toMatch(/print:hidden/)
+    fireEvent.click(clear)
+    expect(onClearTicks).toHaveBeenCalledTimes(1)
+    expect(onTick).not.toHaveBeenCalled()
+  })
+
+  it('moves the focus to the count when every box is unticked: the button that had it goes', () => {
+    const { rerender, onTick, onClearTicks } = renderTicks({ ticks: [key(3, 'Put board 3 up.')] })
+    const clear = screen.getByRole('button', { name: 'Untick every box' })
+    clear.focus()
+    fireEvent.click(clear)
+    rerender(
+      <ThemeProvider theme={theme}>
+        <InstructionsSheet sheet={TICKS} onTick={onTick} onClearTicks={onClearTicks} ticks={[]} />
+      </ThemeProvider>,
+    )
+    expect(screen.queryByRole('button', { name: 'Untick every box' })).toBeNull()
+    expect(screen.getByRole('status')).toHaveFocus()
+    expect(progress()).toBe('0 of 3 steps done')
+    // The count can take the focus, and is not a stop for the Tab key.
+    expect(screen.getByRole('status')).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('has no button to untick with no onClearTicks', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <InstructionsSheet sheet={TICKS} onTick={() => {}} ticks={[key(3, 'Put board 3 up.')]} />
+      </ThemeProvider>,
+    )
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('has no box, no count and no mark of a step done with no onTick, whatever ticks it is given', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <InstructionsSheet sheet={TICKS} ticks={ALL_OF_1} onClearTicks={() => {}} />
+      </ThemeProvider>,
+    )
+    expect(screen.queryAllByRole('checkbox')).toEqual([])
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByText('Done')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('has no count where there are no steps, or the design is not ready', () => {
+    renderTicks({}, { ...TICKS, steps: [] })
+    expect(screen.queryByRole('status')).toBeNull()
+    cleanup()
+    renderTicks({}, { ...TICKS, not_ready: ['Measure the space with a tape first.'] })
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryAllByRole('checkbox')).toEqual([])
+  })
+
+  it('keeps the heading of the current step for the focus, and its mark', () => {
+    renderTicks({ current: 2 })
+    expect(stepItem(2)).toHaveAttribute('aria-current', 'step')
+    expect(within(stepItem(2)).getByText('Current step')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'Step 2: Board 2' })).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('prints no warning while it draws its boxes', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    renderTicks({ ticks: ALL_OF_1, current: 1 })
+    expect(error).not.toHaveBeenCalled()
+    expect(warn).not.toHaveBeenCalled()
+    error.mockRestore()
+    warn.mockRestore()
+  })
+})
+
+describe('more about a step', () => {
+  const ABOUT = [
+    { name: 'This piece', text: 'Board 1, a shelf' },
+    { name: 'Held by', text: 'Board 8 (at its left end) and Board 9 (at its right end)' },
+    { name: 'Tools', text: 'a tape measure and a drill' },
+  ]
+  const DETAILED = { ...HEADER, not_ready: [], above: [], steps: [step(1, 'shelves', { about: ABOUT, checks: ['Check board 1.'] }), step(2, 'shelves'), step(3, 'shelves', { about: [] })], stuck: [] }
+  const terms = (n) => within(stepItem(n)).queryAllByRole('term').map((each) => each.textContent)
+  const definitions = (n) => within(stepItem(n)).queryAllByRole('definition').map((each) => each.textContent)
+
+  it('shows the rows it is given as names and words, in their order, under the size of the step', () => {
+    renderSheet(DETAILED)
+    expect(terms(1)).toEqual(['This piece', 'Held by', 'Tools'])
+    expect(definitions(1)).toEqual(ABOUT.map((row) => row.text))
+    const list = stepItem(1).querySelector('dl')
+    expect(before(within(stepItem(1)).getByText('1 in long'), list)).toBe(true)
+    expect(before(list, within(stepItem(1)).getByText('Put board 1 up.'))).toBe(true)
+    // Each name is beside its own words.
+    for (const row of ABOUT) expect(within(stepItem(1)).getByText(row.name).nextElementSibling).toHaveTextContent(row.text)
+  })
+
+  it('shows nothing for a step with no rows, or none given', () => {
+    const { container } = renderSheet(DETAILED)
+    expect(terms(2)).toEqual([])
+    expect(terms(3)).toEqual([])
+    expect(container.querySelectorAll('dl')).toHaveLength(1)
+    expect(linesIn(stepItem(2))).toEqual(['Step 2: Board 2', '2 in long', 'Put board 2 up.'])
+  })
+
+  it('shows the same rows on a sheet with boxes, above the boxes, and gives them none', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <InstructionsSheet sheet={DETAILED} onTick={() => {}} />
+      </ThemeProvider>,
+    )
+    expect(terms(1)).toEqual(['This piece', 'Held by', 'Tools'])
+    const list = stepItem(1).querySelector('dl')
+    expect(within(list).queryByRole('checkbox')).toBeNull()
+    for (const each of within(stepItem(1)).getAllByRole('checkbox')) expect(before(list, each)).toBe(true)
+    expect(within(stepItem(1)).getAllByRole('checkbox')).toHaveLength(2)
+  })
+
+  it('leaves the lines of the step as they were', () => {
+    renderSheet(DETAILED)
+    expect(linesIn(stepItem(1))).toEqual(['Step 1: Board 1', '1 in long', 'Put board 1 up.', 'Check board 1.'])
+  })
+})
+
+describe('the piece drawings on the sheet', () => {
+  // A drawing as pieceViews gives one, made by hand: a board 20 in long and 10 in wide.
+  const view = (id, fields = {}) => ({
+    id,
+    title: `Board, seen at its ${id}`,
+    length: 640,
+    width: 320,
+    ends: { left: 'left', right: 'right' },
+    edges: { near: 'back edge', far: 'front edge' },
+    marks: [{ id: `${id}-hole`, kind: 'pocket', along: 0, across: 32, lines: ['1 in'] }],
+    notes: [`A note about the ${id}.`],
+    label: `The ${id} of the board.`,
+    ...fields,
+  })
+  const DRAWN = {
+    ...HEADER,
+    not_ready: [],
+    above: [],
+    steps: [
+      step(1, 'frame', { views: [view('underside')], about: [{ name: 'This piece', text: 'Board 1' }], checks: ['Check board 1.'] }),
+      step(2, 'frame', { views: [] }),
+      step(3, 'rods', { views: [view('right face'), view('left face')] }),
+      step(4, 'rods'),
+    ],
+    stuck: [],
+  }
+  const sheetWith = (props, sheet = DRAWN) => (
+    <ThemeProvider theme={theme}>
+      <InstructionsSheet sheet={sheet} {...props} />
+    </ThemeProvider>
+  )
+  const drawingsOf = (n) => within(stepItem(n)).queryAllByRole('img').map((img) => img.getAttribute('aria-label'))
+
+  it('draws none until they are turned on, and then one for each view of a step, in their order', () => {
+    const { rerender } = render(sheetWith({}))
+    expect(screen.queryAllByRole('img')).toEqual([])
+    rerender(sheetWith({ drawings: true }))
+    expect(drawingsOf(1)).toEqual(['The underside of the board.'])
+    expect(drawingsOf(2)).toEqual([])
+    expect(drawingsOf(3)).toEqual(['The right face of the board.', 'The left face of the board.'])
+    expect(drawingsOf(4)).toEqual([])
+    // Each with its title and its notes.
+    expect(within(stepItem(1)).getByText('Board, seen at its underside')).toBeInTheDocument()
+    expect(within(stepItem(1)).getByText('A note about the underside.')).toBeInTheDocument()
+  })
+
+  it('puts the drawings under what is said about the step and above where the board goes', () => {
+    render(sheetWith({ drawings: true }))
+    const drawing = within(stepItem(1)).getByRole('img')
+    expect(before(stepItem(1).querySelector('dl'), drawing)).toBe(true)
+    expect(before(drawing, within(stepItem(1)).getByText('Put board 1 up.'))).toBe(true)
+  })
+
+  it('leaves the lines of every step as they were, drawn or not', () => {
+    const plain = render(sheetWith({}))
+    const was = [1, 2, 3, 4].map((n) => linesIn(stepItem(n)))
+    plain.unmount()
+    render(sheetWith({ drawings: true }))
+    expect([1, 2, 3, 4].map((n) => linesIn(stepItem(n)))).toEqual(was)
+  })
+
+  it('has a button that shows them, and then one that hides them, with onDrawings', () => {
+    const onDrawings = vi.fn()
+    const { rerender } = render(sheetWith({ onDrawings }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show the piece drawings' }))
+    expect(onDrawings.mock.calls).toEqual([[true]])
+    // A sheet with no boxes has no count of steps done beside the button.
+    expect(screen.queryByRole('status')).toBeNull()
+    // The sheet keeps no choice of its own: nothing is drawn until it is told so.
+    expect(screen.queryAllByRole('img')).toEqual([])
+
+    rerender(sheetWith({ onDrawings, drawings: true }))
+    expect(screen.queryByRole('button', { name: 'Show the piece drawings' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the piece drawings' }))
+    expect(onDrawings.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('has the button above the steps, and leaves it off paper', () => {
+    render(sheetWith({ onDrawings: () => {} }))
+    const button = screen.getByRole('button', { name: 'Show the piece drawings' })
+    expect(before(button, stepItem(1))).toBe(true)
+    expect(button.closest('.print\\:hidden')).not.toBeNull()
+  })
+
+  it('has no button with no onDrawings, or when no step has a drawing', () => {
+    const { rerender } = render(sheetWith({ drawings: true }))
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getAllByRole('img')).toHaveLength(3)
+    const none = { ...DRAWN, steps: [step(1, 'frame', { views: [] }), step(2, 'frame')] }
+    rerender(sheetWith({ onDrawings: () => {}, drawings: true }, none))
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryAllByRole('img')).toEqual([])
+  })
+
+  it('has its button beside the count and the button that unticks, on a sheet with boxes', () => {
+    render(sheetWith({ onDrawings: () => {}, onTick: () => {}, onClearTicks: () => {}, ticks: ['board-1|Put board 1 up.'] }))
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Show the piece drawings', 'Untick every box'])
+    expect(screen.getByRole('status').parentElement).toContainElement(screen.getByRole('button', { name: 'Show the piece drawings' }))
+  })
+
+  it('draws them on paper as on the screen: nothing about a drawing is left off paper', () => {
+    render(sheetWith({ drawings: true }))
+    const figure = within(stepItem(1)).getByRole('img').closest('figure')
+    for (let each = figure; each !== stepItem(1); each = each.parentElement) expect(each.className).not.toMatch(/print:hidden/)
   })
 })

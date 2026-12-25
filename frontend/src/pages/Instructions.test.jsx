@@ -71,10 +71,8 @@ const STEPS = [
   'Step 8: Toe kick 1', 'Step 9: Shelf 1', 'Step 10: Shelf 2', 'Step 11: Shelf 3', 'Step 12: Shelf 4', 'Step 13: Shelf 5',
   'Step 14: Rod 2', 'Step 15: Rod 3', 'Step 16: Rod 1',
 ]
-const ABOVE = [
-  'The drawer boxes and their slides are not in these steps.',
-  'How the boards are joined to each other, and the screws for it, are not in these steps yet.',
-]
+const JIG = 'These steps join the boards with pocket-hole screws. You need a pocket-hole jig for them, and your tool answers do not list one.'
+const ABOVE = [JIG, 'The drawer boxes and their slides are not in these steps.']
 
 // The page on a route of its own, with a link to the same page for design 8.
 function openPage(id = '7') {
@@ -124,6 +122,8 @@ beforeEach(() => {
   assemblyPlan.mockReset()
   given.length = 0
   scenes.length = 0
+  // No box is ticked from the test before.
+  localStorage.clear()
 })
 afterEach(cleanup)
 
@@ -146,8 +146,9 @@ describe('opening the page', () => {
     expect(screen.queryByAltText('Loading')).not.toBeInTheDocument()
 
     expect(screen.getByRole('link', { name: 'Back to the design' })).toHaveAttribute('href', '/designs/7')
-    // Nothing to download: the steps have no PDF. The only buttons move through the steps.
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Back', 'Next'])
+    // Nothing to download: the steps have no PDF. One button shows the piece drawings, and
+    // the others move through the steps.
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Show the piece drawings', 'Back', 'Next'])
   })
 
   it('shows what the steps do not cover: above the steps, and as notes on the steps of the boards', async () => {
@@ -170,13 +171,14 @@ describe('opening the page', () => {
     // The space is 72 in wide, 96 in high and 24 in deep. Panel 4 ends at 72 in.
     expect(linesOfStep(6)).toEqual([
       'Step 6: Panel 4',
-      '83 1/4 in long, 14 in wide, 3/4 in thick',
+            '83 1/4 in long, 14 in wide, 3/4 in thick',
+      'Before it goes up, drill 3 pocket holes in its left face at its top end, 1 in, 7 in and 13 in from its back edge, for the screws into Shelf 5.',
       'Stand it on the floor, with its back edge against the back wall and its right face against the right wall.',
       'Check that it stands straight up.',
       'Hold it or prop it until it stands steady.',
     ])
     expect(linesOfStep(13).slice(3, 5)).toEqual(['Its left end is at the left wall.', 'Its right end is at the right wall.'])
-    expect(linesOfStep(2)[2]).toBe('Stand it on the floor, with its back edge against the back wall and its left face 30 in from the left wall.')
+    expect(linesOfStep(2)[3]).toBe('Stand it on the floor, with its back edge against the back wall and its left face 30 in from the left wall.')
   })
 
   it('gives the sheet one plain object: the header, then the plan as rows and words', async () => {
@@ -189,7 +191,7 @@ describe('opening the page', () => {
     expect(sheet).toMatchObject({ design_name: 'Hall closet', design_kind: 'Closet', revision: 12, all_measured: true, not_ready: [], above: ABOVE, stuck: [] })
     expect(sheet.generated_on).toMatch(/^\d\d\/\d\d\/\d{4}$/)
     expect(sheet.steps.map((step) => `Step ${step.n}: ${step.title}`)).toEqual(STEPS)
-    for (const step of sheet.steps) expect(Object.keys(step)).toEqual(['n', 'id', 'phase', 'title', 'size', 'caption', 'meets', 'checks', 'studs', 'notes'])
+    for (const step of sheet.steps) expect(Object.keys(step)).toEqual(['n', 'id', 'phase', 'title', 'size', 'caption', 'meets', 'checks', 'studs', 'before', 'fix', 'about', 'info', 'place', 'views', 'notes'])
     expect(sheet.steps[2]).toEqual({
       n: 3,
       id: 'rail-1',
@@ -200,6 +202,23 @@ describe('opening the page', () => {
       meets: ['Its left end meets the face of Panel 3.', 'Its right end meets the face of Panel 1.'],
       checks: ['Check that it is level.'],
       studs: [],
+      before: ['Before it goes up, drill 2 pocket holes in its front face at each end, 1 in and 2 1/2 in from its bottom edge, for the screws into Panel 3 and Panel 1.'],
+      fix: [
+        'Drive 2 screws through the pocket holes at its left end into Panel 3.',
+        'Drive 2 screws through the pocket holes at its right end into Panel 1.',
+        'Use this screw in the pocket holes: 1 1/4 in coarse-thread washer-head pocket-hole screw.',
+      ],
+      about: [
+        { name: 'This piece', text: 'Rail 1, a rail on the back wall' },
+        { name: 'Held by', text: 'Panel 3 (at its left end) and Panel 1 (at its right end)' },
+        { name: 'Tools', text: 'a tape measure, a drill, a level and a pocket-hole jig' },
+        { name: 'Have ready', text: '4 pocket-hole screws' },
+      ],
+      info: ['Use this screw in the pocket holes: 1 1/4 in coarse-thread washer-head pocket-hole screw.'],
+      // Where the rail is, in stored units: from and to across the wall, up from the floor and out from the back wall.
+      place: '24,960,2552,2664,0,24',
+      // One drawing: its front face, with the two holes at each end.
+      views: [expect.objectContaining({ title: 'Rail 1, seen at its front face' })],
       notes: ['No stud is marked as found on the back wall, so no wall screw has a place yet. Mark the studs you find.'],
     })
     expect(sheet.steps.map((step) => step.phase)).toEqual([...Array(7).fill('frame'), ...Array(6).fill('shelves'), ...Array(3).fill('rods')])
@@ -257,7 +276,7 @@ describe('opening the page', () => {
     openPage()
 
     const block = await screen.findByRole('region', { name: 'Before you start' })
-    expect(within(block).getAllByRole('listitem').map((item) => item.textContent)).toContain(ABOVE[1])
+    expect(within(block).getAllByRole('listitem')).toHaveLength(1)
     expect(stepHeadings()).toEqual(['Step 1: Rod 1'])
   })
 
@@ -818,7 +837,7 @@ describe('the 3D view', () => {
 
     expect(within(view()).getByText('The 3D view')).toBeInTheDocument()
     const props = scenes.at(-1)
-    expect(Object.keys(props).sort()).toEqual(['at', 'finish', 'onStep', 'steps', 'zone'])
+    expect(Object.keys(props).sort()).toEqual(['at', 'finish', 'joined', 'marks', 'onStep', 'steps', 'zone'])
     expect(props.zone).toBe(design.zone)
     expect(props.finish).toBe(design.finish)
     expect(props.at).toBe(1)
@@ -1037,5 +1056,756 @@ describe('a click on a board in the 3D view', () => {
     await click(2)
     expect(api.getDesign).toHaveBeenCalledTimes(1)
     expect(assemblyPlan).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('how the boards are joined', () => {
+  const POCKET = 'Use this screw in the pocket holes: 1 1/4 in coarse-thread washer-head pocket-hole screw.'
+  const above = () => within(screen.getByRole('region', { name: 'Before you start' })).getAllByRole('listitem').map((item) => item.textContent)
+  // The closet with these tool answers.
+  const withTools = (tools) => ({ ...READY, tool_profile: { tools, cutting: 'store', experience: 'none' } })
+
+  it('says on the step of a shelf which holes to drill before it goes up, and which screws fix it', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+
+    expect(linesOfStep(9)).toEqual([
+      'Step 9: Shelf 1',
+      '17 1/2 in long, 14 in wide, 3/4 in thick',
+      'Before it goes up, drill 3 pocket holes in its underside at each end, 1 in, 7 in and 13 in from its back edge, for the screws into Panel 1 and Panel 2.',
+      'Set it flat, with its top 36 in from the floor and its back edge against the back wall.',
+      'Its left end meets the face of Panel 1.',
+      'Its right end meets the face of Panel 2.',
+      'Check that it is level.',
+      'Drive 3 screws through the pocket holes at its left end into Panel 1.',
+      'Drive 3 screws through the pocket holes at its right end into Panel 2.',
+      POCKET,
+    ])
+  })
+
+  it('fixes the top shelf through the holes drilled in the panels at their own steps', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+
+    // Panel 3 is step 1 and the top shelf is step 13.
+    expect(linesOfStep(1)[2]).toBe('Before it goes up, drill 3 pocket holes in its right face at its top end, 1 in, 7 in and 13 in from its back edge, for the screws into Shelf 5.')
+    expect(linesOfStep(13).slice(-2)).toEqual(['Drive screws up into it through the pocket holes at the top of Panel 1, Panel 2, Panel 3 and Panel 4: 3 at each.', POCKET])
+  })
+
+  it('says on the step of a rod where its two supports go and how it is hung', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+
+    expect(linesOfStep(16)).toEqual([
+      'Step 16: Rod 1',
+      '29 1/4 in long',
+      'Before it is hung, screw the closed rod socket to the right face of Panel 3 and the open one to the left face of Panel 1, each with its middle 80 1/2 in from the floor and 11 in from the back wall.',
+      'Fix each with 3 of the screws packed with the sockets, and check that they are shorter than the panel is thick.',
+      'Hang it with its center 80 1/2 in from the floor and 11 in from the back wall.',
+      'Its left end meets the face of Panel 3.',
+      'Its right end meets the face of Panel 1.',
+      'Check that it is level.',
+      'Push one end into the closed socket, then lower the other end into the open one, which has its opening up.',
+    ])
+  })
+
+  it('no longer says that the joinery is not in the steps', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+    expect(screen.queryByText(/How the boards are joined/)).not.toBeInTheDocument()
+    expect(above()).toEqual(ABOVE)
+  })
+
+  it('says a pocket-hole jig is needed, first of all, when the tool answers of the design have none', async () => {
+    for (const design of [READY, withTools(['drill', 'level', 'stud_finder', 'table_saw']), withTools('unknown'), withTools([]), { ...READY, tool_profile: {} }]) {
+      api.getDesign.mockResolvedValue(design)
+      openPage()
+      await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+      expect(above()[0]).toBe(JIG)
+      expect(given.at(-1).above).toEqual(ABOVE)
+      cleanup()
+    }
+  })
+
+  it('does not say so when the tool answers have a pocket-hole jig', async () => {
+    api.getDesign.mockResolvedValue(withTools(['drill', 'pocket_hole_jig']))
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+    expect(above()).toEqual(['The drawer boxes and their slides are not in these steps.'])
+    expect(screen.queryByText(JIG)).not.toBeInTheDocument()
+    // The steps are the same with it or without it.
+    expect(linesOfStep(9)).toHaveLength(10)
+  })
+
+  it('asks for no jig for a design with no joint that takes one', async () => {
+    // One rod from wall to wall: nothing in the plan holds its ends.
+    api.getDesign.mockResolvedValue({ ...READY, parts: [{ id: 'rod-1', type: 'rod', x0: 0, x1: 2304, y: 2576, z: 352, contents: 'mixed' }] })
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+    expect(screen.queryByText(JIG)).not.toBeInTheDocument()
+    expect(given.at(-1).steps[0]).toMatchObject({ before: [], fix: [] })
+  })
+
+  it('says nothing of a jig for a design that is not ready, or one with no parts', async () => {
+    api.getDesign.mockResolvedValue(UNMEASURED)
+    openPage()
+    expect(await screen.findByText('The instructions for Hall closet are not ready yet.')).toBeInTheDocument()
+    expect(screen.queryByText(JIG)).not.toBeInTheDocument()
+    expect(given.at(-1).above).toEqual([])
+
+    cleanup()
+    api.getDesign.mockResolvedValue({ ...READY, parts: [] })
+    openPage()
+    expect(await screen.findByText('Nothing to build yet.')).toBeInTheDocument()
+    expect(given.at(-1).above).toEqual([])
+  })
+
+  it('works the joinery out once, with the plan, however often the page draws', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+    const first = given.at(-1)
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(scenes.at(-1).at).toBe(2))
+    expect(given.at(-1)).toEqual(first)
+    expect(assemblyPlan).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the fasteners in the 3D view', () => {
+  // The page at an address, with the Balanced closet.
+  async function opened(path) {
+    api.getDesign.mockResolvedValue(READY)
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <ThemeProvider theme={theme}>
+          <Routes>
+            <Route path="/designs/:id/instructions" element={<Instructions />} />
+          </Routes>
+        </ThemeProvider>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+  }
+  const marks = () => scenes.at(-1).marks
+
+  it('gives the view no marks at a step that puts in no fastener', async () => {
+    // Step 1 is Panel 3: it is drilled then, and screwed when the top shelf comes.
+    await opened('/designs/7/instructions')
+    expect(marks()).toEqual([])
+  })
+
+  it('gives the view the pocket holes of a shelf at its step, on the shelf', async () => {
+    // Step 9 is Shelf 1, from 30 3/4 to 48 1/4 in, with its underside 35 1/4 in up.
+    await opened('/designs/7/instructions?step=9')
+    expect(marks().map((mark) => [mark.kind, mark.board, ...mark.position])).toEqual([
+      ['pocket', 'shelf-1', 30.75, 35.25, 1], ['pocket', 'shelf-1', 30.75, 35.25, 7], ['pocket', 'shelf-1', 30.75, 35.25, 13],
+      ['pocket', 'shelf-1', 48.25, 35.25, 1], ['pocket', 'shelf-1', 48.25, 35.25, 7], ['pocket', 'shelf-1', 48.25, 35.25, 13],
+    ])
+  })
+
+  it('gives the view the holes in the four panels at the step of the top shelf, and the sockets at the step of a rod', async () => {
+    await opened('/designs/7/instructions?step=13')
+    expect(marks()).toHaveLength(12)
+    expect([...new Set(marks().map((mark) => mark.board))].sort()).toEqual(['panel-1', 'panel-2', 'panel-3', 'panel-4'])
+    cleanup()
+    await opened('/designs/7/instructions?step=16')
+    expect(marks().map((mark) => [mark.kind, mark.board]).sort()).toEqual([['socket', 'panel-1'], ['socket', 'panel-3']])
+  })
+
+  it('gives the view the marks of the new step when the reader moves', async () => {
+    await opened('/designs/7/instructions?step=8')
+    // Step 8 is the toe kick: two holes at each end.
+    expect(marks()).toHaveLength(4)
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(scenes.at(-1).at).toBe(9))
+    expect(marks()).toHaveLength(6)
+    expect(marks().every((mark) => mark.board === 'shelf-1')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await waitFor(() => expect(scenes.at(-1).at).toBe(8))
+    expect(marks().every((mark) => mark.board === 'kick-1')).toBe(true)
+  })
+
+  it('marks as many screws at a step as the words of the step tell the reader to drive', async () => {
+    await opened('/designs/7/instructions?step=9')
+    const told = given.at(-1).steps[8].fix.filter((line) => line.startsWith('Drive 3 screws')).length * 3
+    expect(told).toBe(6)
+    expect(marks().filter((mark) => mark.kind === 'pocket')).toHaveLength(told)
+  })
+})
+
+describe('boxes to tick', () => {
+  const STORE = 'diwh-instructions-ticks-7'
+  const POCKET = 'Use this screw in the pocket holes: 1 1/4 in coarse-thread washer-head pocket-hole screw.'
+  const stepItem = (n) => screen.getByRole('heading', { level: 3, name: new RegExp(`^Step ${n}:`) }).closest('ol > li')
+  const boxes = (n) => within(stepItem(n)).getAllByRole('checkbox')
+  const box = (n, line) => within(stepItem(n)).getByRole('checkbox', { name: line })
+  const ticked = () => screen.getAllByRole('checkbox').filter((each) => each.checked)
+  const progress = () => screen.getByRole('status').textContent
+  const stored = (key = STORE) => JSON.parse(localStorage.getItem(key))
+  const LEVEL = 'Check that it is level.'
+  // The key of the box beside this line on the board with this id: the id, where the
+  // board is in the golden plan, and the line.
+  const keyOf = (id, line, plan = BALANCED.result) => {
+    const { box } = plan.nodes.find((node) => node.id === id)
+    return `${id}@${[box.x0, box.x1, box.y0, box.y1, box.z0, box.z1].join(',')}|${line}`
+  }
+
+  async function opened(id) {
+    openPage(id)
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+  }
+
+  it('puts a box beside each thing to do on a step, and none beside what it meets or which screw to use', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+
+    expect(boxes(9).map((each) => each.closest('li').textContent)).toEqual([
+      'Before it goes up, drill 3 pocket holes in its underside at each end, 1 in, 7 in and 13 in from its back edge, for the screws into Panel 1 and Panel 2.',
+      'Set it flat, with its top 36 in from the floor and its back edge against the back wall.',
+      LEVEL,
+      'Drive 3 screws through the pocket holes at its left end into Panel 1.',
+      'Drive 3 screws through the pocket holes at its right end into Panel 2.',
+    ])
+    // Every line of the step is still there, in the order read.
+    expect(linesOfStep(9)).toHaveLength(10)
+    expect(linesOfStep(9).at(-1)).toBe(POCKET)
+    expect(ticked()).toEqual([])
+    expect(progress()).toBe('0 of 16 steps done')
+  })
+
+  it('ticks a box at a click, and remembers it in this browser for the design', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    expect(localStorage.getItem(STORE)).toBeNull()
+
+    fireEvent.click(box(9, LEVEL))
+    expect(box(9, LEVEL)).toBeChecked()
+    expect(stored()).toEqual([keyOf('shelf-1', LEVEL)])
+    // The same line on the next shelf has its own box.
+    expect(box(10, LEVEL)).not.toBeChecked()
+
+    fireEvent.click(box(10, LEVEL))
+    expect(stored()).toEqual([keyOf('shelf-1', LEVEL), keyOf('shelf-2', LEVEL)])
+    fireEvent.click(box(9, LEVEL))
+    expect(box(9, LEVEL)).not.toBeChecked()
+    expect(stored()).toEqual([keyOf('shelf-2', LEVEL)])
+  })
+
+  it('shows the ticks again when the page is opened again', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    fireEvent.click(box(9, LEVEL))
+    fireEvent.click(boxes(1)[0])
+    cleanup()
+
+    await opened()
+    expect(ticked().map((each) => each.closest('li').textContent)).toEqual([boxes(1)[0].closest('li').textContent, LEVEL])
+    expect(box(9, LEVEL)).toBeChecked()
+  })
+
+  it('marks a step done and counts it when its last box is ticked, and takes both back when one is unticked', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    const all = boxes(9)
+    for (const each of all.slice(0, -1)) fireEvent.click(each)
+    expect(within(stepItem(9)).queryByText('Done')).toBeNull()
+    expect(progress()).toBe('0 of 16 steps done')
+
+    fireEvent.click(boxes(9).at(-1))
+    expect(within(stepItem(9)).getByText('Done')).toBeInTheDocument()
+    expect(progress()).toBe('1 of 16 steps done')
+
+    fireEvent.click(boxes(9)[0])
+    expect(within(stepItem(9)).queryByText('Done')).toBeNull()
+    expect(progress()).toBe('0 of 16 steps done')
+  })
+
+  it('unticks every box of the design at a press of the button, and forgets them', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    expect(screen.queryByRole('button', { name: 'Untick every box' })).toBeNull()
+    fireEvent.click(box(9, LEVEL))
+    fireEvent.click(boxes(1)[0])
+    expect(ticked()).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Untick every box' }))
+    expect(ticked()).toEqual([])
+    expect(localStorage.getItem(STORE)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Untick every box' })).toBeNull()
+  })
+
+  it('keeps the ticks of each design apart: another design opens with its own', async () => {
+    api.getDesign.mockImplementation(async (id) => (String(id) === '8' ? OTHER : READY))
+    // A box of the other design is ticked from an earlier visit.
+    await opened('8')
+    const line = boxes(1)[0].closest('li').textContent
+    fireEvent.click(boxes(1)[0])
+    const kept = stored('diwh-instructions-ticks-8')
+    expect(kept).toHaveLength(1)
+    cleanup()
+
+    await opened('7')
+    expect(ticked()).toEqual([])
+    fireEvent.click(box(9, LEVEL))
+    expect(stored()).toEqual([keyOf('shelf-1', LEVEL)])
+
+    // Then the address changes to the other design, on the same page.
+    fireEvent.click(screen.getByRole('link', { name: 'The other design' }))
+    expect(await screen.findByText('Bedroom closet · Closet')).toBeInTheDocument()
+    await waitFor(() => expect(stepHeadings()).toHaveLength(9))
+    expect(ticked().map((each) => each.closest('li').textContent)).toEqual([line])
+    expect(progress()).toBe('0 of 9 steps done')
+    // A tick there is kept with that design, and the first design's are as they were.
+    fireEvent.click(boxes(2)[0])
+    expect(stored('diwh-instructions-ticks-8')).toHaveLength(2)
+    expect(stored('diwh-instructions-ticks-8')[0]).toBe(kept[0])
+    expect(stored()).toEqual([keyOf('shelf-1', LEVEL)])
+  })
+
+  it('shows no tick, and takes none, on the steps of the design before while another one loads', async () => {
+    // This page is not made again for another design, as it is in the app: the steps of
+    // the first design stay until the second has loaded.
+    let arrive
+    api.getDesign.mockImplementation((id) => (String(id) === '8' ? new Promise((resolve) => { arrive = resolve }) : Promise.resolve(READY)))
+    await opened('7')
+    fireEvent.click(box(9, LEVEL))
+    fireEvent.click(screen.getByRole('link', { name: 'The other design' }))
+    await waitFor(() => expect(api.getDesign.mock.calls.at(-1)[0]).toBe('8'))
+    expect(stepHeadings()).toHaveLength(16)
+    expect(ticked()).toEqual([])
+    // A click on a box of the first design now is kept with neither design.
+    fireEvent.click(box(10, LEVEL))
+    expect(ticked()).toEqual([])
+    expect(stored()).toEqual([keyOf('shelf-1', LEVEL)])
+    expect(localStorage.getItem('diwh-instructions-ticks-8')).toBeNull()
+
+    await act(async () => arrive(OTHER))
+    await waitFor(() => expect(stepHeadings()).toHaveLength(9))
+    expect(ticked()).toEqual([])
+    expect(localStorage.getItem('diwh-instructions-ticks-8')).toBeNull()
+    expect(stored()).toEqual([keyOf('shelf-1', LEVEL)])
+  })
+
+  it('shows the ticks of the design in the app, where the page is made again for each design', async () => {
+    localStorage.setItem(STORE, JSON.stringify([keyOf('shelf-1', LEVEL)]))
+    api.getDesign.mockImplementation(async (id) => (String(id) === '8' ? OTHER : READY))
+    openApp('/designs/7/instructions')
+    expect(await screen.findByText('Hall closet · Closet')).toBeInTheDocument()
+    expect(box(9, LEVEL)).toBeChecked()
+
+    fireEvent.click(screen.getByRole('link', { name: 'The other design' }))
+    expect(await screen.findByText('Bedroom closet · Closet')).toBeInTheDocument()
+    expect(ticked()).toEqual([])
+    fireEvent.click(boxes(1)[0])
+    expect(stored('diwh-instructions-ticks-8')).toHaveLength(1)
+    expect(stored()).toEqual([keyOf('shelf-1', LEVEL)])
+  })
+
+  it('does not tick a box whose line has changed since it was ticked, one of a board that is gone, or one of a board that has moved', async () => {
+    const stale = [
+      // The words of the line were other words.
+      keyOf('shelf-1', 'Set it flat, with its top 35 in from the floor and its back edge against the back wall.'),
+      // No board has this id now.
+      `shelf-99@0,1,2,3,4,5|${LEVEL}`,
+      // Shelf 3 was 2 in lower when this was ticked: the same id, the same words, another place.
+      keyOf('shelf-3', LEVEL).replace(/@(\d+),(\d+),(\d+),(\d+),/, (all, x0, x1, y0, y1) => `@${x0},${x1},${y0 - 64},${y1 - 64},`),
+      // Kept before the keys said where a board is.
+      `shelf-4|${LEVEL}`,
+    ]
+    expect(stale[2]).not.toBe(keyOf('shelf-3', LEVEL))
+    localStorage.setItem(STORE, JSON.stringify([...stale, keyOf('shelf-2', LEVEL)]))
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    expect(ticked().map((each) => each.closest('ol > li').querySelector('h3').textContent)).toEqual(['Step 10: Shelf 2'])
+    // And they are dropped at the next tick, so they never come back.
+    fireEvent.click(box(9, LEVEL))
+    expect(stored()).toEqual([keyOf('shelf-2', LEVEL), keyOf('shelf-1', LEVEL)])
+  })
+
+  it('offers nothing to untick when the only ticks kept are for boxes that are gone', async () => {
+    localStorage.setItem(STORE, JSON.stringify([`shelf-99@0,1,2,3,4,5|${LEVEL}`, `shelf-4|${LEVEL}`]))
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    expect(ticked()).toEqual([])
+    expect(progress()).toBe('0 of 16 steps done')
+    expect(screen.queryByRole('button', { name: 'Untick every box' })).toBeNull()
+  })
+
+  it('keeps a tick by where its board is: the keys of the page match the places of the plan', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    for (const step of given.at(-1).steps) {
+      const { box } = BALANCED.result.nodes.find((node) => node.id === step.id)
+      expect(step.place, step.title).toBe([box.x0, box.x1, box.y0, box.y1, box.z0, box.z1].join(','))
+    }
+    // No two steps share an id and a place.
+    const marks = given.at(-1).steps.map((step) => `${step.id}@${step.place}`)
+    expect(new Set(marks).size).toBe(16)
+  })
+
+  it('shows a tick made in another tab of this browser, and one unticked there', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    const elsewhere = (keys) => {
+      if (keys.length > 0) localStorage.setItem(STORE, JSON.stringify(keys))
+      else localStorage.removeItem(STORE)
+      act(() => { window.dispatchEvent(new StorageEvent('storage', { key: STORE })) })
+    }
+    elsewhere([keyOf('shelf-1', LEVEL)])
+    expect(box(9, LEVEL)).toBeChecked()
+    // A tick here is added to that one, not written over it.
+    fireEvent.click(box(10, LEVEL))
+    expect(stored()).toEqual([keyOf('shelf-1', LEVEL), keyOf('shelf-2', LEVEL)])
+    elsewhere([])
+    expect(ticked()).toEqual([])
+
+    // A change to what is kept for another design changes nothing here.
+    localStorage.setItem(STORE, JSON.stringify([keyOf('shelf-1', LEVEL)]))
+    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: 'diwh-instructions-ticks-8' })) })
+    expect(ticked()).toEqual([])
+  })
+
+  it('stops listening to other tabs when the page is left', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    const added = vi.spyOn(window, 'addEventListener')
+    const removed = vi.spyOn(window, 'removeEventListener')
+    try {
+      await opened()
+      const heard = added.mock.calls.filter(([type]) => type === 'storage').map(([, listener]) => listener)
+      expect(heard).toHaveLength(1)
+      cleanup()
+      expect(removed.mock.calls.filter(([type]) => type === 'storage').map(([, listener]) => listener)).toEqual(heard)
+    } finally {
+      added.mockRestore()
+      removed.mockRestore()
+    }
+  })
+
+  it('ticks and remembers at an address that writes the design with a zero in front', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    localStorage.setItem(STORE, JSON.stringify([keyOf('shelf-2', LEVEL)]))
+    await opened('07')
+    expect(box(10, LEVEL)).toBeChecked()
+    fireEvent.click(box(9, LEVEL))
+    expect(box(9, LEVEL)).toBeChecked()
+    expect(stored()).toEqual([keyOf('shelf-2', LEVEL), keyOf('shelf-1', LEVEL)])
+    expect(localStorage).toHaveLength(1)
+  })
+
+  it('changes nothing else at a tick: the same step, the same address, and nothing asked of the server or the engine', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(scenes.at(-1).at).toBe(2))
+    const sheet = given.at(-1)
+
+    fireEvent.click(box(9, LEVEL))
+    expect(screen.getByText('Step 2 of 16')).toBeInTheDocument()
+    expect(scenes.at(-1).at).toBe(2)
+    expect(stepItem(2)).toHaveAttribute('aria-current', 'step')
+    expect(given.at(-1)).toEqual(sheet)
+    expect(api.getDesign).toHaveBeenCalledTimes(1)
+    expect(assemblyPlan).toHaveBeenCalledTimes(1)
+    // The ticks are not in the sheet: it is the same object for paper, ticked or not.
+    expect(JSON.stringify(sheet)).not.toContain('shelf-1|')
+  })
+
+  it('keeps its ticks while the reader moves through the steps', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    fireEvent.click(boxes(1)[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(scenes.at(-1).at).toBe(2))
+    expect(boxes(1)[0]).toBeChecked()
+    expect(ticked()).toHaveLength(1)
+  })
+
+  it('still ticks, for as long as the page is open, where the browser keeps nothing', async () => {
+    const blocked = () => { throw new Error('blocked') }
+    const spies = [vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked), vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked), vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked)]
+    try {
+      api.getDesign.mockResolvedValue(READY)
+      await opened()
+      fireEvent.click(box(9, LEVEL))
+      expect(box(9, LEVEL)).toBeChecked()
+      fireEvent.click(screen.getByRole('button', { name: 'Untick every box' }))
+      expect(ticked()).toEqual([])
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+    }
+  })
+
+  it('has no box and no count for a design that is not ready, or one with no parts', async () => {
+    api.getDesign.mockResolvedValue(UNMEASURED)
+    openPage()
+    expect(await screen.findByText('The instructions for Hall closet are not ready yet.')).toBeInTheDocument()
+    expect(screen.queryAllByRole('checkbox')).toEqual([])
+    expect(screen.queryByRole('status')).toBeNull()
+
+    cleanup()
+    api.getDesign.mockResolvedValue({ ...READY, parts: [] })
+    openPage()
+    expect(await screen.findByText('Nothing to build yet.')).toBeInTheDocument()
+    expect(screen.queryAllByRole('checkbox')).toEqual([])
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('gives every step of the design one box or more, each with its own name on the step', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    for (let n = 1; n <= 16; n += 1) {
+      const names = boxes(n).map((each) => each.closest('li').textContent)
+      expect(names.length, `step ${n}`).toBeGreaterThan(0)
+      expect(new Set(names).size, `step ${n}`).toBe(names.length)
+    }
+    // 4 panels with 4 boxes, 3 rails with 5, the toe kick with 4, 4 shelves with 5, the top shelf with 4 and 3 rods with 5.
+    expect(screen.getAllByRole('checkbox')).toHaveLength(16 + 15 + 4 + 20 + 4 + 15)
+  })
+})
+
+describe('more about each step', () => {
+  const stepItem = (n) => screen.getByRole('heading', { level: 3, name: new RegExp(`^Step ${n}:`) }).closest('ol > li')
+  const about = (n) => Object.fromEntries(within(stepItem(n)).getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling.textContent]))
+
+  it('says under the heading of a step what the piece is, what holds it, the tools and what to have ready', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+
+    expect(about(9)).toEqual({
+      'This piece': 'Shelf 1, a shelf',
+      'Held by': 'Panel 1 (at its left end) and Panel 2 (at its right end)',
+      Tools: 'a tape measure, a drill, a level and a pocket-hole jig',
+      'Have ready': '6 pocket-hole screws',
+    })
+    expect(about(1)).toEqual({
+      'This piece': 'Panel 3, an upright panel',
+      'Held by': 'the floor',
+      Later: 'The pocket holes drilled in it now are for Shelf 5, which goes up at a later step.',
+      Tools: 'a tape measure, a drill, a level and a pocket-hole jig',
+    })
+    expect(about(16)).toMatchObject({ 'This piece': 'Rod 1, a hanging rod', 'Have ready': '2 rod sockets and their screws' })
+  })
+
+  it('has it on every step, and changes no line of the steps', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+    for (let n = 1; n <= 16; n += 1) expect(Object.keys(about(n)).slice(0, 1), `step ${n}`).toEqual(['This piece'])
+    expect(linesOfStep(9).slice(0, 3)).toEqual([
+      'Step 9: Shelf 1',
+      '17 1/2 in long, 14 in wide, 3/4 in thick',
+      'Before it goes up, drill 3 pocket holes in its underside at each end, 1 in, 7 in and 13 in from its back edge, for the screws into Panel 1 and Panel 2.',
+    ])
+  })
+
+  it('tells the sheet which lines only say more, so they get no box: the screw of the pocket holes', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+    const steps = given.at(-1).steps
+    expect(steps[8].info).toEqual(['Use this screw in the pocket holes: 1 1/4 in coarse-thread washer-head pocket-hole screw.'])
+    expect(steps[0].info).toEqual([])
+    // Every such line is a line of its own step.
+    for (const step of steps) for (const line of step.info) expect([...step.studs, ...step.fix]).toContain(line)
+  })
+
+  it('names the wall screw lines that only say more, for a rail with found studs', async () => {
+    const studs = golden('Hanging with studs marked')
+    api.getDesign.mockResolvedValue({ ...READY, parts: studs.design.parts, zone: { ...studs.design.zone, ...ROOM } })
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+    const rail = given.at(-1).steps.find((step) => step.id === 'rail-1')
+    expect(rail.info).toEqual(['Put 1 screw into each stud.', 'Use this screw: #10 x 2 1/2 in washer-head wood screw.', 'Use this screw in the pocket holes: 1 1/4 in coarse-thread washer-head pocket-hole screw.'])
+    expect(rail.about.at(-1)).toEqual({ name: 'Have ready', text: '4 pocket-hole screws and 2 wall screws' })
+    // The line that says where to screw has a box. The two that say more have none.
+    const item = stepItem(rail.n)
+    expect(within(item).getByRole('checkbox', { name: 'Screw it into the studs at 8 in and 24 in from the left wall.' })).toBeInTheDocument()
+    expect(within(item).queryByRole('checkbox', { name: /^Put 1 screw|^Use this screw/ })).toBeNull()
+  })
+})
+
+describe('the boards the piece is joined to, in the 3D view', () => {
+  it('gives the view none at the step of a panel, and the two panels at the step of the rail between them', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+    expect(scenes.at(-1).joined).toEqual([])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(scenes.at(-1).at).toBe(2))
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(scenes.at(-1).at).toBe(3))
+    expect(scenes.at(-1).joined).toEqual(['panel-1', 'panel-3'])
+  })
+
+  it('gives the view the same boards the words of the step say hold the piece', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    render(
+      <MemoryRouter initialEntries={['/designs/7/instructions?step=13']}>
+        <ThemeProvider theme={theme}>
+          <Routes>
+            <Route path="/designs/:id/instructions" element={<Instructions />} />
+          </Routes>
+        </ThemeProvider>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+    expect(scenes.at(-1).at).toBe(13)
+    expect(scenes.at(-1).joined).toEqual(['panel-1', 'panel-2', 'panel-3', 'panel-4', 'rail-1', 'rail-2', 'rail-3'])
+    expect(given.at(-1).steps[12].about[1]).toEqual({ name: 'Held by', text: 'the tops of Panel 1, Panel 2, Panel 3, Panel 4, Rail 1, Rail 2 and Rail 3' })
+  })
+})
+
+describe('the piece drawings', () => {
+  const stepItem = (n) => screen.getByRole('heading', { level: 3, name: new RegExp(`^Step ${n}:`) }).closest('ol > li')
+  const drawingsOf = (n) => within(stepItem(n)).queryAllByRole('img').map((img) => img.getAttribute('aria-label'))
+  const show = () => screen.getByRole('button', { name: 'Show the piece drawings' })
+  const hide = () => screen.getByRole('button', { name: 'Hide the piece drawings' })
+  const KEPT = 'diwh-instructions-drawings'
+
+  async function opened() {
+    api.getDesign.mockResolvedValue(READY)
+    openPage()
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+  }
+
+  it('are hidden when the page opens, with a button to show them', async () => {
+    await opened()
+    expect(screen.queryAllByRole('img')).toEqual([])
+    expect(show()).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Hide the piece drawings' })).toBeNull()
+    // The steps are given their drawings all the same: the sheet is what hides them.
+    expect(given.at(-1).steps.map((step) => step.views.length)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2])
+  })
+
+  it('are shown on every step that has one at a press of the button, and hidden at the next', async () => {
+    await opened()
+    fireEvent.click(show())
+    expect(drawingsOf(1)).toEqual(['Panel 3, seen at its right face: 3 pocket holes at its top end, 1 in, 7 in and 13 in from its back edge.'])
+    expect(drawingsOf(9)).toEqual(['Shelf 1, seen at its underside: 3 pocket holes at its left end, 1 in, 7 in and 13 in from its back edge; 3 pocket holes at its right end, 1 in, 7 in and 13 in from its back edge.'])
+    // The top shelf is screwed through holes drilled before: nothing is drilled in it.
+    expect(drawingsOf(13)).toEqual([])
+    // A rod has one for each panel a socket goes on, the closed one first.
+    expect(drawingsOf(16)).toEqual([
+      'Panel 3, seen at its right face: the middle of the closed rod socket, 80 1/2 in from the floor and 11 in from the back wall.',
+      'Panel 1, seen at its left face: the middle of the open rod socket, 80 1/2 in from the floor and 11 in from the back wall.',
+    ])
+    expect(screen.getAllByRole('img')).toHaveLength(12 + 6)
+
+    fireEvent.click(hide())
+    expect(screen.queryAllByRole('img')).toEqual([])
+    expect(show()).toBeInTheDocument()
+  })
+
+  it('say the same holes as the words of the step', async () => {
+    await opened()
+    fireEvent.click(show())
+    // "drill 3 pocket holes in its underside at each end, 1 in, 7 in and 13 in from its back edge"
+    expect(linesOfStep(9)).toContain('Before it goes up, drill 3 pocket holes in its underside at each end, 1 in, 7 in and 13 in from its back edge, for the screws into Panel 1 and Panel 2.')
+    const drawing = within(stepItem(9)).getByRole('img')
+    expect([...drawing.querySelectorAll('text')].map((text) => text.textContent).filter((text) => / in$/.test(text)).toSorted()).toEqual(['1 in', '1 in', '13 in', '13 in', '7 in', '7 in'])
+    expect(within(stepItem(9)).getByText('The 3 pocket holes at its left end are for the screws into Panel 1.')).toBeInTheDocument()
+    expect(within(stepItem(9)).getByText('The 3 pocket holes at its right end are for the screws into Panel 2.')).toBeInTheDocument()
+  })
+
+  it('change no box and no line of a step: they are between what is said about it and its boxes', async () => {
+    await opened()
+    const boxes = () => within(stepItem(9)).getAllByRole('checkbox').map((each) => each.closest('li').textContent)
+    const was = boxes()
+    fireEvent.click(show())
+    expect(boxes()).toEqual(was)
+    const drawing = within(stepItem(9)).getByRole('img')
+    const about = stepItem(9).querySelector('dl')
+    expect(about.compareDocumentPosition(drawing) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (const box of within(stepItem(9)).getAllByRole('checkbox')) expect(drawing.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('are remembered in this browser: shown again when the page is opened again, for any design', async () => {
+    await opened()
+    expect(localStorage.getItem(KEPT)).toBeNull()
+    fireEvent.click(show())
+    expect(localStorage.getItem(KEPT)).toBe('on')
+    cleanup()
+
+    api.getDesign.mockResolvedValue(OTHER)
+    openPage('8')
+    await screen.findByRole('heading', { level: 1, name: 'Instructions' })
+    expect(screen.getAllByRole('img').length).toBeGreaterThan(0)
+    fireEvent.click(hide())
+    expect(localStorage.getItem(KEPT)).toBe('off')
+    cleanup()
+
+    await opened()
+    expect(screen.queryAllByRole('img')).toEqual([])
+  })
+
+  it('stay as they are set while the reader moves through the steps and ticks boxes', async () => {
+    await opened()
+    fireEvent.click(show())
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(scenes.at(-1).at).toBe(2))
+    fireEvent.click(within(stepItem(9)).getAllByRole('checkbox')[0])
+    expect(screen.getAllByRole('img')).toHaveLength(18)
+    expect(hide()).toBeInTheDocument()
+    // Showing them asks the server and the engine for nothing more.
+    expect(api.getDesign).toHaveBeenCalledTimes(1)
+    expect(assemblyPlan).toHaveBeenCalledTimes(1)
+  })
+
+  it('still show and hide where the browser keeps nothing', async () => {
+    const blocked = () => { throw new Error('blocked') }
+    const spies = [vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked), vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)]
+    try {
+      await opened()
+      fireEvent.click(show())
+      expect(screen.getAllByRole('img')).toHaveLength(18)
+      fireEvent.click(hide())
+      expect(screen.queryAllByRole('img')).toEqual([])
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+    }
+  })
+
+  it('have no button for a design that is not ready, one with no parts, or one with nothing to drill', async () => {
+    api.getDesign.mockResolvedValue(UNMEASURED)
+    openPage()
+    expect(await screen.findByText('The instructions for Hall closet are not ready yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /piece drawings/ })).toBeNull()
+
+    cleanup()
+    api.getDesign.mockResolvedValue({ ...READY, parts: [] })
+    openPage()
+    expect(await screen.findByText('Nothing to build yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /piece drawings/ })).toBeNull()
+
+    // One rod from wall to wall: no hole and no socket.
+    cleanup()
+    localStorage.setItem(KEPT, 'on')
+    api.getDesign.mockResolvedValue({ ...READY, parts: [{ id: 'rod-1', type: 'rod', x0: 0, x1: 2304, y: 2576, z: 352, contents: 'mixed' }] })
+    openPage()
+    await screen.findByRole('heading', { level: 3, name: /^Step 1: / })
+    expect(screen.queryByRole('button', { name: /piece drawings/ })).toBeNull()
+    expect(screen.queryAllByRole('img')).toEqual([])
+  })
+
+  it('prints no warning while they are drawn', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      await opened()
+      fireEvent.click(show())
+      expect(screen.getAllByRole('img')).toHaveLength(18)
+      expect(error).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalled()
+    } finally {
+      error.mockRestore()
+      warn.mockRestore()
+    }
   })
 })

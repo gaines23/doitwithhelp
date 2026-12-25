@@ -167,6 +167,7 @@ export default function EditorLayout() {
                         step={design.step}
                         blocked={blocked}
                         onStep={(step) => dispatch({type: "set", name: "step", value: step})}
+                        instructionsTo={`/designs/${id}/instructions`}
                     />
 
                     {design.step === "tools" && (

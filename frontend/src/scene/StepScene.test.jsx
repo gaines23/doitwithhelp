@@ -25,7 +25,7 @@ vi.mock('./StepBoards.jsx', () => ({ default: (props) => keep('boards')(props) }
 // The real materials draw their wood on a canvas, which jsdom doesn't have. Each stands
 // in for itself as its name.
 vi.mock('./materials', () => ({
-    createMaterials: vi.fn(() => ({ birch: 'birch', white: 'white', dowel: 'dowel', metal: 'metal', highlight: 'highlight', dispose: vi.fn() })),
+    createMaterials: vi.fn(() => ({ birch: 'birch', white: 'white', dowel: 'dowel', metal: 'metal', highlight: 'highlight', joined: 'joined', dispose: vi.fn() })),
 }))
 
 const measured = (value) => ({ value, source: 'measured' })
@@ -49,7 +49,7 @@ describe('StepScene', () => {
         render(show())
         expect(given.boards.steps).toBe(STEPS)
         expect(given.boards.at).toBe(3)
-        expect(Object.keys(given.boards).sort()).toEqual(['anchor', 'at', 'ghost', 'highlight', 'material', 'onHover', 'onPick', 'rodMaterial', 'run', 'steps', 'still'])
+        expect(Object.keys(given.boards).sort()).toEqual(['anchor', 'at', 'ghost', 'highlight', 'joined', 'joinedMaterial', 'marks', 'material', 'onHover', 'onPick', 'rodMaterial', 'run', 'steps', 'still'])
     })
 
     it('draws the boards in the finish of the design: birch and metal unless it says otherwise', () => {
@@ -347,5 +347,83 @@ describe('playing the slide again', () => {
         expect(screen.getAllByRole('button').map((each) => each.textContent)).toEqual(['Show the finished design', 'Pull the boards apart'])
         expect(given.boards.still).toBe(true)
         expect(given.boards.run).toBe(0)
+    })
+})
+
+describe('the fasteners of the step, in the view', () => {
+    const MARKS = [
+        { id: 'a', kind: 'pocket', board: 'rail-1', position: [0.75, 80.75, 0.75] },
+        { id: 'b', kind: 'socket', board: 'panel-1', position: [30, 80.5, 11] },
+    ]
+
+    it('hands the marks it is given to the boards, as they are', () => {
+        render(show({ marks: MARKS }))
+        expect(given.boards.marks).toBe(MARKS)
+    })
+
+    it('hands on new marks when the step changes', () => {
+        const { rerender } = render(show({ at: 3, marks: MARKS }))
+        const next = [{ id: 'c', kind: 'wall', board: 'rail-2', position: [40, 81.5, 0.75] }]
+        rerender(show({ at: 5, marks: next }))
+        expect(given.boards.marks).toBe(next)
+        expect(given.boards.at).toBe(5)
+    })
+
+    it('draws no mark when it is given none', () => {
+        render(show())
+        expect(given.boards.marks).toBeUndefined()
+    })
+
+    it('keeps the marks while the boards are pulled apart or the rest is shown faint', () => {
+        render(show({ marks: MARKS }))
+        fireEvent.click(screen.getByRole('button', { name: /boards/ }))
+        fireEvent.click(screen.getByRole('button', { name: /the finished design$/ }))
+        expect(given.boards.marks).toBe(MARKS)
+        expect(given.boards.anchor).toEqual([36, 0, 0])
+        expect(given.boards.ghost).toBe(true)
+    })
+})
+
+describe('the boards the piece of the step is joined to, in the view', () => {
+    const KEY = 'Green: the piece of this step. Blue: the boards that hold it. Dots: its screws and sockets.'
+
+    it('hands the ids it is given to the boards, as they are, with the material to draw them in', () => {
+        const joined = ['panel-1', 'panel-3']
+        render(show({ joined }))
+        expect(given.boards.joined).toBe(joined)
+        expect(given.boards.joinedMaterial).toBe('joined')
+        // Not the material of the piece itself, nor of any other board.
+        expect(['highlight', 'birch', 'white']).not.toContain(given.boards.joinedMaterial)
+    })
+
+    it('hands on new ids when the step changes', () => {
+        const { rerender } = render(show({ at: 3, joined: ['panel-1', 'panel-3'] }))
+        const next = ['panel-1', 'panel-2']
+        rerender(show({ at: 5, joined: next }))
+        expect(given.boards.joined).toBe(next)
+    })
+
+    it('hands on none when it is given none', () => {
+        render(show())
+        expect(given.boards.joined).toBeUndefined()
+    })
+
+    it('keeps them while the boards are pulled apart or the rest is shown faint', () => {
+        const joined = ['panel-1', 'panel-3']
+        render(show({ joined }))
+        fireEvent.click(screen.getByRole('button', { name: /boards/ }))
+        fireEvent.click(screen.getByRole('button', { name: /the finished design$/ }))
+        expect(given.boards.joined).toBe(joined)
+    })
+
+    it('says what the colours and the dots are, in words, over the canvas and under the buttons', () => {
+        const { container } = render(show())
+        const key = screen.getByText(KEY)
+        const canvas = container.querySelector('svg')
+        expect(canvas).not.toContainElement(key)
+        expect(key.compareDocumentPosition(canvas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        for (const button of screen.getAllByRole('button')) expect(button.compareDocumentPosition(key) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        // The canvas still takes the height that is left.
+        expect(canvas.parentElement.className).toMatch(/\bflex-1\b/)
     })
 })

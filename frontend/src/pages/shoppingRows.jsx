@@ -16,7 +16,7 @@ function searchWords(line) {
     if (line.what === "sheets") return `${lengthText(line.thickness)} ${line.color} board ${bare(line.width)} x ${lengthText(line.length)}`;
     if (line.what === "edge_banding") return `${line.color} edge banding ${lengthText(line.thickness)}`;
     if (line.what === "rods") return `closet rod ${line.material} ${lengthText(line.diameter)}`;
-    if (line.what === "wall_screws") return line.name;
+    if (line.what === "wall_screws" || line.what === "pocket_screws") return line.name;
     return `closet rod socket ${lengthText(line.diameter)}`;
 }
 
@@ -69,7 +69,18 @@ export function materialRows(lines) {
         }
 
         // Two for each rod, so never one.
-        return { ...row, qty: line.count, unit: "sockets", name: "Rod sockets", spec: `For a ${lengthText(line.diameter)} rod` };
+        if (line.what === "pocket_screws") {
+            return {
+                ...row,
+                qty: line.count,
+                unit: line.count === 1 ? "screw" : "screws",
+                name: line.name,
+                spec: "To join the boards to each other",
+            };
+        }
+
+        // Two for each rod, so never one: a closed one for one end and an open one for the other.
+        return { ...row, qty: line.count, unit: "sockets", name: "Rod sockets", spec: `For a ${lengthText(line.diameter)} rod, one closed and one open for each rod` };
     });
 }
 

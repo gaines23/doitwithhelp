@@ -1,7 +1,7 @@
 // How one build step is worded. The rows come from the engine's own golden plans, through
 // buildSteps, so these tests break if the plan, the rows and their sentences drift apart.
 import { describe, it, expect } from 'vitest'
-import { stepText } from './stepText'
+import { stepText, studInfo, takesLevel } from './stepText'
 import { buildSteps } from './buildSteps'
 import fixtures from '../engine/fixtures/assembly.json'
 
@@ -317,5 +317,45 @@ describe('stepText', () => {
     empty.studs.push('changed')
     empty.checks.push('changed')
     expect(stepText(loose, 2304)).toMatchObject({ meets: [], studs: [], checks: [] })
+  })
+})
+
+describe('studInfo', () => {
+  it('gives the lines about the wall screws that only say more: how many, and which screw', () => {
+    const rail = rowOf(STUDS, 'rail-1')
+    expect(studInfo(rail)).toEqual(['Put 1 screw into each stud.', `Use this screw: ${SCREW}.`])
+    // The line that says where to screw is the thing to do, and is not one of them.
+    expect(textOf(STUDS, 'rail-1').studs).toEqual(['Screw it into the studs at 8 in and 24 in from the left wall.', ...studInfo(rail)])
+  })
+
+  it('gives none for a rail with no found stud, a shelf or a rod', () => {
+    expect(studInfo(rowOf(STUDS, 'rail-2'))).toEqual([])
+    expect(studInfo(rowOf(BALANCED, 'shelf-1'))).toEqual([])
+    expect(studInfo(rowOf(BALANCED, 'rod-1'))).toEqual([])
+  })
+
+  it('gives, at every step of every golden plan, all the wall screw lines but the first', () => {
+    for (const c of fixtures.cases) {
+      for (const row of buildSteps(c.result).steps) {
+        expect(studInfo(row), `${c.name}: ${row.label}`).toEqual(stepText(row, widthOf(c)).studs.slice(1))
+      }
+    }
+  })
+})
+
+describe('takesLevel', () => {
+  it('is so for a board that is checked for level or for standing straight up, and for no other', () => {
+    for (const c of fixtures.cases) {
+      for (const row of buildSteps(c.result).steps) {
+        const checks = stepText(row, widthOf(c)).checks
+        expect(takesLevel(row), `${c.name}: ${row.label}`).toBe(checks.includes(LEVEL) || checks.includes(UP))
+      }
+    }
+  })
+
+  it('is not so for a toe kick, nor for a board that nothing holds', () => {
+    expect(takesLevel(rowOf(BALANCED, 'kick-1'))).toBe(false)
+    expect(takesLevel(rowOf(SPLIT, 'divider-1'))).toBe(false)
+    expect(takesLevel(rowOf(BALANCED, 'panel-1'))).toBe(true)
   })
 })

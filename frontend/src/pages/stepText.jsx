@@ -72,6 +72,20 @@ function studTexts(meets) {
     return texts;
 }
 
+// The lines of `studs` that only say more about the line before them: how many screws go
+// into a stud, and which screw. They are nothing to do on their own, so a page that puts
+// a box to tick beside each thing to do puts none beside these. `step` is one row of
+// buildSteps(plan).steps.
+export function studInfo(step) {
+    return studTexts(step.meets).slice(1);
+}
+
+// Whether the checks of a step take a level: every check of how a board stands or lies
+// does. A toe kick has no such check, and neither has a board that nothing holds.
+export function takesLevel(step) {
+    return step.meets.length > 0 && ["panel", "divider", "shelf", "rail", "rod"].includes(step.type);
+}
+
 // What to check, and what to mind, before the next step: two lines at most. They come from
 // the way the board stands or lies, so no number is in them. A panel stands on its edge, so
 // it is held until another board steadies it. A toe kick has none, and neither has a board

@@ -3,13 +3,17 @@ import { Link, useParams } from 'react-router';
 import { Button, Spinner, Text, TextLink } from '../ui/ui';
 import { theme } from '../ui/theme';
 import { SPACES } from '../spaces';
-import { cutList, shoppingList, toolList } from '../engine';
+import { assemblyPlan, cutList, joinery, joineryLines, joineryTools, shoppingList, toolList } from '../engine';
 import NotFound from './NotFound';
 import { requiredToMeasure } from './Editor/tapeGroups';
 import ShoppingSheet from './ShoppingSheet';
 import { materialRows, pdfName, toolRows } from './shoppingRows';
 import { useDesign } from './useDesign';
 import { today } from './today';
+
+// What the list says when the joinery is in it and the wall screws are not: a design with
+// rails and no stud marked has no place for a wall screw yet.
+const WALL_SCREWS = "The screws that fix the rails to the wall studs are not in this list yet.";
 
 // The shopping list for one design, on a page of its own: what to buy, to read in the
 // store or to download.
@@ -26,11 +30,15 @@ export default function ShoppingList() {
     useEffect(() => {
         if (!design) return;
         let current = true;
-        cutList(design, { required: requiredToMeasure(design.space) })
-            .then((list) => shoppingList(list, design.finish))
-            .then((result) => {
-                if (current) setShop(result);
-            });
+        // The list, and the assembly plan with its joinery, which adds the screws that join
+        // the boards and the tools they take.
+        const options = { required: requiredToMeasure(design.space) };
+        Promise.all([
+            cutList(design, options).then((list) => shoppingList(list, design.finish)),
+            assemblyPlan(design, options).then((plan) => joinery(plan)),
+        ]).then(([list, plan]) => {
+            if (current) setShop({ ...list, plan });
+        });
         return () => { current = false };
     }, [design]);
 
@@ -38,6 +46,12 @@ export default function ShoppingList() {
     if (notFound) return <NotFound as="div" />;
     if (error) return <p>{error}</p>;
     if (!design || !shop) return <Spinner />;
+
+    // The joinery is in the list when both the list and the plan could be made.
+    const { plan } = shop;
+    const joined = shop.ready && plan.ready;
+    // Whether the design has rails whose wall screws have no row.
+    const noWallScrews = plan.joints.some((joint) => joint.kind === "at_back_wall") && !shop.lines.some((line) => line.what === "wall_screws");
 
     // Everything the sheet shows, as one plain object.
     const sheet = {
@@ -47,10 +61,15 @@ export default function ShoppingList() {
         generated_on: generatedOn,
         all_measured: !shop.blockers.some((blocker) => blocker.reason === "measure"),
         not_ready: shop.blockers.map((blocker) => blocker.message),
-        materials: materialRows(shop.lines),
-        // What has to be bought that no row covers, in the engine's words.
-        notes: shop.leftOut.map((entry) => entry.message),
-        tools: toolRows(toolList(design.tool_profile)),
+        materials: materialRows([...shop.lines, ...(joined ? joineryLines(plan) : [])]),
+        // What has to be bought that no row covers, in the engine's words. With the joinery
+        // in the list, the engine's line that screws are not listed says too much: it is
+        // left out, or cut down to the wall screws when those have no row.
+        notes: shop.leftOut.flatMap((entry) => {
+            if (entry.what !== "fixings" || !joined) return [entry.message];
+            return noWallScrews ? [WALL_SCREWS] : [];
+        }),
+        tools: toolRows([...toolList(design.tool_profile), ...(joined ? joineryTools(plan, design.tool_profile) : [])]),
     };
 
     // Makes the PDF and hands it to the browser. The PDF code is big, so it is loaded only

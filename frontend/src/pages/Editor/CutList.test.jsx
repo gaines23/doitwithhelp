@@ -78,20 +78,19 @@ const only = (label) => ({ current: [label], rows: [label], boards: [label] })
 const boardOf = (region, label) => [...region.querySelectorAll('svg g')].find((group) => group.querySelector('title')?.textContent === label)
 
 describe('CutList', () => {
-  it('links to the shopping list, the printable cut list and the instructions of the design, above the table', async () => {
+  it('links to the shopping list and the printable cut list of the design, above the table', async () => {
     const region = await show(BALANCED, null)
     const links = within(region).getAllByRole('link')
+    // The instructions are not here: the step bar's Continue to Instructions opens them.
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Shopping list', '/designs/7/shopping-list'],
       ['Printable cut list', '/designs/7/cut-list'],
-      ['Instructions', '/designs/7/instructions'],
     ])
-    // All three come before the table of boards.
+    // Both come before the table of boards.
     const table = within(region).getByRole('table')
     for (const link of links) expect(link.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // The new link is drawn as the printable cut list's is. Only the shopping list's is filled.
-    expect(links[2].className).toBe(links[1].className)
-    expect(links[2].className).not.toBe(links[0].className)
+    // Only the shopping list's is filled.
+    expect(links[1].className).not.toBe(links[0].className)
   })
 
   it('says why there is no list for a design that is not measured, with no table and no links', async () => {
@@ -110,28 +109,10 @@ describe('CutList', () => {
     expect(within(region).queryAllByRole('link')).toEqual([])
   })
 
-  it('keeps the three links, at the same addresses, while a board is selected and on the tools step', async () => {
+  it('keeps the two links, at the same addresses, while a board is selected and on the tools step', async () => {
     const region = await show({ ...BALANCED, step: 'tools' }, { kind: 'part', id: 'shelf-5' })
     const links = within(region).getAllByRole('link')
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/designs/7/shopping-list', '/designs/7/cut-list', '/designs/7/instructions'])
-    // Beside the other two in the panel, and reached with Tab as they are.
-    expect(links[2].parentElement).toBe(links[1].parentElement)
-    expect(links[2].tabIndex).toBe(links[1].tabIndex)
-  })
-
-  it('links to the instructions of a design with one rod and no panel', async () => {
-    // One rod from wall to wall: one row in the cut list, and no sheet to draw.
-    const rod = { ...BALANCED, parts: [{ id: 'rod-1', type: 'rod', x0: 0, x1: 2304, y: 2576, z: 352, contents: 'mixed' }] }
-    render(
-      <MemoryRouter>
-        <ThemeProvider theme={theme}>
-          <CutList design={rod} selection={null} onSelect={() => {}} />
-        </ThemeProvider>
-      </MemoryRouter>,
-    )
-    const region = await screen.findByRole('region', { name: 'Cut list' })
-    expect(await within(region).findByRole('link', { name: 'Instructions' })).toHaveAttribute('href', '/designs/7/instructions')
-    expect(within(within(region).getByRole('table')).getAllByRole('row')).toHaveLength(2)
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/designs/7/shopping-list', '/designs/7/cut-list'])
   })
 
   it('lists the rails with the boards: after the toe kick, before the rods, at their size to cut', async () => {
@@ -269,87 +250,6 @@ describe('the cut list in the editor', () => {
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   const SAVED = { ...BALANCED, id: 1, version: 1, name: 'Hall closet', description: '', step: 'design', card_image: '', updated_on: '2026-11-18T10:00:00Z' }
   
-  it('opens the instructions of the design when the Instructions link is clicked, and saves nothing', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (url) => {
-      if (url === '/api/auth/me/') return json(200, { user: { id: 1, email: 'me@example.com' }, signup_enabled: false })
-      if (url === '/api/designs/') return json(200, { designs: [SAVED] })
-      if (url === '/api/designs/1/') return json(200, SAVED)
-      if (url === '/api/designs/1/snapshots/') return json(200, { snapshots: [] })
-      return json(404, { detail: 'Not found.' })
-    }))
-    render(
-      <MemoryRouter initialEntries={['/designs/1']}>
-        <ThemeProvider theme={theme}>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
-        </ThemeProvider>
-      </MemoryRouter>,
-    )
-    const region = await screen.findByRole('region', { name: 'Cut list' })
-    fireEvent.click(await within(region).findByRole('link', { name: 'Instructions' }))
-
-    // The instructions page, for this design, in place of the editor.
-    expect(await screen.findByRole('heading', { level: 1, name: 'Instructions' })).toBeInTheDocument()
-    expect(screen.getByText('Hall closet · Closet')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 3, name: /^Step 1: / })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to the design' })).toHaveAttribute('href', '/designs/1')
-    expect(screen.queryByRole('region', { name: 'Cut list' })).toBeNull()
-    // The link stores no step on the design: every request only reads.
-    expect(fetch.mock.calls.map(([, opts = {}]) => opts.method ?? 'GET')).not.toContain('PUT')
-  })
-
-  it('shows the instructions of the design with an edit made just before the link is clicked: the page waits for its save', async () => {
-    // The server holds the save until it is let go. A read answers with what is stored, and
-    // one that arrives while the save is on its way is counted.
-    let letGo
-    const held = new Promise((resolve) => { letGo = resolve })
-    let stored = SAVED
-    let saving = false
-    let early = 0
-    vi.stubGlobal('fetch', vi.fn(async (url, opts = {}) => {
-      if (url === '/api/auth/me/') return json(200, { user: { id: 1, email: 'me@example.com' }, signup_enabled: false })
-      if (url === '/api/designs/') return json(200, { designs: [SAVED] })
-      if (url === '/api/designs/1/') {
-        if (saving) early += 1
-        return json(200, stored)
-      }
-      if (url === '/api/designs/1/snapshots/') return json(200, { snapshots: [] })
-      if (url === '/api/designs/1/1/' && opts.method === 'PUT') {
-        saving = true
-        await held
-        stored = { ...JSON.parse(opts.body), version: 2 }
-        saving = false
-        return json(200, stored)
-      }
-      return json(404, { detail: 'Not found.' })
-    }))
-    render(
-      <MemoryRouter initialEntries={['/designs/1']}>
-        <ThemeProvider theme={theme}>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
-        </ThemeProvider>
-      </MemoryRouter>,
-    )
-    const region = await screen.findByRole('region', { name: 'Cut list' })
-    const link = await within(region).findByRole('link', { name: 'Instructions' })
-    try {
-      fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Hall closet, renamed' } })
-      fireEvent.click(link)
-      // Leaving the editor sends the save at once, before the 1 s autosave would.
-      await waitFor(() => expect(saving).toBe(true))
-      await waitFor(() => expect(screen.queryByRole('region', { name: 'Cut list' })).toBeNull())
-    } finally {
-      // Also when a step above fails, so the held save can't keep design 1 waiting in the next test.
-      letGo()
-    }
-
-    expect(await screen.findByText('Hall closet, renamed · Closet')).toBeInTheDocument()
-    expect(early).toBe(0)
-  })
-
   it('marks a rail when its name is clicked, then a shelf when its board is clicked on the drawing', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url) => {
       if (url === '/api/auth/me/') return json(200, { user: { id: 1, email: 'me@example.com' }, signup_enabled: false })
