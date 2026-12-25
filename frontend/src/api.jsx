@@ -46,3 +46,8 @@ export const updateDesign = (id, version, changes) => request("PUT", `/api/desig
 export const deleteDesign = (id) => request("DELETE", `/api/designs/${id}/`);
 export const snapshots = async (id, signal) => (await request("GET", `/api/designs/${id}/snapshots/`, undefined, signal)).snapshots;
 export const createSnapshot = (id, copy) => request("POST", `/api/designs/${id}/snapshots/`, copy);
+// The boxes the user has ticked on the instructions of a design, as a list of keys. A change
+// is { add, remove }, keys to tick and to untick, or { ticks }, the whole list. Both give
+// back the list as the server now has it.
+export const getProgress = async (id, signal) => (await request("GET", `/api/designs/${id}/progress/`, undefined, signal)).ticks;
+export const updateProgress = async (id, change) => (await request("PUT", `/api/designs/${id}/progress/`, change)).ticks;

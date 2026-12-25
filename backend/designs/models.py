@@ -62,3 +62,23 @@ class DesignSnapshot(models.Model):
 
     class Meta:
         db_table = "design_snapshot"
+
+# How far one user's build of a design is: the boxes they have ticked on its instructions.
+# Kept apart from the design, so a tick never changes the design or its version, and a
+# design's steps are worked out fresh each time while the ticks stay.
+class BuildProgress(models.Model):
+    design = models.ForeignKey(Design, on_delete=models.CASCADE, related_name="progress")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="build_progress",
+    )
+    # The keys of the ticked boxes, as text, in the order they were ticked. What a key is
+    # made of is the frontend's: see tickKey in frontend/src/pages/ticks.jsx.
+    ticks = models.JSONField(default=list, blank=True)
+    created_on = models.DateTimeField(auto_now_add=True)
+    updated_on = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "build_progress"
+        constraints = (models.UniqueConstraint(fields=["design", "user"], name="build_progress_one_per_user"),)

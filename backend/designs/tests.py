@@ -1,8 +1,11 @@
+import threading
+
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import connections
 from rest_framework.test import APIClient
 
-from .models import Design, DesignSnapshot
+from .models import BuildProgress, Design, DesignSnapshot
 
 User = get_user_model()
 
@@ -16,6 +19,9 @@ def version_url(design_id, version):
 
 def snapshots_url(design_id):
     return f"/api/designs/{design_id}/snapshots/"
+
+def progress_url(design_id):
+    return f"/api/designs/{design_id}/progress/"
 
 # ---------- fixtures ----------
 
@@ -499,3 +505,210 @@ def test_save_snapshot_ignores_design_and_id_in_body(owner_client, owner, design
     assert response.json()["design"] == design.id
     assert response.json()["id"] != 9999
     assert other_design.snapshots.count() == 0
+
+# ---------- build progress: the boxes ticked on the instructions ----------
+
+LEVEL = "shelf-1@0,960,1128,1152,0,448|Check that it is level."
+FLAT = "shelf-1@0,960,1128,1152,0,448|Set it flat."
+HANG = "rod-1@0,960,2560,2592,336,368|Hang it."
+
+@pytest.mark.django_db
+def test_progress_of_a_design_nothing_was_ticked_on_is_empty(owner_client, design):
+    response = owner_client.get(progress_url(design.id))
+    assert response.status_code == 200
+    assert response.json() == {"ticks": []}
+    # Looking stores nothing.
+    assert BuildProgress.objects.count() == 0
+
+@pytest.mark.django_db
+def test_put_add_ticks_a_box_and_get_returns_it(owner_client, owner, design):
+    response = owner_client.put(progress_url(design.id), {"add": [LEVEL]}, format="json")
+    assert response.status_code == 200
+    assert response.json() == {"ticks": [LEVEL]}
+
+    assert owner_client.get(progress_url(design.id)).json() == {"ticks": [LEVEL]}
+    progress = BuildProgress.objects.get()
+    assert (progress.design_id, progress.user_id, progress.ticks) == (design.id, owner.id, [LEVEL])
+
+@pytest.mark.django_db
+def test_put_add_and_remove_change_only_the_keys_they_name(owner_client, design):
+    owner_client.put(progress_url(design.id), {"add": [LEVEL, FLAT]}, format="json")
+    response = owner_client.put(progress_url(design.id), {"add": [HANG], "remove": [LEVEL]}, format="json")
+    assert response.json() == {"ticks": [FLAT, HANG]}
+    # Removing a key that is not ticked, and adding one that is, change nothing.
+    response = owner_client.put(progress_url(design.id), {"add": [FLAT], "remove": [LEVEL]}, format="json")
+    assert response.json() == {"ticks": [FLAT, HANG]}
+    assert BuildProgress.objects.count() == 1
+
+@pytest.mark.django_db
+def test_put_add_keeps_what_another_device_ticked_since(owner, design):
+    # Two devices of one user, each with its own session, neither sending what the other ticked.
+    phone, laptop = APIClient(), APIClient()
+    phone.force_login(owner)
+    laptop.force_login(owner)
+    phone.put(progress_url(design.id), {"add": [LEVEL]}, format="json")
+    response = laptop.put(progress_url(design.id), {"add": [HANG]}, format="json")
+    assert response.json() == {"ticks": [LEVEL, HANG]}
+    assert phone.get(progress_url(design.id)).json() == {"ticks": [LEVEL, HANG]}
+
+@pytest.mark.django_db
+def test_put_ticks_replaces_the_whole_list_and_an_empty_one_unticks_everything(owner_client, design):
+    owner_client.put(progress_url(design.id), {"add": [LEVEL, FLAT]}, format="json")
+    response = owner_client.put(progress_url(design.id), {"ticks": [HANG, HANG, LEVEL]}, format="json")
+    # Each key once, in the order sent.
+    assert response.json() == {"ticks": [HANG, LEVEL]}
+    response = owner_client.put(progress_url(design.id), {"ticks": []}, format="json")
+    assert response.status_code == 200
+    assert response.json() == {"ticks": []}
+    # The row stays: nothing of a user's is hard-deleted.
+    assert BuildProgress.objects.get().ticks == []
+
+@pytest.mark.django_db
+def test_put_keeps_a_key_exactly_as_sent(owner_client, design):
+    odd = " shelf-1|Set it flat, with its top 36 in from the floor.  "
+    response = owner_client.put(progress_url(design.id), {"add": [odd]}, format="json")
+    assert response.json() == {"ticks": [odd]}
+
+@pytest.mark.django_db
+def test_progress_does_not_change_the_design_or_its_version(owner_client, design):
+    before = (design.version, design.updated_on, design.step)
+    owner_client.put(progress_url(design.id), {"add": [LEVEL]}, format="json")
+    design.refresh_from_db()
+    assert (design.version, design.updated_on, design.step) == before
+    assert "progress" not in owner_client.get(detail_url(design.id)).json()
+
+@pytest.mark.django_db
+def test_progress_is_kept_for_each_design(owner_client, owner, design):
+    second = Design.objects.create(owner=owner, name="Hall")
+    owner_client.put(progress_url(design.id), {"add": [LEVEL]}, format="json")
+    owner_client.put(progress_url(second.id), {"add": [HANG]}, format="json")
+    assert owner_client.get(progress_url(design.id)).json() == {"ticks": [LEVEL]}
+    assert owner_client.get(progress_url(second.id)).json() == {"ticks": [HANG]}
+
+@pytest.mark.django_db
+def test_progress_is_kept_for_each_user(owner_client, owner, other_user, design):
+    # Another user's ticks on the same design, as there would be if designs were shared.
+    BuildProgress.objects.create(design=design, user=other_user, ticks=[HANG])
+    assert owner_client.get(progress_url(design.id)).json() == {"ticks": []}
+    owner_client.put(progress_url(design.id), {"add": [LEVEL]}, format="json")
+    assert BuildProgress.objects.get(user=owner).ticks == [LEVEL]
+    assert BuildProgress.objects.get(user=other_user).ticks == [HANG]
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("method", ["get", "put"])
+def test_other_users_design_progress_returns_404_and_stores_nothing(other_client, design, method):
+    response = getattr(other_client, method)(progress_url(design.id), {"add": [LEVEL]}, format="json")
+    assert response.status_code == 404
+    assert BuildProgress.objects.count() == 0
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("method", ["get", "put"])
+def test_deleted_designs_progress_returns_404(owner_client, design, method):
+    owner_client.put(progress_url(design.id), {"add": [LEVEL]}, format="json")
+    owner_client.delete(detail_url(design.id))
+    response = getattr(owner_client, method)(progress_url(design.id), {"add": [HANG]}, format="json")
+    assert response.status_code == 404
+    # What was ticked is still stored with the deleted design.
+    assert BuildProgress.objects.get().ticks == [LEVEL]
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("method", ["get", "put"])
+def test_logged_out_progress_returns_403_and_stores_nothing(design, method):
+    response = getattr(APIClient(), method)(progress_url(design.id), {"add": [LEVEL]}, format="json")
+    assert response.status_code == 403
+    assert BuildProgress.objects.count() == 0
+
+@pytest.mark.django_db
+def test_put_progress_without_csrf_returns_403_and_stores_nothing(csrf_client, design):
+    response = csrf_client.put(progress_url(design.id), {"add": [LEVEL]}, format="json")
+    assert response.status_code == 403
+    assert BuildProgress.objects.count() == 0
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("body", [
+    {},
+    {"ticks": [LEVEL], "add": [HANG]},
+    {"ticks": [LEVEL], "remove": [HANG]},
+    {"ticks": "all"},
+    {"add": LEVEL},
+    {"add": [""]},
+    {"add": [None]},
+    {"add": [["nested"]]},
+    {"add": [{"key": LEVEL}]},
+    {"add": ["x" * 1001]},
+    {"remove": ["x" * 1001]},
+    {"ticks": ["x" * 1001]},
+    {"add": [LEVEL], "user": 2},
+    {"add": [LEVEL], "design": 2},
+    {"ticked": [LEVEL]},
+])
+def test_put_progress_that_is_not_a_change_returns_400_and_does_not_change(owner_client, design, body):
+    owner_client.put(progress_url(design.id), {"add": [FLAT]}, format="json")
+    response = owner_client.put(progress_url(design.id), body, format="json")
+    assert response.status_code == 400
+    assert BuildProgress.objects.get().ticks == [FLAT]
+
+@pytest.mark.django_db
+def test_put_progress_takes_a_key_of_1000_characters(owner_client, design):
+    key = "x" * 1000
+    assert owner_client.put(progress_url(design.id), {"add": [key]}, format="json").json() == {"ticks": [key]}
+
+@pytest.mark.django_db
+def test_put_progress_over_the_most_ticks_returns_400_and_does_not_change(owner_client, owner, design):
+    full = [f"key-{n}" for n in range(5000)]
+    BuildProgress.objects.create(design=design, user=owner, ticks=full)
+    response = owner_client.put(progress_url(design.id), {"add": ["one more"]}, format="json")
+    assert response.status_code == 400
+    assert BuildProgress.objects.get().ticks == full
+    # A key that is there already is no new tick, and a swap keeps the count.
+    assert owner_client.put(progress_url(design.id), {"add": ["key-7"]}, format="json").status_code == 200
+    assert owner_client.put(progress_url(design.id), {"add": ["one more"], "remove": ["key-0"]}, format="json").status_code == 200
+    assert owner_client.put(progress_url(design.id), {"ticks": full + ["one more"]}, format="json").status_code == 400
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("method", ["post", "delete", "patch"])
+def test_progress_takes_get_and_put_only(owner_client, design, method):
+    owner_client.put(progress_url(design.id), {"add": [LEVEL]}, format="json")
+    response = getattr(owner_client, method)(progress_url(design.id), {"add": [HANG]}, format="json")
+    assert response.status_code == 405
+    assert BuildProgress.objects.get().ticks == [LEVEL]
+
+@pytest.mark.django_db
+def test_deleting_a_user_or_a_design_row_takes_its_progress(owner, other_user, design):
+    BuildProgress.objects.create(design=design, user=owner, ticks=[LEVEL])
+    BuildProgress.objects.create(design=design, user=other_user, ticks=[HANG])
+    # The row of a user goes with that user, and no other row does.
+    other_user.delete()
+    assert [progress.user_id for progress in BuildProgress.objects.all()] == [owner.id]
+    assert Design.objects.filter(id=design.id).exists()
+    design.delete()
+    assert BuildProgress.objects.count() == 0
+
+# Real threads and real transactions: the row lock is what this is about, and a test that
+# runs inside one transaction cannot see it.
+@pytest.mark.django_db(transaction=True)
+def test_ticks_sent_at_the_same_moment_are_all_kept(owner):
+    for round_n in range(4):
+        # A design with no progress yet, so the first tick of each device also races to make the row.
+        design = Design.objects.create(owner=owner, name=f"Round {round_n}")
+        start = threading.Barrier(6)
+        statuses = []
+
+        def tick(n, design=design, start=start, statuses=statuses):
+            try:
+                client = APIClient()
+                client.force_login(owner)
+                start.wait()
+                statuses.append(client.put(progress_url(design.id), {"add": [f"key-{n}"]}, format="json").status_code)
+            finally:
+                connections.close_all()
+
+        threads = [threading.Thread(target=tick, args=(n,)) for n in range(6)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        assert statuses == [200] * 6
+        assert sorted(BuildProgress.objects.get(design=design).ticks) == [f"key-{n}" for n in range(6)]
+

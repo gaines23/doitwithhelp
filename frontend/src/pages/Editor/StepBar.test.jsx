@@ -91,6 +91,37 @@ describe('StepBar', () => {
     expect(screen.queryByText('The instructions')).toBeNull()
   })
 
+  it('takes only the first click of a double-click on the button that goes on', () => {
+    const onStep = show({ step: 'design' })
+    const button = within(bar()).getByRole('button', { name: 'Continue to Tools & Materials' })
+    // A browser numbers the clicks of a run in event.detail: 1, then 2.
+    fireEvent.click(button, { detail: 1 })
+    fireEvent.click(button, { detail: 2 })
+    fireEvent.click(button, { detail: 3 })
+    expect(onStep.mock.calls).toEqual([['tools']])
+    // A slower second click is a click of its own, and so is the keyboard, which has no number.
+    fireEvent.click(button, { detail: 1 })
+    fireEvent.click(button, { detail: 0 })
+    expect(onStep.mock.calls).toEqual([['tools'], ['tools'], ['tools']])
+  })
+
+  it('does not open the instructions at the second click of a double-click', () => {
+    show({ step: 'tools' })
+    const link = within(bar()).getByRole('link', { name: 'Continue to Instructions' })
+    fireEvent.click(link, { detail: 2 })
+    expect(screen.queryByText('The instructions')).toBeNull()
+    expect(bar()).toBeInTheDocument()
+    // A click of its own opens them.
+    fireEvent.click(link, { detail: 1 })
+    expect(screen.getByText('The instructions')).toBeInTheDocument()
+  })
+
+  it('opens the instructions from the keyboard, which gives a click no number', () => {
+    show({ step: 'tools' })
+    fireEvent.click(within(bar()).getByRole('link', { name: 'Continue to Instructions' }), { detail: 0 })
+    expect(screen.getByText('The instructions')).toBeInTheDocument()
+  })
+
   it('goes back to Design from Tools & Materials by storing the step', () => {
     const onStep = show({ step: 'tools' })
     fireEvent.click(within(bar()).getByRole('button', { name: 'Back to Design' }))
@@ -137,6 +168,7 @@ describe('the step bar in the editor', () => {
       if (url === '/api/designs/') return json(200, { designs: [SAVED] })
       if (url === '/api/designs/1/') return json(200, SAVED)
       if (url === '/api/designs/1/snapshots/') return json(200, { snapshots: [] })
+      if (url === '/api/designs/1/progress/') return json(200, { ticks: [] })
       return json(404, { detail: 'Not found.' })
     }))
     openEditor()
@@ -152,12 +184,34 @@ describe('the step bar in the editor', () => {
     expect(fetch.mock.calls.map(([, opts = {}]) => opts.method ?? 'GET')).not.toContain('PUT')
   })
 
+  it('stays on Tools & Materials when Continue is double-clicked on the Design step: the second click does not open the instructions', async () => {
+    // The server answers a save with the design it was sent, one version on.
+    const AT_DESIGN = { ...SAVED, step: 'design' }
+    vi.stubGlobal('fetch', vi.fn(async (url, opts = {}) => {
+      if (url === '/api/auth/me/') return json(200, { user: { id: 1, email: 'me@example.com' }, signup_enabled: false })
+      if (url === '/api/designs/') return json(200, { designs: [AT_DESIGN] })
+      if (url === '/api/designs/1/') return json(200, AT_DESIGN)
+      if (url === '/api/designs/1/snapshots/') return json(200, { snapshots: [] })
+      if (url === '/api/designs/1/progress/') return json(200, { ticks: [] })
+      if (url === '/api/designs/1/1/' && opts.method === 'PUT') return json(200, { ...JSON.parse(opts.body), version: 2 })
+      return json(404, { detail: 'Not found.' })
+    }))
+    openEditor()
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue to Tools & Materials' }), { detail: 1 })
+    // The same place on the screen now holds the way into the instructions.
+    fireEvent.click(await screen.findByRole('link', { name: 'Continue to Instructions' }), { detail: 2 })
+    expect(screen.getByRole('region', { name: 'Steps' })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Steps' })).getByText('Step 2 of 3 · Tools & Materials')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: 'Instructions' })).toBeNull()
+  })
+
   it('has no other way into the instructions: the cut list links to the two lists only', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url) => {
       if (url === '/api/auth/me/') return json(200, { user: { id: 1, email: 'me@example.com' }, signup_enabled: false })
       if (url === '/api/designs/') return json(200, { designs: [SAVED] })
       if (url === '/api/designs/1/') return json(200, SAVED)
       if (url === '/api/designs/1/snapshots/') return json(200, { snapshots: [] })
+      if (url === '/api/designs/1/progress/') return json(200, { ticks: [] })
       return json(404, { detail: 'Not found.' })
     }))
     openEditor()
@@ -184,6 +238,7 @@ describe('the step bar in the editor', () => {
         return json(200, stored)
       }
       if (url === '/api/designs/1/snapshots/') return json(200, { snapshots: [] })
+      if (url === '/api/designs/1/progress/') return json(200, { ticks: [] })
       if (url === '/api/designs/1/1/' && opts.method === 'PUT') {
         saving = true
         await held

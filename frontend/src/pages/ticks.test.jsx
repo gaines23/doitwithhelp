@@ -1,10 +1,8 @@
-// The boxes ticked on the instructions of a design: their keys, which lines get a box, and
-// how the ticks are remembered in the browser.
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+// The boxes ticked on the instructions of a design: their keys, and which lines get a box.
+// How the ticks are loaded and saved is tested in useTicks.test.jsx.
+import { describe, it, expect } from 'vitest'
 
-import { loadTicks, saveTicks, taskLines, tickKey, watchTicks } from './ticks'
-
-const STORE = 'diwh-instructions-ticks-7'
+import { taskLines, tickKey } from './ticks'
 
 // A step of the sheet made by hand, with a line of every kind.
 const STEP = {
@@ -18,9 +16,6 @@ const STEP = {
   fix: ['Drive 2 screws into Panel 1.', 'Use this screw in the pocket holes: a pocket screw.'],
   notes: ['A note.'],
 }
-
-beforeEach(() => localStorage.clear())
-afterEach(() => vi.restoreAllMocks())
 
 describe('tickKey', () => {
   it('is the id of the board of the step, where the board is, and the words of the line', () => {
@@ -73,86 +68,5 @@ describe('taskLines', () => {
     const was = JSON.stringify(STEP)
     taskLines(STEP).push('changed')
     expect(JSON.stringify(STEP)).toBe(was)
-  })
-})
-
-describe('the ticks remembered in the browser', () => {
-  it('has none for a design nothing was ticked on', () => {
-    expect(loadTicks('7')).toEqual([])
-  })
-
-  it('gives back what was saved, for that design only', () => {
-    saveTicks('7', ['shelf-1|Put it up.', 'rod-1|Hang it.'])
-    expect(loadTicks('7')).toEqual(['shelf-1|Put it up.', 'rod-1|Hang it.'])
-    expect(loadTicks('8')).toEqual([])
-    expect(localStorage.getItem(STORE)).toBe('["shelf-1|Put it up.","rod-1|Hang it."]')
-    // A design id that starts like another's is another design.
-    expect(loadTicks('77')).toEqual([])
-  })
-
-  it('keeps the latest save, and forgets the design when nothing is ticked', () => {
-    saveTicks('7', ['a|b'])
-    saveTicks('7', ['c|d'])
-    expect(loadTicks('7')).toEqual(['c|d'])
-    saveTicks('7', [])
-    expect(localStorage.getItem(STORE)).toBeNull()
-    expect(localStorage).toHaveLength(0)
-  })
-
-  it('has none when what is stored is not a list of text, and keeps only the text of a list', () => {
-    for (const stored of ['not json', '{"a":1}', '"text"', '7', 'null']) {
-      localStorage.setItem(STORE, stored)
-      expect(loadTicks('7'), stored).toEqual([])
-    }
-    localStorage.setItem(STORE, '["a|b", 3, null, ["c"], "d|e"]')
-    expect(loadTicks('7')).toEqual(['a|b', 'd|e'])
-  })
-
-  it('takes an address written with a zero in front as the same design', () => {
-    saveTicks('07', ['a|b'])
-    expect(localStorage.getItem(STORE)).toBe('["a|b"]')
-    expect(loadTicks('7')).toEqual(['a|b'])
-    expect(loadTicks('07')).toEqual(['a|b'])
-  })
-
-  it('has none, and fails nothing, where the browser lets nothing be read or kept', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw new Error('blocked') })
-    expect(loadTicks('7')).toEqual([])
-    expect(() => saveTicks('7', ['a|b'])).not.toThrow()
-    expect(() => saveTicks('7', [])).not.toThrow()
-  })
-})
-
-describe('watchTicks', () => {
-  const change = (key) => window.dispatchEvent(new StorageEvent('storage', { key }))
-
-  it('calls back when another tab changes the ticks of the design, or clears everything', () => {
-    const onChange = vi.fn()
-    const stop = watchTicks('7', onChange)
-    change(STORE)
-    expect(onChange).toHaveBeenCalledTimes(1)
-    // A key of null is what a browser sends when everything kept is cleared.
-    change(null)
-    expect(onChange).toHaveBeenCalledTimes(2)
-    stop()
-  })
-
-  it('does not call back for another design, or for anything else kept in the browser', () => {
-    const onChange = vi.fn()
-    const stop = watchTicks('7', onChange)
-    change('diwh-instructions-ticks-8')
-    change('diwh-instructions-ticks-77')
-    change('diwh-scene-motion')
-    expect(onChange).not.toHaveBeenCalled()
-    stop()
-  })
-
-  it('stops when the function it gives back is called', () => {
-    const onChange = vi.fn()
-    watchTicks('7', onChange)()
-    change(STORE)
-    expect(onChange).not.toHaveBeenCalled()
   })
 })

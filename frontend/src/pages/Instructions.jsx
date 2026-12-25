@@ -15,7 +15,7 @@ import { joinSteps } from './joinSteps';
 import { joinInfo, joinText } from './joinText';
 import { stepMarks } from '../scene/stepMarks';
 import { stepDetail } from './stepDetail';
-import { loadTicks, saveTicks, taskLines, tickKey, watchTicks } from './ticks';
+import { useTicks } from './useTicks';
 import { stepJoined } from '../scene/stepJoined';
 import { pieceViews } from './pieceViews';
 
@@ -72,13 +72,9 @@ export default function Instructions() {
         return () => { current = false };
     }, [design]);
 
-    // The boxes the builder has ticked, by their keys: see ticks.jsx. They are remembered in
-    // this browser for each design, so a build can be left and come back to. When the
-    // address changes to another design, the ticks of that design are read in.
-    const [kept, setKept] = useState(() => ({ id, keys: loadTicks(id) }));
-    if (kept.id !== id) setKept({ id, keys: loadTicks(id) });
-    // A tick made in another tab or window of this browser shows here too.
-    useEffect(() => watchTicks(id, () => setKept({ id, keys: loadTicks(id) })), [id]);
+    // The boxes the builder has ticked, by their keys: see ticks.jsx. They are kept on the
+    // server for each user, so a build can be left and picked up again on any device.
+    const progress = useTicks(id);
 
     // Whether the flat drawings of the pieces are shown with the steps: an extra the reader
     // turns on, and the page remembers.
@@ -132,17 +128,17 @@ export default function Instructions() {
 
     // While another design loads, the steps on the page are still the last design's: they
     // show no tick and take none, so no tick is kept with a design it was not made on.
-    const own = kept.id === id && design.id === Number(id);
-    // Only a tick whose box is on the sheet counts. One kept for a line that has changed
-    // since, or for a board that is gone or moved, is dropped at the next tick.
-    const boxes = new Set(sheet.steps.flatMap((step) => taskLines(step).map((line) => tickKey(step, line))));
-    const ticks = own ? kept.keys.filter((key) => boxes.has(key)) : [];
-    const keepTicks = (keys) => {
-        if (!own) return;
-        setKept({ id, keys });
-        saveTicks(id, keys);
+    const own = design.id === Number(id);
+    // A tick kept for a line that has changed since, or for a board that is gone or moved,
+    // ticks nothing: the sheet has no box with its key. It stays on the server until every
+    // box is unticked: nothing here removes a tick the user did not untick.
+    const ticks = own ? progress.ticks : [];
+    const tick = (key, on) => {
+        if (own) progress.change(on ? { add: [key] } : { remove: [key] });
     };
-    const tick = (key, on) => keepTicks(on ? [...ticks.filter((each) => each !== key), key] : ticks.filter((each) => each !== key));
+    const clearTicks = () => {
+        if (own) progress.change({ ticks: [] });
+    };
 
     // The step the reader is at, and the way to another one: a new address.
     const count = sheet.steps.length;
@@ -168,9 +164,15 @@ export default function Instructions() {
                 </section>
             )}
             
+            {/* That the ticks could not be loaded or saved. Over what scrolls, so it is in view
+                whichever step the reader is at, and said at once to a screen reader. Not for paper. */}
+            {count > 0 && progress.message !== "" && (
+                <Text small role="alert" className="shrink-0 border-l-2 border-ink bg-surface px-3 py-2 print:hidden">{progress.message}</Text>
+            )}
+
             {/* The words scroll here, on their own, under the 3D view. */}
             <div className="min-h-0 flex-1 overflow-y-auto print:overflow-visible">
-                <InstructionsSheet sheet={sheet} current={at} ticks={ticks} onTick={tick} onClearTicks={() => keepTicks([])} drawings={drawings} onDrawings={showDrawings} />
+                <InstructionsSheet sheet={sheet} current={at} ticks={ticks} onTick={tick} onClearTicks={clearTicks} drawings={drawings} onDrawings={showDrawings} />
                 {/* Outside the sheet, which is the paper. It stays at the bottom of what
                     scrolls, so it is in reach at every step. */}
                 {count > 0 && (

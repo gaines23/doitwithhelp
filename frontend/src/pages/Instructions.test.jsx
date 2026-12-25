@@ -114,15 +114,33 @@ const stepHeadings = () => screen.queryAllByRole('heading', { level: 3, name: /^
 const linesOfStep = (n) => [...screen.getByRole('heading', { level: 3, name: new RegExp(`^Step ${n}:`) }).closest('ol > li').querySelectorAll('h3, p, ul > li')].map((line) => line.textContent)
 const reasons = () => screen.getAllByRole('listitem').map((item) => item.textContent)
 
+// The ticks the server holds for each design, by its id, and what it does with a change:
+// the whole list, or keys taken out and keys added at the end, each key once.
+const progress = new Map()
+const changedBy = (keys, change) => (change.ticks ? [...new Set(change.ticks)] : [...new Set([...keys.filter((key) => !(change.remove ?? []).includes(key)), ...(change.add ?? [])])])
+function serveProgress() {
+  api.getProgress.mockImplementation(async (id) => [...(progress.get(String(Number(id))) ?? [])])
+  api.updateProgress.mockImplementation(async (id, change) => {
+    const design = String(Number(id))
+    progress.set(design, changedBy(progress.get(design) ?? [], change))
+    return [...progress.get(design)]
+  })
+}
+
 beforeEach(() => {
   api.getDesign.mockReset()
   api.getMe.mockReset()
   api.designs.mockReset()
+  // The server keeps no tick from the test before.
+  api.getProgress.mockReset()
+  api.updateProgress.mockReset()
+  progress.clear()
+  serveProgress()
   // Back to the real engine, with nothing kept from the test before.
   assemblyPlan.mockReset()
   given.length = 0
   scenes.length = 0
-  // No box is ticked from the test before.
+  // Nothing is kept in the browser from the test before.
   localStorage.clear()
 })
 afterEach(cleanup)
@@ -748,11 +766,12 @@ describe('moving through the steps', () => {
     for (const n of [2, 3, 4]) await press(next(), n)
     await press(back(), 3)
 
-    // One design loaded, one plan asked for, and no other call to the server.
+    // One design loaded with the boxes ticked on it, one plan asked for, and no other call to the server.
     expect(api.getDesign).toHaveBeenCalledTimes(1)
+    expect(api.getProgress).toHaveBeenCalledTimes(1)
     expect(assemblyPlan).toHaveBeenCalledTimes(1)
     for (const [name, call] of Object.entries(api)) {
-      if (vi.isMockFunction(call) && name !== 'getDesign') expect(call, name).not.toHaveBeenCalled()
+      if (vi.isMockFunction(call) && name !== 'getDesign' && name !== 'getProgress') expect(call, name).not.toHaveBeenCalled()
     }
     expect(fetch).not.toHaveBeenCalled()
     // The design is as it was, and so is what the sheet is given: the step is not in it.
@@ -1239,20 +1258,22 @@ describe('the fasteners in the 3D view', () => {
 })
 
 describe('boxes to tick', () => {
-  const STORE = 'diwh-instructions-ticks-7'
   const POCKET = 'Use this screw in the pocket holes: 1 1/4 in coarse-thread washer-head pocket-hole screw.'
+  const LOAD_FAILED = "Couldn't load the boxes you ticked before. Check your connection and reload."
+  const SAVE_FAILED = "Couldn't save that. Check your connection and try again."
   const stepItem = (n) => screen.getByRole('heading', { level: 3, name: new RegExp(`^Step ${n}:`) }).closest('ol > li')
   const boxes = (n) => within(stepItem(n)).getAllByRole('checkbox')
   const box = (n, line) => within(stepItem(n)).getByRole('checkbox', { name: line })
   const ticked = () => screen.getAllByRole('checkbox').filter((each) => each.checked)
-  const progress = () => screen.getByRole('status').textContent
-  const stored = (key = STORE) => JSON.parse(localStorage.getItem(key))
+  const count = () => screen.getByRole('status').textContent
+  // What the server holds for a design.
+  const saved = (id = '7') => progress.get(id) ?? []
   const LEVEL = 'Check that it is level.'
   // The key of the box beside this line on the board with this id: the id, where the
   // board is in the golden plan, and the line.
   const keyOf = (id, line, plan = BALANCED.result) => {
-    const { box } = plan.nodes.find((node) => node.id === id)
-    return `${id}@${[box.x0, box.x1, box.y0, box.y1, box.z0, box.z1].join(',')}|${line}`
+    const { box: place } = plan.nodes.find((node) => node.id === id)
+    return `${id}@${[place.x0, place.x1, place.y0, place.y1, place.z0, place.z1].join(',')}|${line}`
   }
 
   async function opened(id) {
@@ -1275,36 +1296,72 @@ describe('boxes to tick', () => {
     expect(linesOfStep(9)).toHaveLength(10)
     expect(linesOfStep(9).at(-1)).toBe(POCKET)
     expect(ticked()).toEqual([])
-    expect(progress()).toBe('0 of 16 steps done')
+    expect(count()).toBe('0 of 16 steps done')
   })
 
-  it('ticks a box at a click, and remembers it in this browser for the design', async () => {
+  it('asks the server for the boxes ticked on the design in the address, and ticks them', async () => {
+    progress.set('7', [keyOf('shelf-1', LEVEL), keyOf('shelf-2', LEVEL)])
     api.getDesign.mockResolvedValue(READY)
     await opened()
-    expect(localStorage.getItem(STORE)).toBeNull()
+    await waitFor(() => expect(ticked()).toHaveLength(2))
+    expect(box(9, LEVEL)).toBeChecked()
+    expect(box(10, LEVEL)).toBeChecked()
+    expect(api.getProgress).toHaveBeenCalledTimes(1)
+    expect(api.getProgress.mock.calls[0][0]).toBe('7')
+    // Showing them saves nothing.
+    expect(api.updateProgress).not.toHaveBeenCalled()
+  })
+
+  it('ticks a box at a click, at once, and saves that one tick on the server', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
 
     fireEvent.click(box(9, LEVEL))
     expect(box(9, LEVEL)).toBeChecked()
-    expect(stored()).toEqual([keyOf('shelf-1', LEVEL)])
     // The same line on the next shelf has its own box.
     expect(box(10, LEVEL)).not.toBeChecked()
+    await waitFor(() => expect(saved()).toEqual([keyOf('shelf-1', LEVEL)]))
+    expect(api.updateProgress.mock.calls).toEqual([['7', { add: [keyOf('shelf-1', LEVEL)], remove: [] }]])
 
     fireEvent.click(box(10, LEVEL))
-    expect(stored()).toEqual([keyOf('shelf-1', LEVEL), keyOf('shelf-2', LEVEL)])
+    await waitFor(() => expect(saved()).toEqual([keyOf('shelf-1', LEVEL), keyOf('shelf-2', LEVEL)]))
     fireEvent.click(box(9, LEVEL))
     expect(box(9, LEVEL)).not.toBeChecked()
-    expect(stored()).toEqual([keyOf('shelf-2', LEVEL)])
+    await waitFor(() => expect(saved()).toEqual([keyOf('shelf-2', LEVEL)]))
+    // Only the box that changed is sent each time, never the whole list.
+    expect(api.updateProgress.mock.calls.slice(1).map(([, change]) => change)).toEqual([
+      { add: [keyOf('shelf-2', LEVEL)], remove: [] },
+      { add: [], remove: [keyOf('shelf-1', LEVEL)] },
+    ])
+    expect(box(10, LEVEL)).toBeChecked()
   })
 
-  it('shows the ticks again when the page is opened again', async () => {
+  it('shows the ticks again when the page is opened again: they are the user\'s, not the browser\'s', async () => {
     api.getDesign.mockResolvedValue(READY)
     await opened()
     fireEvent.click(box(9, LEVEL))
     fireEvent.click(boxes(1)[0])
+    const first = boxes(1)[0].closest('li').textContent
+    await waitFor(() => expect(saved()).toHaveLength(2))
     cleanup()
+    // Nothing of them is kept in this browser.
+    expect(localStorage).toHaveLength(0)
 
     await opened()
-    expect(ticked().map((each) => each.closest('li').textContent)).toEqual([boxes(1)[0].closest('li').textContent, LEVEL])
+    await waitFor(() => expect(ticked()).toHaveLength(2))
+    expect(ticked().map((each) => each.closest('li').textContent)).toEqual([first, LEVEL])
+  })
+
+  it('keeps a tick made on another device since the page opened', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    await waitFor(() => expect(api.getProgress).toHaveBeenCalledTimes(1))
+    // The same user ticks a box on a phone.
+    progress.set('7', [keyOf('shelf-2', LEVEL)])
+    fireEvent.click(box(9, LEVEL))
+    await waitFor(() => expect(saved()).toEqual([keyOf('shelf-2', LEVEL), keyOf('shelf-1', LEVEL)]))
+    // The answer to the save brings the phone's tick here too.
+    await waitFor(() => expect(box(10, LEVEL)).toBeChecked())
     expect(box(9, LEVEL)).toBeChecked()
   })
 
@@ -1314,29 +1371,37 @@ describe('boxes to tick', () => {
     const all = boxes(9)
     for (const each of all.slice(0, -1)) fireEvent.click(each)
     expect(within(stepItem(9)).queryByText('Done')).toBeNull()
-    expect(progress()).toBe('0 of 16 steps done')
+    expect(count()).toBe('0 of 16 steps done')
 
     fireEvent.click(boxes(9).at(-1))
     expect(within(stepItem(9)).getByText('Done')).toBeInTheDocument()
-    expect(progress()).toBe('1 of 16 steps done')
+    expect(count()).toBe('1 of 16 steps done')
+    // All five are saved, each in a request of its own, in the order ticked.
+    await waitFor(() => expect(saved()).toHaveLength(5))
+    expect(api.updateProgress).toHaveBeenCalledTimes(5)
+    expect(within(stepItem(9)).getByText('Done')).toBeInTheDocument()
 
     fireEvent.click(boxes(9)[0])
     expect(within(stepItem(9)).queryByText('Done')).toBeNull()
-    expect(progress()).toBe('0 of 16 steps done')
+    expect(count()).toBe('0 of 16 steps done')
+    await waitFor(() => expect(saved()).toHaveLength(4))
   })
 
-  it('unticks every box of the design at a press of the button, and forgets them', async () => {
+  it('unticks every box of the design at a press of the button, on the server too', async () => {
     api.getDesign.mockResolvedValue(READY)
     await opened()
     expect(screen.queryByRole('button', { name: 'Untick every box' })).toBeNull()
     fireEvent.click(box(9, LEVEL))
     fireEvent.click(boxes(1)[0])
     expect(ticked()).toHaveLength(2)
+    await waitFor(() => expect(saved()).toHaveLength(2))
 
     fireEvent.click(screen.getByRole('button', { name: 'Untick every box' }))
     expect(ticked()).toEqual([])
-    expect(localStorage.getItem(STORE)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Untick every box' })).toBeNull()
+    await waitFor(() => expect(saved()).toEqual([]))
+    expect(api.updateProgress.mock.calls.at(-1)).toEqual(['7', { ticks: [] }])
+    expect(ticked()).toEqual([])
   })
 
   it('keeps the ticks of each design apart: another design opens with its own', async () => {
@@ -1345,26 +1410,26 @@ describe('boxes to tick', () => {
     await opened('8')
     const line = boxes(1)[0].closest('li').textContent
     fireEvent.click(boxes(1)[0])
-    const kept = stored('diwh-instructions-ticks-8')
-    expect(kept).toHaveLength(1)
+    await waitFor(() => expect(saved('8')).toHaveLength(1))
+    const kept = saved('8')
     cleanup()
 
     await opened('7')
     expect(ticked()).toEqual([])
     fireEvent.click(box(9, LEVEL))
-    expect(stored()).toEqual([keyOf('shelf-1', LEVEL)])
+    await waitFor(() => expect(saved()).toEqual([keyOf('shelf-1', LEVEL)]))
 
     // Then the address changes to the other design, on the same page.
     fireEvent.click(screen.getByRole('link', { name: 'The other design' }))
     expect(await screen.findByText('Bedroom closet · Closet')).toBeInTheDocument()
     await waitFor(() => expect(stepHeadings()).toHaveLength(9))
-    expect(ticked().map((each) => each.closest('li').textContent)).toEqual([line])
-    expect(progress()).toBe('0 of 9 steps done')
+    await waitFor(() => expect(ticked().map((each) => each.closest('li').textContent)).toEqual([line]))
+    expect(count()).toBe('0 of 9 steps done')
     // A tick there is kept with that design, and the first design's are as they were.
     fireEvent.click(boxes(2)[0])
-    expect(stored('diwh-instructions-ticks-8')).toHaveLength(2)
-    expect(stored('diwh-instructions-ticks-8')[0]).toBe(kept[0])
-    expect(stored()).toEqual([keyOf('shelf-1', LEVEL)])
+    await waitFor(() => expect(saved('8')).toHaveLength(2))
+    expect(saved('8')[0]).toBe(kept[0])
+    expect(saved()).toEqual([keyOf('shelf-1', LEVEL)])
   })
 
   it('shows no tick, and takes none, on the steps of the design before while another one loads', async () => {
@@ -1372,38 +1437,44 @@ describe('boxes to tick', () => {
     // the first design stay until the second has loaded.
     let arrive
     api.getDesign.mockImplementation((id) => (String(id) === '8' ? new Promise((resolve) => { arrive = resolve }) : Promise.resolve(READY)))
+    // The second design has a tick whose key is also the key of a box of the first.
+    progress.set('8', [keyOf('shelf-2', LEVEL)])
     await opened('7')
     fireEvent.click(box(9, LEVEL))
+    await waitFor(() => expect(saved()).toEqual([keyOf('shelf-1', LEVEL)]))
     fireEvent.click(screen.getByRole('link', { name: 'The other design' }))
     await waitFor(() => expect(api.getDesign.mock.calls.at(-1)[0]).toBe('8'))
+    // Its ticks have loaded, and its steps have not: the steps on the page are the first design's.
+    await waitFor(() => expect(api.getProgress.mock.calls.at(-1)[0]).toBe('8'))
+    await act(async () => {})
     expect(stepHeadings()).toHaveLength(16)
     expect(ticked()).toEqual([])
-    // A click on a box of the first design now is kept with neither design.
+    // A click on a box of the first design now is sent for neither design.
+    const sent = api.updateProgress.mock.calls.length
     fireEvent.click(box(10, LEVEL))
     expect(ticked()).toEqual([])
-    expect(stored()).toEqual([keyOf('shelf-1', LEVEL)])
-    expect(localStorage.getItem('diwh-instructions-ticks-8')).toBeNull()
 
     await act(async () => arrive(OTHER))
     await waitFor(() => expect(stepHeadings()).toHaveLength(9))
     expect(ticked()).toEqual([])
-    expect(localStorage.getItem('diwh-instructions-ticks-8')).toBeNull()
-    expect(stored()).toEqual([keyOf('shelf-1', LEVEL)])
+    expect(api.updateProgress).toHaveBeenCalledTimes(sent)
+    expect(saved('8')).toEqual([keyOf('shelf-2', LEVEL)])
+    expect(saved()).toEqual([keyOf('shelf-1', LEVEL)])
   })
 
   it('shows the ticks of the design in the app, where the page is made again for each design', async () => {
-    localStorage.setItem(STORE, JSON.stringify([keyOf('shelf-1', LEVEL)]))
+    progress.set('7', [keyOf('shelf-1', LEVEL)])
     api.getDesign.mockImplementation(async (id) => (String(id) === '8' ? OTHER : READY))
     openApp('/designs/7/instructions')
     expect(await screen.findByText('Hall closet · Closet')).toBeInTheDocument()
-    expect(box(9, LEVEL)).toBeChecked()
+    await waitFor(() => expect(box(9, LEVEL)).toBeChecked())
 
     fireEvent.click(screen.getByRole('link', { name: 'The other design' }))
     expect(await screen.findByText('Bedroom closet · Closet')).toBeInTheDocument()
     expect(ticked()).toEqual([])
     fireEvent.click(boxes(1)[0])
-    expect(stored('diwh-instructions-ticks-8')).toHaveLength(1)
-    expect(stored()).toEqual([keyOf('shelf-1', LEVEL)])
+    await waitFor(() => expect(saved('8')).toHaveLength(1))
+    expect(saved()).toEqual([keyOf('shelf-1', LEVEL)])
   })
 
   it('does not tick a box whose line has changed since it was ticked, one of a board that is gone, or one of a board that has moved', async () => {
@@ -1414,25 +1485,29 @@ describe('boxes to tick', () => {
       `shelf-99@0,1,2,3,4,5|${LEVEL}`,
       // Shelf 3 was 2 in lower when this was ticked: the same id, the same words, another place.
       keyOf('shelf-3', LEVEL).replace(/@(\d+),(\d+),(\d+),(\d+),/, (all, x0, x1, y0, y1) => `@${x0},${x1},${y0 - 64},${y1 - 64},`),
-      // Kept before the keys said where a board is.
+      // A key with no place in it.
       `shelf-4|${LEVEL}`,
     ]
     expect(stale[2]).not.toBe(keyOf('shelf-3', LEVEL))
-    localStorage.setItem(STORE, JSON.stringify([...stale, keyOf('shelf-2', LEVEL)]))
+    progress.set('7', [...stale, keyOf('shelf-2', LEVEL)])
     api.getDesign.mockResolvedValue(READY)
     await opened()
+    await waitFor(() => expect(ticked()).toHaveLength(1))
     expect(ticked().map((each) => each.closest('ol > li').querySelector('h3').textContent)).toEqual(['Step 10: Shelf 2'])
-    // And they are dropped at the next tick, so they never come back.
+    // A tick sends only its own key: nothing the user did not untick is taken off the server.
     fireEvent.click(box(9, LEVEL))
-    expect(stored()).toEqual([keyOf('shelf-2', LEVEL), keyOf('shelf-1', LEVEL)])
+    await waitFor(() => expect(saved()).toEqual([...stale, keyOf('shelf-2', LEVEL), keyOf('shelf-1', LEVEL)]))
+    expect(api.updateProgress.mock.calls).toEqual([['7', { add: [keyOf('shelf-1', LEVEL)], remove: [] }]])
   })
 
   it('offers nothing to untick when the only ticks kept are for boxes that are gone', async () => {
-    localStorage.setItem(STORE, JSON.stringify([`shelf-99@0,1,2,3,4,5|${LEVEL}`, `shelf-4|${LEVEL}`]))
+    progress.set('7', [`shelf-99@0,1,2,3,4,5|${LEVEL}`, `shelf-4|${LEVEL}`])
     api.getDesign.mockResolvedValue(READY)
     await opened()
+    await waitFor(() => expect(api.getProgress).toHaveBeenCalledTimes(1))
+    await act(async () => {})
     expect(ticked()).toEqual([])
-    expect(progress()).toBe('0 of 16 steps done')
+    expect(count()).toBe('0 of 16 steps done')
     expect(screen.queryByRole('button', { name: 'Untick every box' })).toBeNull()
   })
 
@@ -1440,64 +1515,70 @@ describe('boxes to tick', () => {
     api.getDesign.mockResolvedValue(READY)
     await opened()
     for (const step of given.at(-1).steps) {
-      const { box } = BALANCED.result.nodes.find((node) => node.id === step.id)
-      expect(step.place, step.title).toBe([box.x0, box.x1, box.y0, box.y1, box.z0, box.z1].join(','))
+      const { box: place } = BALANCED.result.nodes.find((node) => node.id === step.id)
+      expect(step.place, step.title).toBe([place.x0, place.x1, place.y0, place.y1, place.z0, place.z1].join(','))
     }
     // No two steps share an id and a place.
     const marks = given.at(-1).steps.map((step) => `${step.id}@${step.place}`)
     expect(new Set(marks).size).toBe(16)
   })
 
-  it('shows a tick made in another tab of this browser, and one unticked there', async () => {
+  it('unticks the box again, and says so, when the tick cannot be saved', async () => {
     api.getDesign.mockResolvedValue(READY)
     await opened()
-    const elsewhere = (keys) => {
-      if (keys.length > 0) localStorage.setItem(STORE, JSON.stringify(keys))
-      else localStorage.removeItem(STORE)
-      act(() => { window.dispatchEvent(new StorageEvent('storage', { key: STORE })) })
-    }
-    elsewhere([keyOf('shelf-1', LEVEL)])
-    expect(box(9, LEVEL)).toBeChecked()
-    // A tick here is added to that one, not written over it.
-    fireEvent.click(box(10, LEVEL))
-    expect(stored()).toEqual([keyOf('shelf-1', LEVEL), keyOf('shelf-2', LEVEL)])
-    elsewhere([])
-    expect(ticked()).toEqual([])
-
-    // A change to what is kept for another design changes nothing here.
-    localStorage.setItem(STORE, JSON.stringify([keyOf('shelf-1', LEVEL)]))
-    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: 'diwh-instructions-ticks-8' })) })
-    expect(ticked()).toEqual([])
-  })
-
-  it('stops listening to other tabs when the page is left', async () => {
-    api.getDesign.mockResolvedValue(READY)
-    const added = vi.spyOn(window, 'addEventListener')
-    const removed = vi.spyOn(window, 'removeEventListener')
-    try {
-      await opened()
-      const heard = added.mock.calls.filter(([type]) => type === 'storage').map(([, listener]) => listener)
-      expect(heard).toHaveLength(1)
-      cleanup()
-      expect(removed.mock.calls.filter(([type]) => type === 'storage').map(([, listener]) => listener)).toEqual(heard)
-    } finally {
-      added.mockRestore()
-      removed.mockRestore()
-    }
-  })
-
-  it('ticks and remembers at an address that writes the design with a zero in front', async () => {
-    api.getDesign.mockResolvedValue(READY)
-    localStorage.setItem(STORE, JSON.stringify([keyOf('shelf-2', LEVEL)]))
-    await opened('07')
-    expect(box(10, LEVEL)).toBeChecked()
+    expect(screen.queryByRole('alert')).toBeNull()
+    api.updateProgress.mockRejectedValueOnce(new Error('offline'))
     fireEvent.click(box(9, LEVEL))
     expect(box(9, LEVEL)).toBeChecked()
-    expect(stored()).toEqual([keyOf('shelf-2', LEVEL), keyOf('shelf-1', LEVEL)])
-    expect(localStorage).toHaveLength(1)
+    expect(await screen.findByRole('alert')).toHaveTextContent(SAVE_FAILED)
+    // The box shows what is saved: nothing.
+    expect(box(9, LEVEL)).not.toBeChecked()
+    expect(saved()).toEqual([])
+
+    // The next tick is saved, and the message goes.
+    fireEvent.click(box(9, LEVEL))
+    expect(screen.queryByRole('alert')).toBeNull()
+    await waitFor(() => expect(saved()).toEqual([keyOf('shelf-1', LEVEL)]))
+    expect(box(9, LEVEL)).toBeChecked()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('changes nothing else at a tick: the same step, the same address, and nothing asked of the server or the engine', async () => {
+  it('says it over what scrolls, so it is in view at any step: not in the sheet, and not in the bar of buttons', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    api.updateProgress.mockRejectedValueOnce(new Error('offline'))
+    fireEvent.click(box(9, LEVEL))
+    const alert = await screen.findByRole('alert')
+    const scrolls = document.querySelector('article').parentElement
+    expect(scrolls.className).toMatch(/\boverflow-y-auto\b/)
+    expect(scrolls).not.toContainElement(alert)
+    // Under the 3D view and above the words, in the column of the page, at its own height.
+    expect(alert.parentElement).toBe(scrolls.parentElement)
+    expect(screen.getByRole('region', { name: '3D view' }).compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(alert.compareDocumentPosition(scrolls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(alert.className).toMatch(/\bshrink-0\b/)
+    // Not for paper, and the only thing on the page that speaks up by itself.
+    expect(alert.className).toMatch(/print:hidden/)
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(screen.getByRole('group', { name: 'Steps' }).querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('shows the steps all the same, and says so, when the ticks cannot be loaded', async () => {
+    progress.set('7', [keyOf('shelf-2', LEVEL)])
+    api.getProgress.mockRejectedValueOnce(new Error('offline'))
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    expect(await screen.findByRole('alert')).toHaveTextContent(LOAD_FAILED)
+    expect(stepHeadings()).toHaveLength(16)
+    expect(ticked()).toEqual([])
+    // A tick still works, and its answer brings the ticks that could not be loaded.
+    fireEvent.click(box(9, LEVEL))
+    await waitFor(() => expect(box(10, LEVEL)).toBeChecked())
+    expect(box(9, LEVEL)).toBeChecked()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('changes nothing else at a tick: the same step, the same address, and nothing more asked of the engine', async () => {
     api.getDesign.mockResolvedValue(READY)
     await opened()
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
@@ -1505,14 +1586,18 @@ describe('boxes to tick', () => {
     const sheet = given.at(-1)
 
     fireEvent.click(box(9, LEVEL))
+    await waitFor(() => expect(saved()).toHaveLength(1))
     expect(screen.getByText('Step 2 of 16')).toBeInTheDocument()
     expect(scenes.at(-1).at).toBe(2)
     expect(stepItem(2)).toHaveAttribute('aria-current', 'step')
     expect(given.at(-1)).toEqual(sheet)
     expect(api.getDesign).toHaveBeenCalledTimes(1)
+    expect(api.getProgress).toHaveBeenCalledTimes(1)
     expect(assemblyPlan).toHaveBeenCalledTimes(1)
+    // The design itself is not saved: a tick is no change to it.
+    expect(api.updateDesign).not.toHaveBeenCalled()
     // The ticks are not in the sheet: it is the same object for paper, ticked or not.
-    expect(JSON.stringify(sheet)).not.toContain('shelf-1|')
+    expect(JSON.stringify(sheet)).not.toContain('shelf-1@0')
   })
 
   it('keeps its ticks while the reader moves through the steps', async () => {
@@ -1523,21 +1608,30 @@ describe('boxes to tick', () => {
     await waitFor(() => expect(scenes.at(-1).at).toBe(2))
     expect(boxes(1)[0]).toBeChecked()
     expect(ticked()).toHaveLength(1)
+    await waitFor(() => expect(saved()).toHaveLength(1))
+    // Moving asks the server for nothing more.
+    expect(api.getProgress).toHaveBeenCalledTimes(1)
   })
 
-  it('still ticks, for as long as the page is open, where the browser keeps nothing', async () => {
-    const blocked = () => { throw new Error('blocked') }
-    const spies = [vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked), vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked), vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked)]
-    try {
-      api.getDesign.mockResolvedValue(READY)
-      await opened()
-      fireEvent.click(box(9, LEVEL))
-      expect(box(9, LEVEL)).toBeChecked()
-      fireEvent.click(screen.getByRole('button', { name: 'Untick every box' }))
-      expect(ticked()).toEqual([])
-    } finally {
-      for (const spy of spies) spy.mockRestore()
-    }
+  it('ticks and saves at an address that writes the design with a zero in front', async () => {
+    progress.set('7', [keyOf('shelf-2', LEVEL)])
+    api.getDesign.mockResolvedValue(READY)
+    await opened('07')
+    await waitFor(() => expect(box(10, LEVEL)).toBeChecked())
+    fireEvent.click(box(9, LEVEL))
+    expect(box(9, LEVEL)).toBeChecked()
+    await waitFor(() => expect(saved()).toEqual([keyOf('shelf-2', LEVEL), keyOf('shelf-1', LEVEL)]))
+  })
+
+  it('keeps nothing of the ticks in the browser', async () => {
+    api.getDesign.mockResolvedValue(READY)
+    await opened()
+    fireEvent.click(box(9, LEVEL))
+    fireEvent.click(box(10, LEVEL))
+    await waitFor(() => expect(saved()).toHaveLength(2))
+    fireEvent.click(screen.getByRole('button', { name: 'Untick every box' }))
+    await waitFor(() => expect(saved()).toEqual([]))
+    expect(localStorage).toHaveLength(0)
   })
 
   it('has no box and no count for a design that is not ready, or one with no parts', async () => {

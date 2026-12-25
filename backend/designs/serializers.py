@@ -71,3 +71,38 @@ class DesignSnapshotSer(DesignSer):
     class Meta:
         model = DesignSnapshot
         fields = ("id", "design", "zone", "doors", "finish", "parts", "schema_version", "created_on")
+
+# The most ticks one build keeps, and the longest a key may be. A design has a few boxes
+# for each board, so both are far above what a real build sends.
+MAX_TICKS = 5000
+MAX_TICK_LENGTH = 1000
+
+
+# A change to the ticks of a build. Either the whole list, `ticks`, or keys to `add` and
+# keys to `remove`: one box is ticked or unticked without sending the others, so two
+# devices on one build do not undo each other's ticks.
+class BuildProgressSer(serializers.Serializer):
+    # A key is kept exactly as sent, spaces at its ends and all: it must match the box again.
+    ticks = serializers.ListField(child=serializers.CharField(max_length=MAX_TICK_LENGTH, trim_whitespace=False), max_length=MAX_TICKS, required=False)
+    add = serializers.ListField(child=serializers.CharField(max_length=MAX_TICK_LENGTH, trim_whitespace=False), max_length=MAX_TICKS, required=False)
+    remove = serializers.ListField(child=serializers.CharField(max_length=MAX_TICK_LENGTH, trim_whitespace=False), max_length=MAX_TICKS, required=False)
+
+    # As for a design: a key that is not a field is an error, not something dropped in silence.
+    def validate(self, attrs):
+        unknown = [key for key in self.initial_data if key not in self.fields]
+        if unknown:
+            raise serializers.ValidationError({key: "Unknown field." for key in unknown})
+        if "ticks" in attrs and ("add" in attrs or "remove" in attrs):
+            raise serializers.ValidationError({"ticks": "Send the whole list, or keys to add and remove, not both."})
+        if not attrs:
+            raise serializers.ValidationError({"ticks": "Send the whole list, or keys to add and remove."})
+        return attrs
+
+    # The ticks after this change, given the ticks before it: each key once, in the order
+    # ticked, with a key that is ticked again keeping its place.
+    def apply(self, before):
+        data = self.validated_data
+        if "ticks" in data:
+            return list(dict.fromkeys(data["ticks"]))
+        removed = set(data.get("remove", []))
+        return list(dict.fromkeys([key for key in before if key not in removed] + data.get("add", [])))
