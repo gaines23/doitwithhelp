@@ -29,9 +29,11 @@ const LEFT_OUT = {
 // In this order, each only when it has something to say:
 //   'loose'      the boards nothing holds: looseBoards' ids. It is first, because the step
 //                of such a board must not be read without it, and it is the only thing
-//                that marks one.
+//                that marks one. A board that hangs under a held shelf is not one of
+//                them: the shelf holds it, and its own step says how. See hungJoints in
+//                loose.jsx.
 //   'on_loose'   the boards that are held, but have a joint to a board nothing holds:
-//                a shelf that lies on such a divider. The step says to make that joint.
+//                a rod with an end on such a divider. The step says to make that joint.
 //   'no_rail'    the panels that no rail is joined to. Such a panel stands on the
 //                floor, so it is not loose, but the rails are what fix the unit to the
 //                back wall. Shelves may still join it to a panel that has a rail.
@@ -48,7 +50,8 @@ const LEFT_OUT = {
 //   'in_way'     the rails with something in their way, and the boards that are in it
 //
 // `nodes` are assemblyNodes' and `joints` are all the joints of joints.jsx for them.
-// `loose` are looseBoards' ids for the same two. `leftOut` is the cut list's and `notes`
+// `loose` are looseBoards' ids for the same two, with the joints that are made the other
+// way round read that way: see hungJoints. `leftOut` is the cut list's and `notes`
 // are wallMount's, for the same design with the same settings. The cut list names stored
 // parts, and a node knows the stored parts it is cut for, so the two halves of a split
 // shelf give its one node, once. An id that is not a node's is left out: a rail with no

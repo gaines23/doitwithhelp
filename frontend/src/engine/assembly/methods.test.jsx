@@ -7,12 +7,23 @@ import fixtures from '../fixtures/assembly.json'
 
 // A node and a joint made by hand, with only what a method is chosen from.
 const node = (id, type) => ({ id, type })
-const joint = (kind, part, to, ground = null, end = null) => ({ id: `${part}>${to ?? ground}`, kind, part, to, ground, end, method: null, fasteners: [], tools: [] })
+const joint = (kind, part, to, ground = null, end = null) => ({ id: `${part}>${to ?? ground}`, kind, part, to, ground, end, method: null, tools: [] })
 const NODES = [node('panel-1', 'panel'), node('divider-1', 'divider'), node('shelf-1', 'shelf'), node('rail-1', 'rail'), node('kick-1', 'kick'), node('rod-1', 'rod')]
 const methodOf = (one) => jointMethods([one], NODES)[0].method
 
-// The plan of the golden case whose name starts with these words.
-const plan = (start) => fixtures.cases.find((each) => each.name.startsWith(start)).result
+// Joints as joints.jsx gives them, with no method and no tools yet. The golden plans have
+// their joinery in them, and this takes it out again, so that the tests here see
+// jointMethods choose.
+const unmade = (joints) => joints.map((each) => {
+  const rest = Object.fromEntries(Object.entries(each).filter(([key]) => key !== 'holes' && key !== 'support'))
+  return { ...rest, method: null, tools: [] }
+})
+
+// The plan of the golden case whose name starts with these words, with no joint made yet.
+const plan = (start) => {
+  const { result } = fixtures.cases.find((each) => each.name.startsWith(start))
+  return { ...result, joints: unmade(result.joints) }
+}
 const BALANCED = 'Balanced at 72 x 96 x 24 in with drawers'
 const OLD = 'Balanced as saved before panels stood at the side walls, measured'
 const SPLIT = 'Balanced with the top drawer split'
@@ -122,12 +133,22 @@ describe('jointMethods', () => {
     let ready = 0
     for (const c of fixtures.cases.filter((each) => each.result.ready)) {
       ready++
-      for (const each of jointMethods(c.result.joints, c.result.nodes)) {
+      for (const each of jointMethods(unmade(c.result.joints), c.result.nodes)) {
         if (each.kind === 'end_at_wall') expect(each.method, `${c.name} ${each.id}`).toBeNull()
         else expect(Object.keys(JOINT_TOOLS), `${c.name} ${each.id}`).toContain(each.method)
       }
     }
-    expect(ready).toBe(5)
+    expect(ready).toBe(9)
+  })
+
+  it('chooses the methods the golden plans have, and the same again for a joint that has one', () => {
+    for (const c of fixtures.cases) {
+      const made = jointMethods(unmade(c.result.joints), c.result.nodes)
+      const golden = c.result.joints.map((each) => [each.id, each.method, each.tools])
+      expect(made.map((each) => [each.id, each.method, each.tools]), c.name).toEqual(golden)
+      // A joint that has a method already is given the same one, and keeps its other fields.
+      expect(jointMethods(c.result.joints, c.result.nodes), c.name).toEqual(c.result.joints)
+    }
   })
 
   it('gives none for no joints', () => {

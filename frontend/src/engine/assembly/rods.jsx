@@ -9,6 +9,9 @@ export const ROD_DEFAULTS = {
   // screws with the supports. No source says a 3/4 in screw is safe in a 3/4 in panel whose
   // other face is seen, so the steps name the screws in the pack and say to check them.
   supportScrew: 'the screws packed with the sockets',
+  // The same screws for a rod that hangs in one socket, its other end being at a bare side
+  // wall: its step speaks of one socket, so these words do too. Text, as supportScrew is.
+  supportScrewOne: 'the screws packed with the socket',
 }
 
 // The support one end of a rod hangs in, or null for a joint that is made another way:

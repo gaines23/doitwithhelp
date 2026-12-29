@@ -1,6 +1,7 @@
 // The order to put the boards of the assembly graph up in.
 import { describe, expect, it } from 'vitest'
 import { buildOrder } from './order.jsx'
+import { hungJoints } from './loose.jsx'
 import { boardJoints, groundJoints } from './joints.jsx'
 import { assemblyNodes } from './nodes.jsx'
 import { cutList } from '../materials/index.js'
@@ -34,6 +35,7 @@ const STOCK = [['balanced', balanced, true], ['balanced', balanced, false], ['ha
 // floor and `x0` from the left wall.
 const board = (id, type, y0 = 0, x0 = 0) => ({ id, type, box: { x0, y0 } })
 const on = (part, to) => ({ id: `${part}>${to}`, part, to })              // `part` is held by the board `to`
+const lies = (part, to) => ({ ...on(part, to), kind: 'on_top' })          // the shelf `part` lies on the top of `to`
 const grounded = (part) => ({ id: `${part}>floor`, part, to: null })      // `part` is held by the floor
 
 // The boards of an order, first to last.
@@ -46,15 +48,16 @@ const splitDrawer = (id) => (all) => all.flatMap((part) => (part.id === id
   : [part]))
 
 describe('buildOrder', () => {
-  it('puts up Balanced with drawers: each rail as soon as its panels stand, the tower from the floor up, the rods last', async () => {
+  it('puts up Balanced with drawers: each rail as soon as its panels stand, the top shelf, the tower from the floor up, the rods last', async () => {
     const { nodes, joints } = await stock(balanced, true)
     // Panel 3 is first: no rail is ready before its panels stand, the four panels are all
-    // on the floor, and Panel 3 is the one at the left wall. Rod 2 is before Rod 1: both
-    // hang in the left section, and Rod 2 is the lower one.
+    // on the floor, and Panel 3 is the one at the left wall. Shelf 5 is the top shelf: it
+    // lies on the panels, so it goes in before the toe kick and the shelves of the tower.
+    // Rod 2 is before Rod 1: both hang in the left section, and Rod 2 is the lower one.
     const order = buildOrder(nodes, joints)
     expect(parts(order)).toEqual([
       'panel-3', 'panel-1', 'rail-1', 'panel-2', 'rail-2', 'panel-4', 'rail-3',
-      'kick-1', 'shelf-1', 'shelf-2', 'shelf-3', 'shelf-4', 'shelf-5',
+      'shelf-5', 'kick-1', 'shelf-1', 'shelf-2', 'shelf-3', 'shelf-4',
       'rod-2', 'rod-3', 'rod-1',
     ])
     expect(order.stuck).toEqual([])
@@ -68,11 +71,12 @@ describe('buildOrder', () => {
 
   it('puts up Shelving with drawers', async () => {
     const { nodes, joints } = await stock(shelving, true)
-    // The shelves of the two towers go in together, by height: at one height the left
-    // one first. The top shelf lies on every panel and rail, and is the highest.
+    // The top shelf lies on every panel and rail, and goes in first of the shelves,
+    // though it is the highest. The shelves of the two towers then go in together, by
+    // height: at one height the left one first.
     expect(parts(buildOrder(nodes, joints))).toEqual([
       'panel-3', 'panel-1', 'rail-1', 'panel-2', 'rail-2', 'panel-4', 'rail-3',
-      'kick-1', 'shelf-1', 'shelf-2', 'shelf-3', 'shelf-4', 'shelf-5', 'shelf-6', 'shelf-7', 'shelf-8', 'shelf-9', 'shelf-10', 'shelf-11',
+      'shelf-11', 'kick-1', 'shelf-1', 'shelf-2', 'shelf-3', 'shelf-4', 'shelf-5', 'shelf-6', 'shelf-7', 'shelf-8', 'shelf-9', 'shelf-10',
       'rod-1',
     ])
   })
@@ -81,10 +85,12 @@ describe('buildOrder', () => {
     const { nodes, joints } = await stock(balanced, true, () => structuredClone(old.cases[0].parts))
     // The first and the last rail each have one end at a side wall, so each waits for
     // one panel only. Rail 3 is ready at the same time as Rail 2, and is further right.
+    // The top shelf lies on the two panels, with its ends at the walls, and still goes
+    // in before the toe kick and the shelves between the panels.
     const order = buildOrder(nodes, joints)
     expect(parts(order)).toEqual([
       'panel-1', 'rail-1', 'panel-2', 'rail-2', 'rail-3',
-      'kick-1', 'shelf-1', 'shelf-2', 'shelf-3', 'shelf-4', 'shelf-5',
+      'shelf-5', 'kick-1', 'shelf-1', 'shelf-2', 'shelf-3', 'shelf-4',
       'rod-2', 'rod-3', 'rod-1',
     ])
     // A joint to a wall is made at the step, but a wall is nothing to wait for.
@@ -95,9 +101,10 @@ describe('buildOrder', () => {
     const { nodes, joints } = await stock(balanced, true)
     const { steps } = buildOrder(nodes, joints)
     expect(steps[0]).toEqual({ part: 'panel-3', phase: 'frame', joints: ['panel-3>floor'], after: [] })
-    expect(steps[7]).toEqual({ part: 'kick-1', phase: 'shelves', joints: ['kick-1>floor', 'kick-1.left>panel-1', 'kick-1.right>panel-2'], after: ['panel-1', 'panel-2'] })
-    // The top shelf lies on all four panels and all three rails.
-    expect(steps[12]).toEqual({
+    expect(steps[8]).toEqual({ part: 'kick-1', phase: 'shelves', joints: ['kick-1>floor', 'kick-1.left>panel-1', 'kick-1.right>panel-2'], after: ['panel-1', 'panel-2'] })
+    // The top shelf lies on all four panels and all three rails. It is the first of the
+    // shelves, and still one of them.
+    expect(steps[7]).toEqual({
       part: 'shelf-5',
       phase: 'shelves',
       joints: ['shelf-5>panel-1', 'shelf-5>panel-2', 'shelf-5>panel-3', 'shelf-5>panel-4', 'shelf-5>rail-1', 'shelf-5>rail-2', 'shelf-5>rail-3'],
@@ -135,28 +142,96 @@ describe('buildOrder', () => {
     const divider = { id: 'divider-1', type: 'divider', x: 1252, y0: 384, h: 360, z: 0, d: 448 }
     const { nodes, joints } = await stock(balanced, false, (all) => [...all, divider])
     const { steps } = buildOrder(nodes, joints)
-    expect(steps.slice(7, 10)).toEqual([
+    // Shelf 2 lies on the divider and on the top of no panel, so it is not put with the
+    // top shelf, Shelf 7 at steps[7]: it goes in by its height.
+    expect(steps[7].part).toBe('shelf-7')
+    expect(steps.slice(8, 11)).toEqual([
       { part: 'shelf-1', phase: 'shelves', joints: ['shelf-1.left>panel-1', 'shelf-1.right>panel-2'], after: ['panel-1', 'panel-2'] },
       { part: 'divider-1', phase: 'shelves', joints: ['divider-1>shelf-1'], after: ['shelf-1'] },
       { part: 'shelf-2', phase: 'shelves', joints: ['shelf-2.left>panel-1', 'shelf-2.right>panel-2', 'shelf-2>divider-1'], after: ['panel-1', 'panel-2', 'divider-1'] },
     ])
   })
 
-  it('gives a board nothing holds its place, and puts the shelf that lies on it after it', async () => {
+  it('gives a board nothing holds its place, and puts the shelf that lies on it after it, while every joint is read as it is written', async () => {
     // The top drawer split: nothing holds the divider between the halves, and the shelf
-    // over the stack lies on it.
+    // over the stack lies on it. No joint is given as one to read the other way round.
     const top = await stock(balanced, true, splitDrawer('drawer-3'))
     const { steps, stuck } = buildOrder(top.nodes, top.joints)
     expect(stuck).toEqual([])
     expect(steps).toHaveLength(top.nodes.length)
-    expect(steps.slice(7, 10)).toEqual([
+    // The top shelf of the closet is at steps[7], before all of these.
+    expect(steps.slice(8, 11)).toEqual([
       { part: 'kick-1', phase: 'shelves', joints: ['kick-1>floor', 'kick-1.left>panel-1', 'kick-1.right>panel-2'], after: ['panel-1', 'panel-2'] },
       { part: 'divider-1', phase: 'shelves', joints: [], after: [] },
       { part: 'shelf-1', phase: 'shelves', joints: ['shelf-1.left>panel-1', 'shelf-1.right>panel-2', 'shelf-1>divider-1'], after: ['panel-1', 'panel-2', 'divider-1'] },
     ])
     // The bottom drawer split: the divider touches no shelf, and still goes in by its height.
     const bottom = await stock(balanced, true, splitDrawer('drawer-1'))
-    expect(parts(buildOrder(bottom.nodes, bottom.joints)).slice(7, 10)).toEqual(['kick-1', 'divider-1', 'shelf-1'])
+    expect(parts(buildOrder(bottom.nodes, bottom.joints)).slice(7, 11)).toEqual(['shelf-5', 'kick-1', 'divider-1', 'shelf-1'])
+  })
+
+  it('puts a board that hangs under a shelf after that shelf, with the joint between the two in its own step', async () => {
+    // The top drawer split, with the joint of the shelf over the stack to the divider read
+    // the other way round: the divider hangs under the shelf.
+    const top = await stock(balanced, true, splitDrawer('drawer-3'))
+    const hung = hungJoints(top.nodes, top.joints)
+    expect(hung).toEqual(['shelf-1>divider-1'])
+    const order = buildOrder(top.nodes, top.joints, hung)
+    expect(order.stuck).toEqual([])
+    expect(order.steps).toHaveLength(top.nodes.length)
+    // The shelf no longer waits for the divider, and its step no longer has that joint.
+    expect(order.steps.slice(8, 11)).toEqual([
+      { part: 'kick-1', phase: 'shelves', joints: ['kick-1>floor', 'kick-1.left>panel-1', 'kick-1.right>panel-2'], after: ['panel-1', 'panel-2'] },
+      { part: 'shelf-1', phase: 'shelves', joints: ['shelf-1.left>panel-1', 'shelf-1.right>panel-2'], after: ['panel-1', 'panel-2'] },
+      { part: 'divider-1', phase: 'shelves', joints: ['shelf-1>divider-1'], after: ['shelf-1'] },
+    ])
+    // Every joint is still made at one step, and every other board keeps its place.
+    expect(order.steps.flatMap((step) => step.joints).toSorted()).toEqual(top.joints.map((joint) => joint.id).toSorted())
+    const others = (steps) => steps.map((step) => step.part).filter((id) => id !== 'divider-1')
+    expect(others(order.steps)).toEqual(others(buildOrder(top.nodes, top.joints).steps))
+    // A divider with a drawer over it hangs under nothing: its place is the same.
+    const bottom = await stock(balanced, true, splitDrawer('drawer-1'))
+    expect(hungJoints(bottom.nodes, bottom.joints)).toEqual([])
+    expect(buildOrder(bottom.nodes, bottom.joints, [])).toEqual(buildOrder(bottom.nodes, bottom.joints))
+    expect(parts(buildOrder(bottom.nodes, bottom.joints, [])).slice(7, 11)).toEqual(['shelf-5', 'kick-1', 'divider-1', 'shelf-1'])
+  })
+
+  it('keeps a shelf on the top of a panel first of the shelves when a divider hangs under it', () => {
+    // The top shelf lies on both panels and on a divider that nothing holds.
+    const nodes = [
+      board('panel-1', 'panel', 0, 0), board('panel-2', 'panel', 0, 500),
+      board('kick', 'kick', 0, 24), board('low', 'shelf', 100, 24), board('divider', 'divider', 700, 200), board('top', 'shelf', 900, 0),
+    ]
+    const joints = [grounded('panel-1'), grounded('panel-2'), grounded('kick'), on('low', 'panel-1'), lies('top', 'panel-1'), lies('top', 'panel-2'), lies('top', 'divider')]
+    // Read as it is written, the joint makes the top shelf wait for the divider, which
+    // goes in by its height: after the toe kick and the low shelf.
+    expect(parts(buildOrder(nodes, joints))).toEqual(['panel-1', 'panel-2', 'kick', 'low', 'divider', 'top'])
+    // Read the other way round, the divider waits for the top shelf.
+    expect(hungJoints(nodes, joints)).toEqual(['top>divider'])
+    const order = buildOrder(nodes, joints, ['top>divider'])
+    expect(parts(order)).toEqual(['panel-1', 'panel-2', 'top', 'kick', 'low', 'divider'])
+    expect(order.steps[2]).toEqual({ part: 'top', phase: 'shelves', joints: ['top>panel-1', 'top>panel-2'], after: ['panel-1', 'panel-2'] })
+    expect(order.steps[5]).toEqual({ part: 'divider', phase: 'shelves', joints: ['top>divider'], after: ['top'] })
+    expect(order.stuck).toEqual([])
+    // The order of the joints does not change it, and an id that is no joint's changes nothing.
+    expect(parts(buildOrder(nodes, joints.toReversed(), ['top>divider']))).toEqual(['panel-1', 'panel-2', 'top', 'kick', 'low', 'divider'])
+    expect(buildOrder(nodes, joints, ['gone>divider'])).toEqual(buildOrder(nodes, joints))
+  })
+
+  it('gives every board a step when hanging a board would make two boards wait for each other', () => {
+    // The top shelf lies on a loose divider and on a post. The post stands on a cross
+    // shelf, and one end of the cross shelf is on the face of the loose divider.
+    const nodes = [board('panel', 'panel'), board('loose', 'divider', 400, 100), board('cross', 'shelf', 500, 124), board('post', 'divider', 524, 300), board('top', 'shelf', 900, 0)]
+    const joints = [
+      grounded('panel'), on('top', 'panel'), lies('top', 'loose'), lies('top', 'post'),
+      { ...on('post', 'cross'), kind: 'stands_on' }, on('cross', 'loose'), { ...on('cross', 'panel'), id: 'cross.right>panel' },
+    ]
+    // hungJoints leaves the joint as it is, so the order is the one with nothing hung.
+    expect(hungJoints(nodes, joints)).toEqual([])
+    expect(buildOrder(nodes, joints, hungJoints(nodes, joints))).toEqual(buildOrder(nodes, joints))
+    expect(parts(buildOrder(nodes, joints))).toEqual(['panel', 'loose', 'cross', 'post', 'top'])
+    // Were it read the other way round all the same, four boards would have no step.
+    expect(buildOrder(nodes, joints, ['top>loose']).stuck).toEqual(['loose', 'cross', 'post', 'top'])
   })
 
   it('takes a rail first, then a panel, then a shelf, a toe kick or a divider, and a rod last', () => {
@@ -172,6 +247,96 @@ describe('buildOrder', () => {
     for (const type of ['kick', 'divider']) {
       const others = [board('rail', 'rail', 300, 300), board('panel', 'panel', 200, 200), board(type, type, 100, 100), board('rod', 'rod', 0, 0)].toReversed()
       expect(buildOrder(others, []).steps.map((step) => [step.part, step.phase]), type).toEqual([['rail', 'frame'], ['panel', 'frame'], [type, 'shelves'], ['rod', 'rods']])
+    }
+  })
+
+  it('puts a shelf that lies on the top of a panel before the toe kicks, the dividers and the shelves between the panels', () => {
+    // The top shelf is the highest, the furthest right and the last in the nodes, so only
+    // what it lies on can put it first of these.
+    const nodes = [
+      board('panel-1', 'panel', 0, 0), board('panel-2', 'panel', 0, 500),
+      board('kick', 'kick', 0, 24), board('low', 'shelf', 100, 24), board('divider', 'divider', 124, 200), board('top', 'shelf', 900, 600),
+    ]
+    const joints = [
+      grounded('panel-1'), grounded('panel-2'), grounded('kick'), on('kick', 'panel-1'), on('low', 'panel-1'), on('low', 'panel-2'),
+      { ...on('divider', 'low'), kind: 'stands_on' }, lies('top', 'panel-1'), lies('top', 'panel-2'),
+    ]
+    const order = buildOrder(nodes, joints)
+    expect(parts(order)).toEqual(['panel-1', 'panel-2', 'top', 'kick', 'low', 'divider'])
+    // It is still one of the shelves, and its step is like any other.
+    expect(order.steps[2]).toEqual({ part: 'top', phase: 'shelves', joints: ['top>panel-1', 'top>panel-2'], after: ['panel-1', 'panel-2'] })
+    expect(order.stuck).toEqual([])
+    // One panel under it is enough, and so is a short panel in the middle of the space.
+    expect(parts(buildOrder(nodes, joints.filter((joint) => joint.id !== 'top>panel-2')))).toEqual(['panel-1', 'panel-2', 'top', 'kick', 'low', 'divider'])
+    // The order of the joints does not change it.
+    expect(parts(buildOrder(nodes, joints.toReversed()))).toEqual(['panel-1', 'panel-2', 'top', 'kick', 'low', 'divider'])
+  })
+
+  it('still makes a shelf on the top of a panel wait for every board that holds it', () => {
+    // The panels and the rail under it: the rail waits for both panels, and the shelf for
+    // the rail. A panel or a rail never goes in after it.
+    const frame = [board('top', 'shelf', 900, 0), board('kick', 'kick', 0, 24), board('rail', 'rail', 800, 24), board('panel-1', 'panel', 0, 0), board('panel-2', 'panel', 0, 500)]
+    const held = [on('rail', 'panel-1'), on('rail', 'panel-2'), on('kick', 'panel-1'), lies('top', 'panel-1'), lies('top', 'panel-2'), lies('top', 'rail')]
+    const order = buildOrder(frame, held)
+    expect(parts(order)).toEqual(['panel-1', 'panel-2', 'rail', 'top', 'kick'])
+    expect(order.steps[3].after).toEqual(['rail', 'panel-1', 'panel-2'])
+    // A panel it does not lie on is up before it too: a panel is before every shelf.
+    const more = [...frame, board('panel-3', 'panel', 0, 900)]
+    expect(parts(buildOrder(more, held))).toEqual(['panel-1', 'panel-2', 'rail', 'panel-3', 'top', 'kick'])
+
+    // A divider under it as well: it waits for the shelf the divider stands on and for the
+    // divider, and then goes in before the shelf that was ready all along.
+    const nodes = [
+      board('panel-1', 'panel', 0, 0), board('panel-2', 'panel', 0, 500),
+      board('low', 'shelf', 100, 24), board('divider', 'divider', 124, 200), board('other', 'shelf', 500, 24), board('top', 'shelf', 900, 0),
+    ]
+    const joints = [
+      on('low', 'panel-1'), on('low', 'panel-2'), { ...on('divider', 'low'), kind: 'stands_on' }, on('other', 'panel-1'),
+      lies('top', 'panel-1'), lies('top', 'panel-2'), lies('top', 'divider'),
+    ]
+    expect(parts(buildOrder(nodes, joints))).toEqual(['panel-1', 'panel-2', 'low', 'divider', 'top', 'other'])
+  })
+
+  it('does not move a shelf that lies only on a divider or on a rail, or on a board that is not a panel', () => {
+    const nodes = [
+      board('panel', 'panel', 0, 0), board('rail', 'rail', 800, 24), board('kick', 'kick', 0, 24), board('low', 'shelf', 100, 24),
+      board('divider', 'divider', 124, 200), board('middle', 'shelf', 500, 24), board('high', 'shelf', 912, 24),
+    ]
+    const joints = [on('rail', 'panel'), on('kick', 'panel'), on('low', 'panel'), { ...on('divider', 'low'), kind: 'stands_on' }, lies('middle', 'divider'), lies('high', 'rail')]
+    // Each goes in by its height, after the toe kick and the boards under it.
+    expect(parts(buildOrder(nodes, joints))).toEqual(['panel', 'rail', 'kick', 'low', 'divider', 'middle', 'high'])
+    // Nor one whose end only meets the face of a panel, or whose joint is to a board that
+    // is not among the nodes.
+    const ends = [board('panel', 'panel', 0, 0), board('kick', 'kick', 0, 24), board('shelf', 'shelf', 500, 24)]
+    expect(parts(buildOrder(ends, [on('kick', 'panel'), { ...on('shelf', 'panel'), kind: 'end_on_face' }]))).toEqual(['panel', 'kick', 'shelf'])
+    expect(parts(buildOrder(ends, [on('kick', 'panel'), lies('shelf', 'gone')]))).toEqual(['panel', 'kick', 'shelf'])
+    // Only a shelf lies on a panel. A board of another kind that is said to is not moved.
+    const others = [board('panel', 'panel', 0, 0), board('kick', 'kick', 0, 24), board('divider', 'divider', 500, 24), board('rod', 'rod', 600, 24), board('shelf', 'shelf', 700, 24)]
+    expect(parts(buildOrder(others, [lies('divider', 'panel'), lies('rod', 'panel')]))).toEqual(['panel', 'kick', 'divider', 'shelf', 'rod'])
+  })
+
+  it('takes the lower of two shelves on the tops of panels, then the one nearer the left wall', () => {
+    const panels = [board('panel-1', 'panel', 0, 0), board('panel-2', 'panel', 0, 500)]
+    const kick = board('kick', 'kick', 0, 24)
+    const tops = (a, b) => parts(buildOrder([...panels, kick, a, b], [lies(a.id, 'panel-1'), lies(b.id, 'panel-2')]))
+    expect(tops(board('high', 'shelf', 900, 0), board('low', 'shelf', 600, 500))).toEqual(['panel-1', 'panel-2', 'low', 'high', 'kick'])
+    expect(tops(board('right', 'shelf', 900, 500), board('left', 'shelf', 900, 0))).toEqual(['panel-1', 'panel-2', 'left', 'right', 'kick'])
+  })
+
+  it('puts every shelf on the top of a panel before the other shelves, the toe kicks and the dividers of the stock layouts', async () => {
+    for (const [name, layout, drawers] of STOCK) {
+      const { nodes, joints } = await stock(layout, drawers)
+      const about = `${name}, drawers ${drawers ? 'on' : 'off'}`
+      const type = (id) => nodes.find((node) => node.id === id).type
+      const tops = new Set(joints.filter((joint) => joint.kind === 'on_top' && type(joint.to) === 'panel').map((joint) => joint.part))
+      // Every stock layout has a top shelf.
+      expect(tops.size, about).toBeGreaterThan(0)
+      const { steps } = buildOrder(nodes, joints)
+      const shelves = steps.filter((step) => step.phase === 'shelves').map((step) => step.part)
+      expect(shelves.slice(0, tops.size).toSorted(), about).toEqual([...tops].toSorted())
+      // Nothing of the frame is left to put up once the top shelf is on.
+      const first = steps.findIndex((step) => tops.has(step.part))
+      expect(steps.slice(first).filter((step) => step.phase === 'frame'), about).toEqual([])
     }
   })
 

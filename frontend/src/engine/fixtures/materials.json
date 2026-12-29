@@ -1,5 +1,5 @@
 {
-  "about": "The cut list. Each case is a design in, with the options when there are any, and what cutList must resolve to. Lengths are integers in 1/32 inch. The space is 72 x 96 x 24 in (2304 x 3072 x 768), measured, and most designs are the Balanced layout or its tower. A row's length is a panel's or divider's height and the span of a shelf, toe kick or rod; its width is the board's depth, or a toe kick's height. The board thickness, 24, is the layouts' starting value and is TODO(verify).",
+  "about": "The cut list. Each case is a design in, with the options when there are any, and what cutList must resolve to. Lengths are integers in 1/32 inch. The space is 72 x 96 x 24 in (2304 x 3072 x 768), measured, and most designs are the Balanced layout or its tower. A row's length is a panel's or divider's height and the span of a shelf or toe kick; its width is the board's depth, or a toe kick's height. A rod's length is its span less 1/8 in (4) for each of its ends that hangs in a socket, which is every end but one that only a side wall holds; its row names what was taken off as the allowance 'rod_sockets', and its nominal length is still the span. That 1/8 in is the rodSocketGap setting's starting value and is TODO(verify). The board thickness, 24, is the layouts' starting value and is TODO(verify).",
   "cases": [
     {
       "name": "Balanced at 72 x 96 x 24 in with drawers, measured, before the tool questions",
@@ -43,9 +43,9 @@
           {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
           {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
           {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 732, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]}
         ],
         "leftOut": [
           {"what": "drawers", "parts": ["drawer-1", "drawer-2", "drawer-3"], "message": "Answer the tool questions to see whether drawer boxes can be on this list."},
@@ -101,9 +101,9 @@
           {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
           {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
           {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 732, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]}
         ],
         "leftOut": [
           {
@@ -256,9 +256,9 @@
           {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
           {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
           {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 732, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]}
         ],
         "leftOut": [
           {"what": "drawers", "parts": ["drawer-1", "drawer-2", "drawer-3"], "message": "Answer the tool questions to see whether drawer boxes can be on this list."},
@@ -593,7 +593,7 @@
           {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 2256, "width": 448, "thickness": 24, "nominal": {"length": 2256, "width": 448}, "allowances": []},
           {"id": "shelf-2", "label": "Shelf 2", "type": "shelf", "parts": ["shelf-2"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
           {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 2256, "width": 112, "thickness": 24, "nominal": {"length": 2256, "width": 112}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 2256, "width": null, "thickness": null, "nominal": {"length": 2256, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 2248, "width": null, "thickness": null, "nominal": {"length": 2256, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 8}]}
         ],
         "leftOut": [{"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}],
         "screws": {"name": "#10 x 2 1/2 in washer-head wood screw", "count": 0}
@@ -621,7 +621,7 @@
           {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 1000, "width": 448, "thickness": 24, "nominal": {"length": 1000, "width": 448}, "allowances": []},
           {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
           {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 960, "width": 448, "thickness": 24, "nominal": {"length": 960, "width": 448}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]}
         ],
         "leftOut": [
           {"what": "walls", "parts": ["shelf-1", "rod-1"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-1", "end": "left"}, {"row": "rod-1", "end": "left"}]},
@@ -652,7 +652,7 @@
           {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 1000, "width": 448, "thickness": 24, "nominal": {"length": 1000, "width": 448}, "allowances": []},
           {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
           {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 960, "width": 448, "thickness": 24, "nominal": {"length": 960, "width": 448}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]}
         ],
         "leftOut": [
           {"what": "walls", "parts": ["shelf-1", "rod-1"], "message": "2 ends are held only by a wall. The boards and fixings that hold them there are not in this list yet.", "ends": [{"row": "shelf-1", "end": "right"}, {"row": "rod-1", "end": "right"}]},
@@ -676,7 +676,7 @@
         "blockers": [],
         "rows": [
           {"id": "panel-1", "label": "Panel 1", "type": "panel", "parts": ["panel-1"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]}
         ],
         "leftOut": [
           {"what": "walls", "parts": ["rod-1"], "message": "1 end is held only by a wall. The board and fixings that hold it there are not in this list yet.", "ends": [{"row": "rod-1", "end": "left"}]},
@@ -754,9 +754,9 @@
           {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
           {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
           {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 732, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]}
         ],
         "leftOut": [
           {
@@ -816,9 +816,9 @@
           {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
           {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
           {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 732, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]}
         ],
         "leftOut": [
           {"what": "drawers", "parts": ["drawer-1", "drawer-2", "drawer-3"], "message": "Drawer boxes and their slides are not in this list yet."},
@@ -1013,9 +1013,9 @@
           {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
           {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
           {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 732, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]}
         ],
         "leftOut": [
           {
@@ -1133,10 +1133,10 @@
           {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 960, "width": 112, "thickness": 24, "nominal": {"length": 960, "width": 112}, "allowances": []},
           {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 560, "width": 112, "thickness": 24, "nominal": {"length": 560, "width": 112}, "allowances": []},
           {"id": "rail-3", "label": "Rail 3", "type": "rail", "parts": [], "length": 736, "width": 112, "thickness": 24, "nominal": {"length": 736, "width": 112}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 960, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": []},
-          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []},
-          {"id": "rod-4", "label": "Rod 4", "type": "rod", "parts": ["rod-4"], "length": 736, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-2", "label": "Rod 2", "type": "rod", "parts": ["rod-2"], "length": 956, "width": null, "thickness": null, "nominal": {"length": 960, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-3", "label": "Rod 3", "type": "rod", "parts": ["rod-3"], "length": 732, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]},
+          {"id": "rod-4", "label": "Rod 4", "type": "rod", "parts": ["rod-4"], "length": 732, "width": null, "thickness": null, "nominal": {"length": 736, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 4}]}
         ],
         "leftOut": [
           {
@@ -1297,7 +1297,7 @@
           {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
           {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 1116, "width": 112, "thickness": 24, "nominal": {"length": 1116, "width": 112}, "allowances": []},
           {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 1116, "width": 112, "thickness": 24, "nominal": {"length": 1116, "width": 112}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 1116, "width": null, "thickness": null, "nominal": {"length": 1116, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 1108, "width": null, "thickness": null, "nominal": {"length": 1116, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 8}]}
         ],
         "leftOut": [
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
@@ -1330,7 +1330,7 @@
           {"id": "panel-2", "label": "Panel 2", "type": "panel", "parts": ["panel-2"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
           {"id": "panel-3", "label": "Panel 3", "type": "panel", "parts": ["panel-3"], "length": 2664, "width": 448, "thickness": 24, "nominal": {"length": 2664, "width": 448}, "allowances": []},
           {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 1116, "width": null, "thickness": null, "nominal": {"length": 1116, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 1108, "width": null, "thickness": null, "nominal": {"length": 1116, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 8}]}
         ],
         "leftOut": [
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
@@ -1370,7 +1370,7 @@
           {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
           {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 1116, "width": 112, "thickness": 24, "nominal": {"length": 1116, "width": 112}, "allowances": []},
           {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 1116, "width": 112, "thickness": 24, "nominal": {"length": 1116, "width": 112}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 1116, "width": null, "thickness": null, "nominal": {"length": 1116, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 1108, "width": null, "thickness": null, "nominal": {"length": 1116, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 8}]}
         ],
         "leftOut": [
           {"what": "fixings", "parts": [], "message": "Screws and other fixings are not in this list yet."}
@@ -1408,7 +1408,7 @@
           {"id": "shelf-1", "label": "Shelf 1", "type": "shelf", "parts": ["shelf-1"], "length": 2304, "width": 448, "thickness": 24, "nominal": {"length": 2304, "width": 448}, "allowances": []},
           {"id": "rail-1", "label": "Rail 1", "type": "rail", "parts": [], "length": 1116, "width": 112, "thickness": 24, "nominal": {"length": 1116, "width": 112}, "allowances": []},
           {"id": "rail-2", "label": "Rail 2", "type": "rail", "parts": [], "length": 1116, "width": 112, "thickness": 24, "nominal": {"length": 1116, "width": 112}, "allowances": []},
-          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 1116, "width": null, "thickness": null, "nominal": {"length": 1116, "width": null}, "allowances": []}
+          {"id": "rod-1", "label": "Rod 1", "type": "rod", "parts": ["rod-1"], "length": 1108, "width": null, "thickness": null, "nominal": {"length": 1116, "width": null}, "allowances": [{"name": "rod_sockets", "on": "length", "amount": 8}]}
         ],
         "leftOut": [
           {"what": "baseboard", "parts": ["panel-1", "panel-2", "panel-3"], "message": "Panel 1, Panel 2 and Panel 3 stand where the baseboard is (3 in high, 1/2 in thick). Cut a notch in each to fit over the baseboard, or take the baseboard off there. The sizes in this list are the full boards."},

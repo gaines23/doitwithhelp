@@ -36,8 +36,8 @@ vi.mock('./ShowThrough', () => ({
     default: ({ size, position }) => <circle data-size={size.join(' ')} data-position={position.join(' ')} />,
 }))
 
-// The 16 steps of the golden plan for Balanced: 7 panels and rails, a toe kick, 5 shelves,
-// then 3 rods.
+// The 16 steps of the golden plan for Balanced: 7 panels and rails, the top shelf, a toe
+// kick, 4 shelves, then 3 rods.
 const STEPS = buildSteps(fixtures.cases.find((each) => each.name.startsWith('Balanced at 72 x 96 x 24 in with drawers')).result).steps
 
 const show = (props) => <svg><StepBoards steps={STEPS} at={1} material="board" rodMaterial="rod" highlight="highlight" {...props} /></svg>
@@ -393,13 +393,13 @@ describe('the fasteners of the step', () => {
     const dots = (container) => [...container.querySelectorAll('ellipse')].map((each) => [each.dataset.kind, each.dataset.position])
 
     it('draws no mark when it is given none', () => {
-        const { container } = render(show({ at: 9 }))
+        const { container } = render(show({ at: 10 }))
         expect(dots(container)).toEqual([])
     })
 
     it('draws the pocket holes of a shelf on the shelf, inside the group that slides it in', () => {
-        // Step 9 is Shelf 1: three holes under each end.
-        const { container } = render(at(9))
+        // Step 10 is Shelf 1: three holes under each end.
+        const { container } = render(at(10))
         expect(dots(container)).toEqual([
             ['pocket', '30.75 35.25 1'], ['pocket', '30.75 35.25 7'], ['pocket', '30.75 35.25 13'],
             ['pocket', '48.25 35.25 1'], ['pocket', '48.25 35.25 7'], ['pocket', '48.25 35.25 13'],
@@ -411,8 +411,8 @@ describe('the fasteners of the step', () => {
     })
 
     it('draws the holes of the top shelf on the panels they are in, which stay where they are', () => {
-        // Step 13 is Shelf 5: three holes at the top of each of the four panels.
-        const { container } = render(at(13))
+        // Step 8 is Shelf 5, the top shelf: three holes at the top of each of the four panels.
+        const { container } = render(at(8))
         expect(dots(container)).toHaveLength(12)
         expect(container.querySelector('g').querySelectorAll('ellipse')).toHaveLength(0)
         // Each mark is in the group of its own panel, beside that panel's board.
@@ -430,23 +430,23 @@ describe('the fasteners of the step', () => {
     })
 
     it('moves each mark as far as its board when the boards are pulled apart', () => {
-        const { container } = render(at(9, { anchor: [36, 0, 0] }))
+        const { container } = render(at(10, { anchor: [36, 0, 0] }))
         // Pulled apart, Shelf 1 is drawn 7/8 in to the right, 8 29/32 in up and 1 3/4 in out.
         expect(drawn(container).at(-1)[2]).toBe('40.375 44.53125 8.75')
         expect(dots(container)[0]).toEqual(['pocket', '31.625 44.15625 2.75'])
         expect(dots(container)[5]).toEqual(['pocket', '49.125 44.15625 14.75'])
         // The marks on the panels move with the panels, each its own way.
-        const top = render(at(13, { anchor: [36, 0, 0] }))
+        const top = render(at(8, { anchor: [36, 0, 0] }))
         expect(dots(top.container)).toHaveLength(12)
-        expect(dots(top.container)).not.toEqual(dots(render(at(13)).container))
+        expect(dots(top.container)).not.toEqual(dots(render(at(8)).container))
     })
 
     it('draws no mark for a board that is not drawn', () => {
-        // The marks of step 13 at step 3: Panel 2 and Panel 4 are not up yet.
-        const { container, rerender } = render(show({ at: 3, marks: stepMarks(PLAN, 13) }))
+        // The marks of step 8, the top shelf, at step 3: Panel 2 and Panel 4 are not up yet.
+        const { container, rerender } = render(show({ at: 3, marks: stepMarks(PLAN, 8) }))
         expect(dots(container)).toHaveLength(6)
         // With the boards still to come drawn faint, their marks are drawn too.
-        rerender(show({ at: 3, marks: stepMarks(PLAN, 13), ghost: true }))
+        rerender(show({ at: 3, marks: stepMarks(PLAN, 8), ghost: true }))
         expect(dots(container)).toHaveLength(12)
     })
 
@@ -462,11 +462,11 @@ describe('the fasteners of the step', () => {
 
     it('still goes to the step of a board when one of its marks is clicked', () => {
         const onPick = vi.fn()
-        const { container } = render(at(13, { onPick }))
+        const { container } = render(at(8, { onPick }))
         fireEvent.click(container.querySelector('ellipse'))
         expect(onPick).toHaveBeenCalledTimes(1)
         // The mark is on a panel, so the click goes to that panel's step.
-        expect(onPick.mock.calls[0][0]).toBeLessThan(13)
+        expect(onPick.mock.calls[0][0]).toBeLessThan(8)
     })
 })
 

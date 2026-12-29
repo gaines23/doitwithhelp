@@ -22,7 +22,6 @@ vi.mock('../../engine', async (importOriginal) => {
 
 // The 3D canvas needs WebGL, which jsdom doesn't have.
 vi.mock('../../scene/Scene.jsx', () => ({ default: () => null }))
-vi.mock('../../scene/StepScene.jsx', () => ({ default: () => null }))
 
 const measured = (value) => ({ value, source: 'measured' })
 // A golden design of the cut list, with everything the editor asks to be measured.
@@ -249,7 +248,7 @@ describe('CutList', () => {
 describe('the cut list in the editor', () => {
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   const SAVED = { ...BALANCED, id: 1, version: 1, name: 'Hall closet', description: '', step: 'design', card_image: '', updated_on: '2026-11-18T10:00:00Z' }
-  
+
   it('marks a rail when its name is clicked, then a shelf when its board is clicked on the drawing', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url) => {
       if (url === '/api/auth/me/') return json(200, { user: { id: 1, email: 'me@example.com' }, signup_enabled: false })

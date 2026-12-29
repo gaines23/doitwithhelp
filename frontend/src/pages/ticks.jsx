@@ -12,9 +12,10 @@ export function tickKey(step, line) {
 }
 
 // The lines of one step of the sheet that are things to do, in the order read: each gets
-// a box to tick. What the board meets only says where it is, and the lines in `info` only
+// a box to tick. How the board goes into its place, `how`, is read directly after where
+// it goes. What the board meets only says where it is, and the lines in `info` only
 // say more about the line before them, so those get none.
 export function taskLines(step) {
     const info = step.info ?? [];
-    return [...(step.before ?? []), step.caption, ...step.checks, ...step.studs, ...(step.fix ?? [])].filter((line) => !info.includes(line));
+    return [...(step.before ?? []), step.caption, ...(step.how ?? []), ...step.checks, ...step.studs, ...(step.fix ?? [])].filter((line) => !info.includes(line));
 }

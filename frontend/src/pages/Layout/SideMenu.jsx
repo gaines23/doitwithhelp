@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button, Callout, SectionLabel, Spinner, Stack, Text } from '../../ui/ui'
 import { useAuth } from '../../auth/useAuth'
 import { saveAll } from '../Editor/autosave'
+import { whenTicksSaved } from '../useTicks'
 import { NavLink, useNavigate } from 'react-router'
 
 export default function SideMenu({ designs, loading, error }) {
@@ -16,8 +17,10 @@ export default function SideMenu({ designs, loading, error }) {
         setLoggingOut(true);
         try {
             // Save a change still waiting in an open editor while the session exists: the
-            // editor only closes after logout, and a save sent then would get a 403.
-            const saved = await saveAll();
+            // editor only closes after logout, and a save sent then would get a 403. The
+            // same for the boxes ticked on a design's instructions that are still on their
+            // way: they are waited for too, saved or not.
+            const [saved] = await Promise.all([saveAll(), whenTicksSaved()]);
             if (!saved && !window.confirm("Your last change didn't save. Log out anyway?")) return;
             await logout();
         } catch {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Button, Spinner, Text, TextLink } from '../ui/ui';
 import { SPACES } from '../spaces';
-import { assemblyPlan, joinery } from '../engine';
+import { assemblyPlan } from '../engine';
 import NotFound from './NotFound';
 import { requiredToMeasure } from './Editor/tapeGroups';
 import InstructionsSheet from './InstructionsSheet';
@@ -60,14 +60,16 @@ export default function Instructions() {
     // reads the clock itself.
     const [generatedOn] = useState(today);
 
-    // The assembly plan, worked out from the design once it has loaded. The engine call is
-    // async. `current` drops an answer that arrives after another design has loaded.
+    // The assembly plan, worked out from the design once it has loaded: the boards, the
+    // order to put them up in, and how each joint is made, with its holes, its screws and
+    // its tools. The engine call is async. `current` drops an answer that arrives after
+    // another design has loaded.
     const [plan, setPlan] = useState(null);
     useEffect(() => {
         if (!design) return;
         let current = true;
         assemblyPlan(design, { required: requiredToMeasure(design.space) }).then((result) => {
-            if (current) setPlan(joinery(result));
+            if (current) setPlan(result);
         });
         return () => { current = false };
     }, [design]);
@@ -112,7 +114,7 @@ export default function Instructions() {
             n: step.n,
             id: step.id,
             phase: step.phase,
-            ...stepText(step, design.zone.width.value),
+            ...stepText(step, design.zone.width.value, joins[i]),
             ...joinText(joins[i], step.label),
             // More about the step, and the lines of it that get no box to tick.
             about: stepDetail(step, joins[i]),
@@ -144,7 +146,7 @@ export default function Instructions() {
     const count = sheet.steps.length;
     const at = currentStep(searchParams.get("step"), count);
     const goTo = (n) => setSearchParams({ step: String(n) });
-    
+
     // A click on a board in the 3D view goes to the step that puts it up. A click on the
     // board of the current step changes nothing, so the browser's Back button gets nothing
     // more to undo.
@@ -154,16 +156,17 @@ export default function Instructions() {
 
     return (
         <div className="mx-auto flex h-[calc(100dvh-5.5rem)] w-full max-w-204 flex-col md:h-[calc(100dvh-2rem)] print:block print:h-auto">
-            <div className="my-3 shrink-0">
+            {/* Not for paper. */}
+            <div className="my-3 shrink-0 print:hidden">
                 <TextLink component={Link} to={`/designs/${id}`}>Back to the design</TextLink>
             </div>
-                        {/* The build as far as the current step, in 3D. Not for paper. */}
+            {/* The build as far as the current step, in 3D. Not for paper. */}
             {count > 0 && (
                 <section aria-label="3D view" className="h-[38dvh] shrink-0 print:hidden">
                     <StepScene zone={design.zone} finish={design.finish} steps={rows.steps} at={at} marks={stepMarks(plan, at)} joined={stepJoined(plan, at)} onStep={pick} />
                 </section>
             )}
-            
+
             {/* That the ticks could not be loaded or saved. Over what scrolls, so it is in view
                 whichever step the reader is at, and said at once to a screen reader. Not for paper. */}
             {count > 0 && progress.message !== "" && (
@@ -172,7 +175,7 @@ export default function Instructions() {
 
             {/* The words scroll here, on their own, under the 3D view. */}
             <div className="min-h-0 flex-1 overflow-y-auto print:overflow-visible">
-                <InstructionsSheet sheet={sheet} current={at} ticks={ticks} onTick={tick} onClearTicks={clearTicks} drawings={drawings} onDrawings={showDrawings} />
+                <InstructionsSheet sheet={sheet} current={at} onStep={goTo} ticks={ticks} onTick={tick} onClearTicks={clearTicks} drawings={drawings} onDrawings={showDrawings} />
                 {/* Outside the sheet, which is the paper. It stays at the bottom of what
                     scrolls, so it is in reach at every step. */}
                 {count > 0 && (
@@ -183,7 +186,6 @@ export default function Instructions() {
                     </div>
                 )}
             </div>
-
         </div>
     );
 }

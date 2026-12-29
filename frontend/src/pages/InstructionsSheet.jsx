@@ -36,17 +36,19 @@ function phaseRuns(steps) {
 //                { n, id, phase, title, size, caption, meets, checks, studs, notes }
 //                n, id, phase and notes are the row's, from buildSteps. The rest are its
 //                words, from stepText. meets, checks, studs and notes are lists of sentences.
-//                A step may have two more lists of sentences, from joinText: `before`,
-//                what is done to the board before it goes up, and `fix`, what fixes it
-//                once it is in its place. A step with neither is shown without them.
+//                A step may have three more lists of sentences, from joinText: `before`,
+//                what is done to the board before it goes up, `how`, how it goes into
+//                its place, shown directly after where it goes, and `fix`, what fixes it
+//                once it is in its place. A step with none of them is shown without them.
 //                It may also have `about`, rows of { name, text } from stepDetail that
 //                say more about the step under its heading, and `info`, the lines among
 //                the others that are nothing to do on their own: see taskLines. And
 //                `place`, where its board is, as text, for the keys of its boxes.
-
 //     stuck      the labels of the boards with no step. The engine expects none.
 // `current` is the number of the step the reader is at, when the page keeps one. That step
 // is marked. With none, no step is marked and nothing on the sheet can take the focus.
+// With `onStep`, the current step ends with a button that goes on to the step after it:
+// it calls onStep with the number of that step. The last step has none.
 // With `onTick`, every line of a step that is a thing to do has a box to tick. `ticks` is
 // the list of the keys that are ticked (see tickKey), and a box that is ticked or unticked
 // calls onTick with its key and true or false. A step with every box ticked is marked
@@ -57,7 +59,7 @@ function phaseRuns(steps) {
 // said about the step while `drawings` is on, and not otherwise. With onDrawings, and a
 // step that has a drawing, a button shows them and hides them: it calls onDrawings with
 // true or false.
-export default function InstructionsSheet({ sheet, current, ticks = [], onTick, onClearTicks, drawings = false, onDrawings }) {
+export default function InstructionsSheet({ sheet, current, onStep, ticks = [], onTick, onClearTicks, drawings = false, onDrawings }) {
     // When another step becomes the current one, its heading takes the focus, so a screen
     // reader reads it, and it goes to the top of the screen. A sheet opens at its top, where
     // its first step is: one that opens with a later step current goes to that step.
@@ -91,6 +93,8 @@ export default function InstructionsSheet({ sheet, current, ticks = [], onTick, 
     const isDone = (step) => Boolean(onTick) && taskLines(step).every((line) => isTicked(step, line));
     const doneCount = sheet.steps.filter(isDone).length;
     const anyTicked = sheet.steps.some((step) => taskLines(step).some((line) => isTicked(step, line)));
+    // The last step has no step to go on to.
+    const lastStep = sheet.steps[sheet.steps.length - 1];
     // The button for the drawings is there only when a step has one.
     const canDraw = Boolean(onDrawings) && sheet.steps.some((step) => (step.views ?? []).length > 0);
     // The button that unticks every box goes when it is pressed, so the focus it had is
@@ -152,16 +156,17 @@ export default function InstructionsSheet({ sheet, current, ticks = [], onTick, 
                         a list for a screen reader when its markers are off. */}
                     <ol role="list" start={run[0].n}>
                         {run.map((step) => {
-                            // The checks come before the wall screws: a rail is checked
-                            // for level before it is screwed.
+                            // How the board goes into its place is read directly after
+                            // where it goes. The checks come before the wall screws: a rail
+                            // is checked for level before it is screwed.
                             const before = step.before ?? [];
-                            const lines = [...step.meets, ...step.checks, ...step.studs, ...(step.fix ?? [])];
+                            const lines = [...(step.how ?? []), ...step.meets, ...step.checks, ...step.studs, ...(step.fix ?? [])];
                             const tasks = taskLines(step);
                             const about = step.about ?? [];
                             const isCurrent = step.n === current;
                             return (
                                 // break-inside-avoid: a printed page does not split one step.
-                                    <li key={step.id} aria-current={isCurrent ? "step" : undefined} className="break-inside-avoid border-b border-line-strong py-4">
+                                <li key={step.id} aria-current={isCurrent ? "step" : undefined} className="break-inside-avoid border-b border-line-strong py-4">
                                     {/* The word and its border mark a step that is done, not a colour. It is
                                         beside the heading, so the boxes under it stay where they are
                                         when the last one is ticked. */}
@@ -231,6 +236,14 @@ export default function InstructionsSheet({ sheet, current, ticks = [], onTick, 
                                             <span className="font-semibold">Note: </span>{note}
                                         </Text>
                                     ))}
+                                    {/* The way on from the current step, at its end. The heading of a
+                                        step takes the focus when it becomes the current one, and the
+                                        buttons of the page come after every step, so without this the
+                                        Tab key passes the boxes of every later step to reach them.
+                                        Not for paper. */}
+                                    {isCurrent && onStep && step !== lastStep && (
+                                        <Button variant="secondary" size="small" className="mt-3 print:hidden" onClick={() => onStep(current + 1)}>Next step</Button>
+                                    )}
                                 </li>
                             );
                         })}

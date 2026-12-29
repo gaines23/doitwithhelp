@@ -55,14 +55,16 @@ describe('boardJoints', () => {
   it('says what is held, what holds it, how, and at which end', async () => {
     const joints = boardJoints(await stock(balanced, true))
     expect(joints.find((each) => each.id === 'shelf-1.left>panel-1')).toEqual({
-      id: 'shelf-1.left>panel-1', kind: 'end_on_face', part: 'shelf-1', to: 'panel-1', ground: null, end: 'left', method: null, fasteners: [], tools: [],
+      id: 'shelf-1.left>panel-1', kind: 'end_on_face', part: 'shelf-1', to: 'panel-1', ground: null, end: 'left', method: null, tools: [],
     })
     expect(joints.find((each) => each.id === 'rod-1.right>panel-1')).toEqual({
-      id: 'rod-1.right>panel-1', kind: 'end_on_face', part: 'rod-1', to: 'panel-1', ground: null, end: 'right', method: null, fasteners: [], tools: [],
+      id: 'rod-1.right>panel-1', kind: 'end_on_face', part: 'rod-1', to: 'panel-1', ground: null, end: 'right', method: null, tools: [],
     })
     expect(joints.find((each) => each.id === 'shelf-5>rail-2')).toEqual({
-      id: 'shelf-5>rail-2', kind: 'on_top', part: 'shelf-5', to: 'rail-2', ground: null, end: null, method: null, fasteners: [], tools: [],
+      id: 'shelf-5>rail-2', kind: 'on_top', part: 'shelf-5', to: 'rail-2', ground: null, end: null, method: null, tools: [],
     })
+    // These fields and no other: how a joint is made is filled in by methods.jsx and joinery.jsx.
+    for (const each of joints) expect(Object.keys(each), each.id).toEqual(['id', 'kind', 'part', 'to', 'ground', 'end', 'method', 'tools'])
   })
 
   it('finds a divider standing on a shelf, and the shelf that lies on the divider', async () => {
@@ -70,8 +72,8 @@ describe('boardJoints', () => {
     const divider = { id: 'divider-1', type: 'divider', x: 1252, y0: 384, h: 360, z: 0, d: 448 }
     const joints = boardJoints(await stock(balanced, false, (parts) => [...parts, divider]))
     expect(joints.filter((each) => each.part === 'divider-1' || each.to === 'divider-1')).toEqual([
-      { id: 'shelf-2>divider-1', kind: 'on_top', part: 'shelf-2', to: 'divider-1', ground: null, end: null, method: null, fasteners: [], tools: [] },
-      { id: 'divider-1>shelf-1', kind: 'stands_on', part: 'divider-1', to: 'shelf-1', ground: null, end: null, method: null, fasteners: [], tools: [] },
+      { id: 'shelf-2>divider-1', kind: 'on_top', part: 'shelf-2', to: 'divider-1', ground: null, end: null, method: null, tools: [] },
+      { id: 'divider-1>shelf-1', kind: 'stands_on', part: 'divider-1', to: 'shelf-1', ground: null, end: null, method: null, tools: [] },
     ])
     expect(joints).toHaveLength(33)
   })
@@ -83,10 +85,10 @@ describe('boardJoints', () => {
         const right = node(lying, 124, 600, 500, 524, 0, 24)   // its left end is on the board's right face
         const left = node(lying, 0, 100, 500, 524, 0, 24)      // its right end is on the board's left face
         expect(boardJoints([board, right]), `${lying} right of a ${standing}`).toEqual([
-          { id: `${lying}.left>${standing}`, kind: 'end_on_face', part: lying, to: standing, ground: null, end: 'left', method: null, fasteners: [], tools: [] },
+          { id: `${lying}.left>${standing}`, kind: 'end_on_face', part: lying, to: standing, ground: null, end: 'left', method: null, tools: [] },
         ])
         expect(boardJoints([board, left]), `${lying} left of a ${standing}`).toEqual([
-          { id: `${lying}.right>${standing}`, kind: 'end_on_face', part: lying, to: standing, ground: null, end: 'right', method: null, fasteners: [], tools: [] },
+          { id: `${lying}.right>${standing}`, kind: 'end_on_face', part: lying, to: standing, ground: null, end: 'right', method: null, tools: [] },
         ])
       }
     }
@@ -99,7 +101,7 @@ describe('boardJoints', () => {
       const atEnd = node('shelf', 100, 600, 1000, 1024, 0, 448)   // its end rests on the top
       for (const shelf of [over, atEnd]) {
         expect(boardJoints([board, shelf]), under).toEqual([
-          { id: `shelf>${under}`, kind: 'on_top', part: 'shelf', to: under, ground: null, end: null, method: null, fasteners: [], tools: [] },
+          { id: `shelf>${under}`, kind: 'on_top', part: 'shelf', to: under, ground: null, end: null, method: null, tools: [] },
         ])
       }
     }
@@ -201,10 +203,9 @@ describe('boardJoints', () => {
     expect(JSON.stringify(nodes)).toBe(before)
 
     const fresh = JSON.stringify(joints)
-    joints[0].fasteners.push('changed')
     expect(joints[0].tools).toEqual([])
     joints[0].tools.push('changed')
-    expect(joints[1]).toMatchObject({ fasteners: [], tools: [] })
+    expect(joints[1]).toMatchObject({ tools: [] })
     expect(JSON.stringify(boardJoints(nodes))).toBe(fresh)
     expect(JSON.stringify(nodes)).toBe(before)
   })
@@ -264,14 +265,14 @@ const W = 1000
 describe('groundJoints', () => {
   it('finds the joints of the Balanced layout to the floor and the back wall, in the order of the nodes', async () => {
     expect(groundJoints(await stock(balanced, true), 2304)).toEqual([
-      { id: 'panel-1>floor', kind: 'on_floor', part: 'panel-1', to: null, ground: 'floor', end: null, method: null, fasteners: [], tools: [] },
-      { id: 'panel-2>floor', kind: 'on_floor', part: 'panel-2', to: null, ground: 'floor', end: null, method: null, fasteners: [], tools: [] },
-      { id: 'panel-3>floor', kind: 'on_floor', part: 'panel-3', to: null, ground: 'floor', end: null, method: null, fasteners: [], tools: [] },
-      { id: 'panel-4>floor', kind: 'on_floor', part: 'panel-4', to: null, ground: 'floor', end: null, method: null, fasteners: [], tools: [] },
-      { id: 'kick-1>floor', kind: 'on_floor', part: 'kick-1', to: null, ground: 'floor', end: null, method: null, fasteners: [], tools: [] },
-      { id: 'rail-1>back_wall', kind: 'at_back_wall', part: 'rail-1', to: null, ground: 'back_wall', end: null, method: null, fasteners: [], tools: [] },
-      { id: 'rail-2>back_wall', kind: 'at_back_wall', part: 'rail-2', to: null, ground: 'back_wall', end: null, method: null, fasteners: [], tools: [] },
-      { id: 'rail-3>back_wall', kind: 'at_back_wall', part: 'rail-3', to: null, ground: 'back_wall', end: null, method: null, fasteners: [], tools: [] },
+      { id: 'panel-1>floor', kind: 'on_floor', part: 'panel-1', to: null, ground: 'floor', end: null, method: null, tools: [] },
+      { id: 'panel-2>floor', kind: 'on_floor', part: 'panel-2', to: null, ground: 'floor', end: null, method: null, tools: [] },
+      { id: 'panel-3>floor', kind: 'on_floor', part: 'panel-3', to: null, ground: 'floor', end: null, method: null, tools: [] },
+      { id: 'panel-4>floor', kind: 'on_floor', part: 'panel-4', to: null, ground: 'floor', end: null, method: null, tools: [] },
+      { id: 'kick-1>floor', kind: 'on_floor', part: 'kick-1', to: null, ground: 'floor', end: null, method: null, tools: [] },
+      { id: 'rail-1>back_wall', kind: 'at_back_wall', part: 'rail-1', to: null, ground: 'back_wall', end: null, method: null, tools: [] },
+      { id: 'rail-2>back_wall', kind: 'at_back_wall', part: 'rail-2', to: null, ground: 'back_wall', end: null, method: null, tools: [] },
+      { id: 'rail-3>back_wall', kind: 'at_back_wall', part: 'rail-3', to: null, ground: 'back_wall', end: null, method: null, tools: [] },
     ])
   })
 
@@ -285,11 +286,12 @@ describe('groundJoints', () => {
       'rod-1.left>left_wall', 'rod-2.left>left_wall', 'rod-3.right>right_wall',
     ])
     expect(joints.find((each) => each.id === 'shelf-5.right>right_wall')).toEqual({
-      id: 'shelf-5.right>right_wall', kind: 'end_at_wall', part: 'shelf-5', to: null, ground: 'right_wall', end: 'right', method: null, fasteners: [], tools: [],
+      id: 'shelf-5.right>right_wall', kind: 'end_at_wall', part: 'shelf-5', to: null, ground: 'right_wall', end: 'right', method: null, tools: [],
     })
     expect(joints.find((each) => each.id === 'rod-1.left>left_wall')).toEqual({
-      id: 'rod-1.left>left_wall', kind: 'end_at_wall', part: 'rod-1', to: null, ground: 'left_wall', end: 'left', method: null, fasteners: [], tools: [],
+      id: 'rod-1.left>left_wall', kind: 'end_at_wall', part: 'rod-1', to: null, ground: 'left_wall', end: 'left', method: null, tools: [],
     })
+    for (const each of joints) expect(Object.keys(each), each.id).toEqual(['id', 'kind', 'part', 'to', 'ground', 'end', 'method', 'tools'])
   })
 
   it('names the same ends as the cut list does', async () => {
@@ -411,14 +413,13 @@ describe('groundJoints', () => {
     expect(JSON.stringify(nodes)).toBe(before)
 
     const fresh = JSON.stringify(joints)
-    joints[0].fasteners.push('changed')
     expect(joints[0].tools).toEqual([])
     joints[0].tools.push('changed')
-    expect(joints[1]).toMatchObject({ fasteners: [], tools: [] })
+    expect(joints[1]).toMatchObject({ tools: [] })
     expect(JSON.stringify(groundJoints(nodes, 2304))).toBe(fresh)
     expect(JSON.stringify(nodes)).toBe(before)
 
-    const lists = groundJoints(nodes, 2304).flatMap((each) => [each.fasteners, each.tools])
+    const lists = groundJoints(nodes, 2304).map((each) => each.tools)
     expect(new Set(lists).size).toBe(lists.length)
   })
 })

@@ -22,6 +22,7 @@ const NO_STUDS = 'No stud is marked as found on the back wall, so no wall screw 
 const WALLS = 'An end of this shelf or rod is held only by a side wall. What holds it there is not in these steps yet.'
 const LOOSE = 'Nothing in these steps holds this board in place. It may rest on a toe kick or sit between two drawers, but it still has to be fixed in place there.'
 const ON_LOOSE = 'This board is joined to one that nothing in these steps holds. That one still has to be fixed in place.'
+const OPPOSED = 'The screws at an end of this board go into a board close to the screws of the board on its other side, and the two could meet inside it. These steps could not put the holes at that end clear of the others. Move them along the edge before you drill, until they are clear. How far to move them is not in these steps yet.'
 
 // A joint row with nothing about studs: every joint but a rail's to the back wall with a
 // found stud behind it.
@@ -44,7 +45,7 @@ describe('buildSteps', () => {
     const rows = buildSteps(planOf(BALANCED))
     expect(rows.steps.map((step) => `${step.n} ${step.label}`)).toEqual([
       '1 Panel 3', '2 Panel 1', '3 Rail 1', '4 Panel 2', '5 Rail 2', '6 Panel 4', '7 Rail 3',
-      '8 Toe kick 1', '9 Shelf 1', '10 Shelf 2', '11 Shelf 3', '12 Shelf 4', '13 Shelf 5',
+      '8 Shelf 5', '9 Toe kick 1', '10 Shelf 1', '11 Shelf 2', '12 Shelf 3', '13 Shelf 4',
       '14 Rod 2', '15 Rod 3', '16 Rod 1',
     ])
     expect(rows.steps.map((step) => step.phase)).toEqual([...Array(7).fill('frame'), ...Array(6).fill('shelves'), ...Array(3).fill('rods')])
@@ -67,8 +68,10 @@ describe('buildSteps', () => {
       after: [],
       notes: [],
     })
-    // A rod has a length only.
-    expect(stepOf(rows, 'rod-2')).toMatchObject({ n: 14, type: 'rod', length: 936, width: null, thickness: null })
+    // A rod has a length only. It is the length to cut it at, 1/4 in less than the space
+    // it hangs in, and its box is still that space, from face to face.
+    expect(stepOf(rows, 'rod-2')).toMatchObject({ n: 14, type: 'rod', length: 928, width: null, thickness: null })
+    expect(stepOf(rows, 'rod-2').box).toMatchObject({ x0: 24, x1: 960 })
   })
 
   it('names the boards a board meets and the boards it waits for by their labels', () => {
@@ -77,8 +80,10 @@ describe('buildSteps', () => {
       meets: [meets('on_floor', null, null, 'floor'), meets('end_on_face', 'left', 'Panel 1'), meets('end_on_face', 'right', 'Panel 2')],
       after: ['Panel 1', 'Panel 2'],
     })
-    // The top shelf lies on all four panels and all three rails.
+    // The top shelf lies on all four panels and all three rails. It goes up as soon as
+    // they stand, before the toe kick and the shelves between the panels.
     const top = stepOf(rows, 'shelf-5')
+    expect([top.n, stepOf(rows, 'kick-1').n, stepOf(rows, 'shelf-1').n]).toEqual([8, 9, 10])
     expect(top.meets).toEqual(['Panel 1', 'Panel 2', 'Panel 3', 'Panel 4', 'Rail 1', 'Rail 2', 'Rail 3'].map((label) => meets('on_top', null, label)))
     expect(top.after).toEqual(['Panel 1', 'Panel 2', 'Panel 3', 'Panel 4', 'Rail 1', 'Rail 2', 'Rail 3'])
   })
@@ -102,6 +107,8 @@ describe('buildSteps', () => {
     const rows = buildSteps(planOf(STUDS))
     expect(stepOf(rows, 'rail-2')).toMatchObject({
       meets: [meets('at_back_wall', null, null, 'back_wall'), meets('end_on_face', 'left', 'Panel 1'), meets('end_on_face', 'right', 'Panel 3')],
+      // The second rail ends on the other face of the middle panel, at the height of the
+      // first. The engine moves the holes of the two apart, so no note says more.
       notes: ['1 rail has no found stud a screw can go into.'],
     })
     // With no stud marked at all, every rail's step carries the note that no stud is marked.
@@ -111,11 +118,20 @@ describe('buildSteps', () => {
   })
 
   it('puts what is about no one board above the steps, and the rest on the steps of the boards it names', () => {
-    expect(buildSteps(planOf(HANGING)).above).toEqual([FIXINGS])
-    expect(buildSteps(planOf(BALANCED)).above).toEqual([DRAWERS, FIXINGS])
+    // The joinery is in the plan, so nothing above the steps says it is missing.
+    expect(buildSteps(planOf(HANGING)).above).toEqual([])
+    expect(buildSteps(planOf(BALANCED)).above).toEqual([DRAWERS])
+    // Made by hand: a plan as it is before the joinery says so above the steps.
+    const before = { ...planOf(HANGING), notCovered: [{ what: 'fixings', nodes: [], message: FIXINGS }, ...planOf(HANGING).notCovered] }
+    expect(buildSteps(before).above).toEqual([FIXINGS])
+    // The note about screws that could still meet names boards, so it is on their steps.
+    // No golden plan has one, so it is added by hand, as the engine gives it.
+    const opposed = { ...planOf(BALANCED), notCovered: [...planOf(BALANCED).notCovered, { what: 'opposed', nodes: ['rail-2', 'rail-3'], message: OPPOSED }] }
+    expect(buildSteps(opposed).steps.filter((step) => step.notes.includes(OPPOSED)).map((step) => step.label)).toEqual(['Rail 2', 'Rail 3'])
+    expect(buildSteps(opposed).above).toEqual([DRAWERS])
     // A design saved before panels stood at the walls: four boards have an end at a wall.
     const old = buildSteps(planOf(OLD))
-    expect(old.above).toEqual([DRAWERS, FIXINGS])
+    expect(old.above).toEqual([DRAWERS])
     expect(old.steps.filter((step) => step.notes.includes(WALLS)).map((step) => step.label)).toEqual(['Shelf 5', 'Rod 2', 'Rod 3', 'Rod 1'])
     expect(stepOf(old, 'rod-2')).toMatchObject({
       meets: [meets('end_at_wall', 'left', null, 'left_wall'), meets('end_on_face', 'right', 'Panel 1')],
@@ -124,15 +140,79 @@ describe('buildSteps', () => {
     })
   })
 
-  it('carries the notes of a board nothing holds, and of the board joined to it', () => {
-    const rows = buildSteps(planOf(SPLIT))
-    expect(stepOf(rows, 'divider-1')).toMatchObject({ n: 9, label: 'Divider 1', phase: 'shelves', meets: [], after: [], notes: [LOOSE] })
+  it('names the shelf a board hangs under as what holds it, on the row after the shelf\'s', () => {
+    // The divider between the halves of the top drawer hangs under the shelf over the
+    // stack: the plan makes the joint between the two at the divider's step.
+    const plan = planOf(SPLIT)
+    expect(plan.steps.find((step) => step.part === 'divider-1')).toEqual({ part: 'divider-1', phase: 'shelves', joints: ['shelf-1>divider-1'], after: ['shelf-1'] })
+    expect(plan.joints.find((joint) => joint.id === 'shelf-1>divider-1')).toMatchObject({ kind: 'on_top', part: 'shelf-1', to: 'divider-1' })
+    const rows = buildSteps(plan)
+    // The shelf's row has its two panels only, and no note.
     expect(stepOf(rows, 'shelf-1')).toMatchObject({
       n: 10,
+      meets: [meets('end_on_face', 'left', 'Panel 1'), meets('end_on_face', 'right', 'Panel 2')],
+      after: ['Panel 1', 'Panel 2'],
+      notes: [],
+    })
+    // The divider's row names the shelf, with a kind of its own, and has no note either.
+    expect(stepOf(rows, 'divider-1')).toMatchObject({ n: 11, label: 'Divider 1', phase: 'shelves', meets: [meets('hangs_under', null, 'Shelf 1')], after: ['Shelf 1'], notes: [] })
+    // No other row of any golden plan has that kind: every other joint is made at the
+    // step of the board it holds.
+    const hung = fixtures.cases.flatMap((c) => buildSteps(c.result).steps.filter((step) => step.meets.some((each) => each.kind === 'hangs_under')).map((step) => step.label))
+    expect(hung).toEqual(['Divider 1'])
+  })
+
+  it('carries the notes of a board nothing holds, and of the board joined to it', () => {
+    // Made by hand from the same plan, as the engine gives it for a board that stays
+    // loose: the divider's step comes first and makes no joint, the shelf's step makes
+    // the joint to it, and each has its note.
+    const golden = planOf(SPLIT)
+    const steps = golden.steps
+      .filter((step) => step.part !== 'divider-1')
+      .flatMap((step) => (step.part === 'shelf-1'
+        ? [{ part: 'divider-1', phase: 'shelves', joints: [], after: [] }, { ...step, joints: [...step.joints, 'shelf-1>divider-1'], after: [...step.after, 'divider-1'] }]
+        : [step]))
+    const notCovered = [{ what: 'loose', nodes: ['divider-1'], message: LOOSE }, { what: 'on_loose', nodes: ['shelf-1'], message: ON_LOOSE }, ...golden.notCovered]
+    const rows = buildSteps({ ...golden, steps, notCovered })
+    expect(stepOf(rows, 'divider-1')).toMatchObject({ n: 10, label: 'Divider 1', phase: 'shelves', meets: [], after: [], notes: [LOOSE] })
+    expect(stepOf(rows, 'shelf-1')).toMatchObject({
+      n: 11,
       meets: [meets('end_on_face', 'left', 'Panel 1'), meets('end_on_face', 'right', 'Panel 2'), meets('on_top', null, 'Divider 1')],
       after: ['Panel 1', 'Panel 2', 'Divider 1'],
       notes: [ON_LOOSE],
     })
+  })
+
+  it('carries the notes the joinery adds on the step of the board each one names', () => {
+    // The golden plan for Balanced has none: the holes of its rails are moved apart.
+    const rows = buildSteps(planOf(BALANCED))
+    expect(rows.steps.flatMap((step) => step.notes)).toEqual(Array(3).fill(NO_STUDS))
+    // Entries made by hand, as the joinery gives them: each is on the step of its board,
+    // after the notes that were there, and none is above the steps. The 'opposed' note
+    // is on the rail that goes up second at a panel.
+    const own = [
+      { what: 'opposed', nodes: ['rail-2', 'rail-3'], message: OPPOSED },
+      { what: 'no_room', nodes: ['shelf-1'], message: 'no room' },
+      { what: 'covered', nodes: ['shelf-2'], message: 'covered' },
+      { what: 'seam', nodes: ['panel-1'], message: 'seam' },
+    ]
+    const more = buildSteps({ ...planOf(BALANCED), notCovered: [...planOf(BALANCED).notCovered, ...own] })
+    expect(stepOf(more, 'shelf-1').notes).toEqual(['no room'])
+    expect(stepOf(more, 'shelf-2').notes).toEqual(['covered'])
+    expect(stepOf(more, 'panel-1').notes).toEqual(['seam'])
+    expect(stepOf(more, 'rail-2').notes).toEqual([NO_STUDS, OPPOSED])
+    expect(stepOf(more, 'rail-3').notes).toEqual([NO_STUDS, OPPOSED])
+    expect(stepOf(more, 'rail-1').notes).toEqual([NO_STUDS])
+    expect(more.above).toEqual(rows.above)
+    // The golden plans made for the other three carry them as the engine words them.
+    const noted = (start, what) => {
+      const plan = planOf(start)
+      const entry = plan.notCovered.find((each) => each.what === what)
+      return buildSteps(plan).steps.filter((step) => step.notes.includes(entry.message)).map((step) => step.label)
+    }
+    expect(noted('Balanced with the lowest tower shelf 1/2 in deep', 'no_room')).toEqual(['Shelf 1'])
+    expect(noted('Balanced with the second tower shelf moved down onto the first', 'covered')).toEqual(['Shelf 2'])
+    expect(noted('Balanced with the top shelf cut in two over a panel', 'seam')).toEqual(['Panel 1'])
   })
 
   it('gives the notes of one board in the order of the plan', () => {

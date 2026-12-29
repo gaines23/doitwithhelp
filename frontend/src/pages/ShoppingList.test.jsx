@@ -8,9 +8,17 @@ import { ThemeProvider } from '@mui/material/styles'
 import * as api from '../api'
 import ShoppingList from './ShoppingList.jsx'
 import { theme } from '../ui/theme.jsx'
+import { assemblyPlan } from '../engine'
 import fixtures from '../engine/fixtures/materials.json'
 
 vi.mock('../api')
+
+// The engine is the real one. Its assemblyPlan is watched, so a test can read what the page
+// asked it for, and give the page another plan.
+vi.mock('../engine', async (importOriginal) => {
+  const engine = await importOriginal()
+  return { ...engine, assemblyPlan: vi.fn(engine.assemblyPlan) }
+})
 
 // The PDF code is big and draws nothing a test can read, so the page gets a stand-in.
 const downloadPdf = vi.fn()
@@ -53,6 +61,8 @@ function openPage(id = '7') {
 beforeEach(() => {
   api.getDesign.mockReset()
   downloadPdf.mockReset()
+  // Back to the real engine, with nothing kept from the test before.
+  assemblyPlan.mockReset()
 })
 afterEach(cleanup)
 
@@ -205,6 +215,41 @@ describe('the joinery in the list', () => {
     expect(await screen.findByText('The shopping list for Hall closet is not ready yet.')).toBeInTheDocument()
     expect(screen.queryByText(SCREW)).not.toBeInTheDocument()
     expect(screen.queryByText('Pocket-hole jig')).not.toBeInTheDocument()
+  })
+
+  it('asks the engine for the plan once, with the design and everything its space must have measured', async () => {
+    await opened(READY)
+    expect(assemblyPlan).toHaveBeenCalledTimes(1)
+    expect(assemblyPlan.mock.calls[0][0]).toBe(READY)
+    expect(assemblyPlan.mock.calls[0][1].required).toContain('opening.width')
+    // The plan it is given has the joinery in it, with what to buy and the tools.
+    const plan = await assemblyPlan.mock.results[0].value
+    expect(plan.hardware).toEqual([{ id: 'pocket_screws', what: 'pocket_screws', count: 42, name: SCREW }])
+    expect(plan.toolList).toEqual([{ tool: 'pocket_hole_jig', status: 'unknown' }])
+  })
+
+  it('takes the screws and the tools of the joinery from the plan as the engine gives it, and works neither out again', async () => {
+    // The engine's plan, with other screws to buy and another tool: made by hand, so that
+    // what the page shows can only have come from the plan.
+    const { assemblyPlan: real } = await vi.importActual('../engine')
+    assemblyPlan.mockImplementationOnce(async (...args) => ({
+      ...(await real(...args)),
+      hardware: [{ id: 'pocket_screws', what: 'pocket_screws', count: 7, name: 'a screw of the plan' }],
+      toolList: [{ tool: 'router', status: 'get' }],
+    }))
+    await opened(withTools(['drill', 'level', 'stud_finder']))
+    expect(rows().at(-1)).toMatch(/^7screwsa screw of the planTo join the boards to each other/)
+    expect(rows().filter((row) => row.includes(SCREW))).toEqual([])
+    expect(tools().at(-1)).toBe('RouterBuy or borrow')
+    expect(tools().filter((tool) => tool.startsWith('Pocket-hole jig'))).toEqual([])
+  })
+
+  it('adds no row and no tool when the plan has none', async () => {
+    const { assemblyPlan: real } = await vi.importActual('../engine')
+    assemblyPlan.mockImplementationOnce(async (...args) => ({ ...(await real(...args)), hardware: [], toolList: [] }))
+    await opened(READY)
+    expect(rows().filter((row) => /To join the boards/.test(row))).toEqual([])
+    expect(tools().filter((tool) => tool.startsWith('Pocket-hole jig'))).toEqual([])
   })
 
   it('gives the PDF the same rows, notes and tools as the page', async () => {

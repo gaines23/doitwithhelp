@@ -1,6 +1,6 @@
 // The step bar of the editor: where the design is in the steps, and the buttons that move
 // between them. Its last button opens the instructions, which are a page of their own.
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { ThemeProvider } from '@mui/material/styles'
@@ -129,6 +129,131 @@ describe('StepBar', () => {
   })
 })
 
+// A phone may number the second tap of a quick double tap as 1, like a tap of its own. So
+// the bar also goes by the clock: a click of the mouse or a tap just after the step changed
+// is not counted.
+describe('a tap just after the step changed', () => {
+  // The clock, in milliseconds. A test moves it on.
+  let clock
+  beforeEach(() => {
+    clock = 5000
+    vi.spyOn(Date, 'now').mockImplementation(() => clock)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  // The bar at a step, with a stand-in for the instructions page.
+  const onStep = vi.fn()
+  beforeEach(() => onStep.mockClear())
+  const at = (step) => (
+    <MemoryRouter initialEntries={['/designs/7']}>
+      <ThemeProvider theme={theme}>
+        <Routes>
+          <Route path="/designs/:id" element={<StepBar step={step} blocked="" onStep={onStep} instructionsTo="/designs/7/instructions" />} />
+          <Route path="/designs/:id/instructions" element={<p>The instructions</p>} />
+        </Routes>
+      </ThemeProvider>
+    </MemoryRouter>
+  )
+  const toTools = () => within(bar()).getByRole('button', { name: 'Continue to Tools & Materials' })
+  const toInstructions = () => within(bar()).getByRole('link', { name: 'Continue to Instructions' })
+
+  it('does not open the instructions at a tap numbered 1 just after the step became Tools & Materials', () => {
+    const { rerender } = render(at('design'))
+    rerender(at('tools'))
+    fireEvent.click(toInstructions(), { detail: 1 })
+    expect(screen.queryByText('The instructions')).toBeNull()
+    // Nor a moment later, while the 400 ms are not over.
+    clock += 399
+    fireEvent.click(toInstructions(), { detail: 1 })
+    expect(screen.queryByText('The instructions')).toBeNull()
+    expect(bar()).toBeInTheDocument()
+    expect(onStep).not.toHaveBeenCalled()
+  })
+
+  it('opens them at the same tap 400 ms after the step changed', () => {
+    const { rerender } = render(at('design'))
+    rerender(at('tools'))
+    clock += 400
+    fireEvent.click(toInstructions(), { detail: 1 })
+    expect(screen.getByText('The instructions')).toBeInTheDocument()
+  })
+
+  it('does the same for the button that stores a step: not counted just after the step changed, counted 400 ms later', () => {
+    const { rerender } = render(at('tools'))
+    rerender(at('design'))
+    fireEvent.click(toTools(), { detail: 1 })
+    clock += 399
+    fireEvent.click(toTools(), { detail: 1 })
+    expect(onStep).not.toHaveBeenCalled()
+    clock += 1
+    fireEvent.click(toTools(), { detail: 1 })
+    expect(onStep.mock.calls).toEqual([['tools']])
+    // And every tap of its own after that.
+    fireEvent.click(toTools(), { detail: 1 })
+    expect(onStep.mock.calls).toEqual([['tools'], ['tools']])
+  })
+
+  it('counts a click from the keyboard just after the step changed: it has no number', () => {
+    const { rerender } = render(at('tools'))
+    rerender(at('design'))
+    fireEvent.click(toTools(), { detail: 0 })
+    expect(onStep.mock.calls).toEqual([['tools']])
+
+    rerender(at('tools'))
+    fireEvent.click(toInstructions(), { detail: 0 })
+    expect(screen.getByText('The instructions')).toBeInTheDocument()
+  })
+
+  it('counts a tap just after the bar is first drawn: no step has changed yet', () => {
+    render(at('design'))
+    fireEvent.click(toTools(), { detail: 1 })
+    expect(onStep.mock.calls).toEqual([['tools']])
+    cleanup()
+
+    render(at('tools'))
+    fireEvent.click(toInstructions(), { detail: 1 })
+    expect(screen.getByText('The instructions')).toBeInTheDocument()
+  })
+
+  it('still counts a tap just after the first draw when the bar is drawn again with the same step', () => {
+    const { rerender } = render(at('design'))
+    rerender(at('design'))
+    fireEvent.click(toTools(), { detail: 1 })
+    expect(onStep.mock.calls).toEqual([['tools']])
+  })
+
+  it('goes by the last change of the step, not the first', () => {
+    const { rerender } = render(at('design'))
+    rerender(at('tools'))
+    clock += 1000
+    rerender(at('design'))
+    fireEvent.click(toTools(), { detail: 1 })
+    expect(onStep).not.toHaveBeenCalled()
+    clock += 400
+    fireEvent.click(toTools(), { detail: 1 })
+    expect(onStep.mock.calls).toEqual([['tools']])
+  })
+
+  it('still takes only the first click of a double-click once the 400 ms are over', () => {
+    const { rerender } = render(at('tools'))
+    rerender(at('design'))
+    clock += 400
+    fireEvent.click(toTools(), { detail: 1 })
+    fireEvent.click(toTools(), { detail: 2 })
+    expect(onStep.mock.calls).toEqual([['tools']])
+  })
+
+  it('counts a tap when the clock has been set back since the step changed', () => {
+    const { rerender } = render(at('tools'))
+    rerender(at('design'))
+    clock -= 60000
+    fireEvent.click(toTools(), { detail: 1 })
+    expect(onStep.mock.calls).toEqual([['tools']])
+  })
+})
+
 // The whole editor page, with fetch answering like the server.
 describe('the step bar in the editor', () => {
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -203,6 +328,35 @@ describe('the step bar in the editor', () => {
     expect(screen.getByRole('region', { name: 'Steps' })).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Steps' })).getByText('Step 2 of 3 · Tools & Materials')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 1, name: 'Instructions' })).toBeNull()
+  })
+
+  it('stays on Tools & Materials at a double tap whose second tap is numbered 1, as a tap of its own', async () => {
+    const AT_DESIGN = { ...SAVED, step: 'design' }
+    vi.stubGlobal('fetch', vi.fn(async (url, opts = {}) => {
+      if (url === '/api/auth/me/') return json(200, { user: { id: 1, email: 'me@example.com' }, signup_enabled: false })
+      if (url === '/api/designs/') return json(200, { designs: [AT_DESIGN] })
+      if (url === '/api/designs/1/') return json(200, AT_DESIGN)
+      if (url === '/api/designs/1/snapshots/') return json(200, { snapshots: [] })
+      if (url === '/api/designs/1/progress/') return json(200, { ticks: [] })
+      if (url === '/api/designs/1/1/' && opts.method === 'PUT') return json(200, { ...JSON.parse(opts.body), version: 2 })
+      return json(404, { detail: 'Not found.' })
+    }))
+    // The clock stands still, so the second tap comes no time at all after the step changed.
+    const now = vi.spyOn(Date, 'now').mockReturnValue(5000)
+    try {
+      openEditor()
+      fireEvent.click(await screen.findByRole('button', { name: 'Continue to Tools & Materials' }), { detail: 1 })
+      fireEvent.click(await screen.findByRole('link', { name: 'Continue to Instructions' }), { detail: 1 })
+      expect(within(screen.getByRole('region', { name: 'Steps' })).getByText('Step 2 of 3 · Tools & Materials')).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { level: 1, name: 'Instructions' })).toBeNull()
+
+      // A tap of its own, 400 ms on, opens them.
+      now.mockReturnValue(5400)
+      fireEvent.click(screen.getByRole('link', { name: 'Continue to Instructions' }), { detail: 1 })
+      expect(await screen.findByRole('heading', { level: 1, name: 'Instructions' })).toBeInTheDocument()
+    } finally {
+      now.mockRestore()
+    }
   })
 
   it('has no other way into the instructions: the cut list links to the two lists only', async () => {

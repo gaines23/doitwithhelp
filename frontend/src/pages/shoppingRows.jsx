@@ -68,7 +68,6 @@ export function materialRows(lines) {
             };
         }
 
-        // Two for each rod, so never one.
         if (line.what === "pocket_screws") {
             return {
                 ...row,

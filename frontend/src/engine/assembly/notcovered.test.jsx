@@ -1,7 +1,7 @@
 // What the build steps do not cover.
 import { describe, expect, it } from 'vitest'
 import { notCovered } from './notcovered.jsx'
-import { looseBoards } from './loose.jsx'
+import { hungJoints, looseBoards } from './loose.jsx'
 import { boardJoints, groundJoints } from './joints.jsx'
 import { assemblyNodes } from './nodes.jsx'
 import { MATERIALS_DEFAULTS, cutList } from '../materials/index.js'
@@ -26,13 +26,14 @@ async function stock(layout, drawers, change = asIs, more = {}) {
 }
 
 // Everything notCovered is given, for a design: [nodes, joints, loose, leftOut, notes].
+// The loose boards are the ones the plan has: a board that hangs under a shelf is held.
 async function given(design, settings = MATERIALS_DEFAULTS) {
   const list = await cutList(design, {}, settings)
   expect(list.ready).toBe(true)
   const mount = await wallMount(design, settings)
   const nodes = assemblyNodes(list.rows, design.parts, mount.rails, s)
   const joints = [...groundJoints(nodes, 2304), ...boardJoints(nodes)]
-  return [nodes, joints, looseBoards(nodes, joints), list.leftOut, mount.notes]
+  return [nodes, joints, looseBoards(nodes, joints, hungJoints(nodes, joints)), list.leftOut, mount.notes]
 }
 
 // What the steps of a design do not cover.
@@ -76,6 +77,7 @@ const before = () => structuredClone(old.cases[0].parts)
 const node = (id, type, parts = [id]) => ({ id, type, parts })
 const rail = (id) => node(id, 'rail', [])                  // a rail is cut for no stored part
 const on = (part, to) => ({ part, to })                    // `part` is held by the board `to`
+const lies = (part, to) => ({ kind: 'on_top', part, to })  // `part` lies on the top of the board `to`
 const grounded = (part) => ({ part, to: null })            // `part` is held by the floor or a wall
 const left = (what, parts = []) => ({ what, parts, message: `the cut list's words for ${what}` })
 
@@ -95,14 +97,58 @@ describe('notCovered', () => {
   })
 
   it('names a board nothing holds, first, and then the board that is joined to it', async () => {
-    // The top drawer split: nothing holds the divider between the halves, and the shelf
-    // over the stack lies on it.
-    expect(await of(await stock(balanced, true, splitDrawer('drawer-3')))).toEqual([
+    // The top drawer split, with every joint read as it is written: nothing then holds
+    // the divider between the halves, and the shelf over the stack lies on it.
+    const [nodes, joints, , leftOut, notes] = await given(await stock(balanced, true, splitDrawer('drawer-3')))
+    expect(looseBoards(nodes, joints)).toEqual(['divider-1'])
+    expect(notCovered(nodes, joints, looseBoards(nodes, joints), leftOut, notes)).toEqual([
       { what: 'loose', nodes: ['divider-1'], message: LOOSE },
       { what: 'on_loose', nodes: ['shelf-1'], message: ON_LOOSE },
       drawers,
       fixings,
       studs('rail-1', 'rail-2', 'rail-3'),
+    ])
+  })
+
+  it('names neither for a divider that hangs under the shelf on its top: the shelf holds it', async () => {
+    // The same design as the plan has it. The divider goes up after the shelf, hung under
+    // it, so it is not loose, and the shelf is joined to no loose board.
+    const all = await given(await stock(balanced, true, splitDrawer('drawer-3')))
+    expect(all[2]).toEqual([])
+    expect(notCovered(...all)).toEqual([drawers, fixings, studs('rail-1', 'rail-2', 'rail-3')])
+  })
+
+  it('still names a loose board with no shelf on its top: it hangs under nothing', async () => {
+    // The dividers of the two lower drawers have a drawer over them, and a drawer is no node.
+    for (const id of ['drawer-1', 'drawer-2']) {
+      const whats = (await of(await stock(balanced, true, splitDrawer(id)))).map((entry) => entry.what)
+      expect(whats, id).toEqual(['loose', 'drawers', 'fixings', 'studs'])
+    }
+  })
+
+  it('has no entry of its own for a loose board that a shelf lies on: the ids it is given say which boards are loose', () => {
+    const nodes = [node('panel-1', 'panel'), node('divider-1', 'divider'), node('divider-2', 'divider'), node('divider-3', 'divider'), node('shelf-1', 'shelf'), node('shelf-2', 'shelf'), node('rod-1', 'rod')]
+    const kinds = (entries) => entries.map((entry) => [entry.what, entry.nodes])
+    // Two shelves lie on the second divider and one of them on the first too, and a rod
+    // ends on the third divider.
+    const joints = [
+      grounded('panel-1'), on('shelf-1', 'panel-1'), on('shelf-2', 'panel-1'),
+      lies('shelf-2', 'divider-2'), lies('shelf-1', 'divider-2'), lies('shelf-1', 'divider-1'),
+      { kind: 'end_on_face', part: 'rod-1', to: 'divider-3' }, on('rod-1', 'panel-1'),
+    ]
+    // Given all three dividers as loose, it names them and the boards joined to them, and
+    // says nothing more of the two that a shelf lies on. No rail is in these nodes.
+    expect(kinds(notCovered(nodes, joints, ['divider-1', 'divider-2', 'divider-3'], [], []))).toEqual([
+      ['loose', ['divider-1', 'divider-2', 'divider-3']],
+      ['on_loose', ['shelf-1', 'shelf-2', 'rod-1']],
+      ['no_rail', ['panel-1']],
+    ])
+    // Given only the third, as when the first two hang under their shelves, it names that
+    // one and the rod on it.
+    expect(kinds(notCovered(nodes, joints, ['divider-3'], [], []))).toEqual([
+      ['loose', ['divider-3']],
+      ['on_loose', ['rod-1']],
+      ['no_rail', ['panel-1']],
     ])
   })
 

@@ -3,6 +3,10 @@ import * as api from '../api';
 
 const LOAD_FAILED = "Couldn't load the boxes you ticked before. Check your connection and reload.";
 const SAVE_FAILED = "Couldn't save that. Check your connection and try again.";
+// A long build can outlast a sign-in. Trying again then never works: signing in does.
+const SIGNED_OUT = "You have been signed out, so the boxes can't be saved. Reload the page and sign in again.";
+// What to say for a request the server turned down, by its answer.
+const said = (err, otherwise) => (err?.status === 401 || err?.status === 403 ? SIGNED_OUT : otherwise);
 
 // The requests for each design, by its id, as one promise that ends when the last of them
 // has. They are sent one at a time: the load first, then each change in the order made.
@@ -15,6 +19,27 @@ function inLine(id, send) {
     const sent = (lines.get(id) ?? Promise.resolve()).then(send);
     lines.set(id, sent.catch(() => {}));
     return sent;
+}
+
+// The longest that logging out waits for the requests still on their way, in milliseconds:
+// as long as it waits for a save of the editor. See whenSaved in Editor/autosave.
+const MAX_WAIT_MS = 10000;
+
+// Ends once every request in line has ended, for every design, saved or not. A change made
+// while it waits joins its line and is waited for too. Logout waits for this first: once
+// the session ends, a change gets a 403. It waits at most MAX_WAIT_MS, so a request that
+// never answers (say, after the network dropped) can't keep the user from logging out.
+export function whenTicksSaved() {
+    const ended = async () => {
+        let waited;
+        do {
+            waited = [...lines.values()];
+            await Promise.all(waited);
+        } while ([...lines.values()].some((line) => !waited.includes(line)));
+    };
+    let timer;
+    const timeout = new Promise((resolve) => { timer = setTimeout(resolve, MAX_WAIT_MS); });
+    return Promise.race([ended(), timeout]).finally(() => clearTimeout(timer));
 }
 
 // The list a server answer holds. Anything that is not a list of keys is no answer.
@@ -45,6 +70,7 @@ function changed(keys, change) {
 // - message  what to tell the user when the ticks could not be loaded or a change could
 //            not be saved, or "" when there is nothing to tell.
 //
+// While a change is on its way, closing or reloading the tab asks the browser to confirm.
 // When the id changes, it starts again for the other design.
 export function useTicks(id) {
     // What the server has, the changes still on their way to it, and the message.
@@ -63,11 +89,25 @@ export function useTicks(id) {
             .then(
                 (saved) => setState((was) => (was.id === id ? { ...was, saved } : was)),
                 (err) => {
-                    if (err.name !== "AbortError") setState((was) => (was.id === id ? { ...was, message: LOAD_FAILED } : was));
+                    if (err.name !== "AbortError") setState((was) => (was.id === id ? { ...was, message: said(err, LOAD_FAILED) } : was));
                 },
             );
         return () => controller.abort();
     }, [id]);
+
+    // Closing or reloading the tab while a change of this design is still on its way: ask
+    // the browser to confirm, so the request has time to finish if the user stays. Nothing
+    // is asked once every change has been answered, or once the page has gone.
+    const unsent = now.waiting.length > 0;
+    useEffect(() => {
+        if (!unsent) return;
+        const ask = (event) => {
+            event.preventDefault();
+            event.returnValue = "";  // older browsers show the prompt only when this is set
+        };
+        window.addEventListener("beforeunload", ask);
+        return () => window.removeEventListener("beforeunload", ask);
+    }, [unsent]);
 
     const change = (asked) => {
         made.current += 1;
@@ -79,7 +119,7 @@ export function useTicks(id) {
             .then(listOf)
             .then(
                 (saved) => forThis((was) => ({ ...was, saved, waiting: done(was) })),
-                () => forThis((was) => ({ ...was, waiting: done(was), message: SAVE_FAILED })),
+                (err) => forThis((was) => ({ ...was, waiting: done(was), message: said(err, SAVE_FAILED) })),
             );
     };
 

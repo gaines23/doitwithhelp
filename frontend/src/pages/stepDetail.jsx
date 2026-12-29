@@ -24,9 +24,17 @@ const KIND = {
 // is on, with which end and the left end first, and then the boards it lies or stands on
 // top of, as one entry. The back wall holds a rail only through a screw into a found stud:
 // with none, the wall is not here, and neither is an end that is only at a side wall.
-// Nothing holds the board there, and the note on its step says so.
-function holdTexts(step) {
-    const kinds = (...names) => step.meets.filter((each) => names.includes(each.kind));
+// Nothing holds the board there, and the note on its step says so. An end that meets a
+// face at a place too small for a pocket hole is not here either: no screw holds it
+// there, and `join.bare` names it. A board that lies or stands on another with no screw
+// still rests on it, as a shelf does on a rail, so that one stays. A board that hangs
+// under a shelf is held by the underside of that shelf, through the screws at its top:
+// with no hole there, nothing holds it, and the shelf is not here.
+function holdTexts(step, join) {
+    const unscrewed = (join.bare ?? []).filter((each) => each.end === null).map((each) => each.to);
+    const bare = (join.bare ?? []).filter((each) => each.end !== null);
+    const held = (meet) => !bare.some((each) => each.end === meet.end && each.to === meet.to);
+    const kinds = (...names) => step.meets.filter((each) => names.includes(each.kind) && held(each));
     const texts = [];
     if (kinds("on_floor").length > 0) texts.push("the floor");
     if (kinds("at_back_wall").some((each) => each.studs.length > 0)) texts.push("the back wall");
@@ -35,6 +43,7 @@ function holdTexts(step) {
     }
     const under = kinds("on_top", "stands_on").map((each) => each.to);
     if (under.length > 0) texts.push(`the ${under.length === 1 ? "top" : "tops"} of ${listed(under)}`);
+    for (const each of kinds("hangs_under").filter((meet) => !unscrewed.includes(meet.to))) texts.push(`the underside of ${each.to}`);
     return texts;
 }
 
@@ -95,7 +104,7 @@ function hardwareOf(step, join) {
 // for the same step. The words of the step itself are stepText's and joinText's.
 export function stepDetail(step, join) {
     const rows = [{ name: "This piece", text: `${step.label}, ${KIND[step.type]}` }];
-    const holds = holdTexts(step);
+    const holds = holdTexts(step, join);
     if (holds.length > 0) rows.push({ name: "Held by", text: listed(holds) });
     const later = laterText(step, join);
     if (later !== "") rows.push({ name: "Later", text: later });

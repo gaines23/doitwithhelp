@@ -44,7 +44,12 @@ function driveTexts(drive, label) {
         .map((each) => `Drive ${some(each.count, "screw")} through the pocket holes at its ${each.end} end into ${each.into}.`);
     const under = drive.filter((each) => each.board !== label);
     if (under.length === 1) texts.push(`Drive ${some(under[0].count, "screw")} up into it through the pocket holes at the ${under[0].end} of ${under[0].board}.`);
-    if (under.length > 1) texts.push(`Drive screws up into it through the pocket holes at the ${under[0].end} of ${listed(under.map((each) => each.board))}: ${under[0].count} at each.`);
+    if (under.length > 1) {
+        // "3 at each" when every board has as many, and each board's own number when not.
+        const alike = under.every((each) => each.count === under[0].count);
+        const counts = alike ? `${under[0].count} at each` : listed(under.map((each) => `${each.count} at ${each.board}`));
+        texts.push(`Drive screws up into it through the pocket holes at the ${under[0].end} of ${listed(under.map((each) => each.board))}: ${counts}.`);
+    }
     texts.push(`Use this screw in the pocket holes: ${drive[0].screw}.`);
     return texts;
 }
@@ -56,31 +61,51 @@ export function joinInfo(row, label) {
     return driveTexts(row.drive, label).slice(-1);
 }
 
-// The supports of a rod, as sentences: where they are screwed on before the rod is hung,
-// and how the rod goes into them. A rod with one support has an end that only a side
-// wall holds, so nothing is said about hanging it: its note says what is missing.
+// The supports of a rod, as sentences, in the order they are done: the check of their
+// screws, which comes before a screw goes in, the check of the rod's length against the
+// space it hangs in, where the supports are screwed on before the rod is hung, and how the
+// rod goes into them. The open one is a cup, and which way its opening goes is said where
+// it is screwed on, not after. A rod with one support has an end that only a side wall
+// holds, so nothing is said about hanging it: its note says what is missing.
+//
+// The cut list gives a rod shorter than the space by what its sockets take, and that is a
+// starting value, not the figure of the sockets the builder bought: see rodSocketGap in
+// the engine's materials. So the rod is tried in its place before a socket goes on, and
+// no number is in that line. The space is named left to right: the closed support, the
+// first of a pair, is at the rod's left end, and a rod with one support runs from the
+// face that support is on to the side wall that face looks at.
 function supportTexts(supports) {
-    if (supports.length === 0) return { before: [], fix: [] };
+    if (supports.length === 0) return { before: [], how: [] };
     const [first] = supports;
     const place = `with its middle ${lengthText(first.up)} from the floor and ${lengthText(first.out)} from the back wall`;
-    const on = (each) => `the ${each.face} face of ${each.board}`;
+    // "the open one, with its opening up, to the left face of Panel 1".
+    const goes = (each) => `${each.support === "open" ? ", with its opening up," : ""} to the ${each.face} face of ${each.board}`;
     const pair = supports.length === 2;
+    const face = (each) => `the ${each.face} face of ${each.board}`;
+    const wall = `the ${first.face} wall`;
+    const space = pair ? `${face(supports[0])} and ${face(supports[1])}`
+        : first.face === "right" ? `${face(first)} and ${wall}`
+        : `${wall} and ${face(first)}`;
     const before = [
+        `Before it is hung, check that ${first.screw} are shorter than the panel is thick.`,
+        `Before the ${pair ? "sockets go" : "socket goes"} on, hold it between ${space}, where it will hang: it should be a little shorter than the space, and if it is not, trim it.`,
         pair
-            ? `Before it is hung, screw the ${supports[0].support} rod socket to ${on(supports[0])} and the ${supports[1].support} one to ${on(supports[1])}, each ${place}.`
-            : `Before it is hung, screw the ${first.support} rod socket to ${on(first)}, ${place}.`,
-        `Fix ${pair ? "each" : "it"} with ${first.screws} of ${first.screw}, and check that they are shorter than the panel is thick.`,
+            ? `Screw the ${supports[0].support} rod socket${goes(supports[0])} and the ${supports[1].support} one${goes(supports[1])}, each with ${first.screws} of those screws and ${place}.`
+            : `Screw the ${first.support} rod socket${goes(first)}, with ${first.screws} of those screws and ${place}.`,
     ];
-    const fix = pair ? ["Push one end into the closed socket, then lower the other end into the open one, which has its opening up."] : [];
-    return { before, fix };
+    const how = pair ? ["Push one end into the closed socket, then lower the other end into the open one."] : [];
+    return { before, how };
 }
 
 // How the board of one step is joined, as the words a page shows:
-//   { before, fix }
+//   { before, how, fix }
 //     before  what to do to the board before it goes up: the pocket holes to drill in it,
-//             or for a rod the supports to screw on
+//             or for a rod the check of the sockets' screws, the check of its length
+//             against the space it hangs in, and the sockets to screw on
+//     how     how the board goes into its place, read directly after where it goes: for
+//             a rod, how it goes into its two sockets. Empty for every other board.
 //     fix     what fixes it once it is in its place: the pocket-hole screws to drive and
-//             which screw to use, or for a rod how it goes into its supports
+//             which screw to use
 // `row` is one row of joinSteps, and `label` is the label of its board, which tells its
 // own holes from those of the boards under it. A list with nothing to say is empty.
 // Everything that shows how a board is joined takes its words from here.
@@ -88,6 +113,7 @@ export function joinText(row, label) {
     const supports = supportTexts(row.supports);
     return {
         before: [...drillTexts(row.drill), ...supports.before],
-        fix: [...driveTexts(row.drive, label), ...supports.fix],
+        how: supports.how,
+        fix: driveTexts(row.drive, label),
     };
 }

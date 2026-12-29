@@ -57,8 +57,9 @@ export default function Layout() {
 
     return (
         <div className="flex min-h-dvh flex-col bg-canvas md:flex-row">
-            {/* Phones: a top bar in place of the side menu. EditorLayout's height counts on its h-14. */}
-            <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b border-line bg-page px-4 md:hidden">
+            {/* Phones: a top bar in place of the side menu. EditorLayout's height counts on its h-14.
+                Not for paper: a printed page is the page's own words, with no menu beside them. */}
+            <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b border-line bg-page px-4 md:hidden print:hidden">
                 <NavLink to="/" className="font-semibold text-ink no-underline">DIWH</NavLink>
                 <Button variant="text" onClick={() => setMenuOpen(true)}>Menu</Button>
             </header>
@@ -70,7 +71,7 @@ export default function Layout() {
             >
                 {sideMenu}
             </Drawer>
-            <div className="hidden md:block">
+            <div className="hidden md:block print:hidden">
                 {sideMenu}
             </div>
             <main className="flex-1 min-w-0 p-4">

@@ -8,12 +8,22 @@ const inches = (n) => n * 32   // stored units are 1/32 in
 const gaps = (holes) => holes.slice(1).map((at, i) => at - holes[i])
 
 describe('JOINT_DEFAULTS', () => {
-  it('has the screw as text, and the two distances in inches', () => {
+  it('has the screw as text, and the three distances in inches', () => {
     expect(JOINT_DEFAULTS).toEqual({
       pocketScrew: '1 1/4 in coarse-thread washer-head pocket-hole screw',
       pocketEdge: 1,
       pocketSpacing: 6,
+      pocketStagger: 0.25,
     })
+  })
+
+  it('moves two facing holes half an inch apart, and leaves an end hole 3/4 in or more from its edge', () => {
+    // Each of the two is moved by pocketStagger, in opposite directions.
+    expect(2 * JOINT_DEFAULTS.pocketStagger).toBe(0.5)
+    expect(JOINT_DEFAULTS.pocketEdge - JOINT_DEFAULTS.pocketStagger).toBe(0.75)
+    expect(JOINT_DEFAULTS.pocketEdge + JOINT_DEFAULTS.pocketStagger).toBe(1.25)
+    // A hole that is moved stays half of pocketEdge or more from the end of its joint.
+    expect(JOINT_DEFAULTS.pocketEdge - JOINT_DEFAULTS.pocketStagger).toBeGreaterThanOrEqual(JOINT_DEFAULTS.pocketEdge / 2)
   })
 })
 
@@ -28,10 +38,20 @@ describe('holePositions', () => {
 
   it('puts one hole, in the middle, on a joint under 3 in long', () => {
     expect(holePositions(inches(2.5))).toEqual([inches(1.25)])
-    expect(holePositions(inches(1))).toEqual([inches(0.5)])
     expect(holePositions(95)).toEqual([47])
     // At 3 in there is room for two, 1 in apart.
     expect(holePositions(inches(3))).toEqual([inches(1), inches(2)])
+  })
+
+  it('puts none on a joint under 2 in long: a hole in its middle would be less than 1 in from both ends', () => {
+    expect(holePositions(inches(1))).toEqual([])
+    expect(holePositions(inches(0.5))).toEqual([])
+    // A sliver, where the middle is the edge itself.
+    expect(holePositions(1)).toEqual([])
+    expect(holePositions(inches(2) - 1)).toEqual([])
+    // At 2 in the one hole is 1 in from each end, which is as near as a hole may be.
+    expect(holePositions(inches(2))).toEqual([inches(1)])
+    expect(holePositions(inches(2) + 1)).toEqual([inches(1)])
   })
 
   it('adds a hole each time the holes would be more than 6 in apart', () => {
@@ -54,8 +74,15 @@ describe('holePositions', () => {
       const holes = holePositions(length)
       expect(holes.every(Number.isInteger), `${length}`).toBe(true)
       expect(holes.every((at) => at >= 0 && at < length), `${length}`).toBe(true)
+      // Under 2 in there is no room for a hole, and under 3 in there is room for one,
+      // which is 1 in or more from both ends.
+      if (length < inches(2)) {
+        expect(holes, `${length}`).toEqual([])
+        continue
+      }
       if (length < inches(3)) {
         expect(holes, `${length}`).toHaveLength(1)
+        expect(holes[0] >= inches(1) && length - holes[0] >= inches(1), `${length}`).toBe(true)
         continue
       }
       // 1 in from each end, in order, and never more than 6 in apart.
@@ -82,5 +109,9 @@ describe('holePositions', () => {
     expect(gaps(holePositions(inches(14), settings)).every((gap) => gap <= inches(4))).toBe(true)
     // Under three times the edge distance: one hole.
     expect(holePositions(inches(5), settings)).toEqual([inches(2.5)])
+    // Under twice the edge distance: none. 3 1/2 in has two holes at the starting values.
+    expect(holePositions(inches(4), settings)).toEqual([inches(2)])
+    expect(holePositions(inches(3.5), settings)).toEqual([])
+    expect(holePositions(inches(3.5))).toEqual([inches(1), inches(2.5)])
   })
 })

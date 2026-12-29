@@ -7,8 +7,9 @@ import { toolList } from '../tools/index.js'
 // The line is left out when the plan has no pocket hole.
 //
 // The sockets of the rods are not here: the shopping list has its own line for them, two
-// for each rod. `plan` is an assembly plan that has been through `joinery`. One that has
-// not has no hole to count, so it gives no line. Nothing given is changed.
+// for each rod. `plan` is an assembly plan that has been through `joinery`, as every plan
+// assemblyPlan resolves to has: that plan's `hardware` is these lines. One that has not
+// has no hole to count, so it gives no line. Nothing given is changed.
 export function joineryLines(plan) {
   const holes = plan.joints.map((joint) => joint.holes ?? null).filter((each) => each !== null)
   const count = holes.reduce((sum, each) => sum + each.at.length, 0)
@@ -21,7 +22,8 @@ export function joineryLines(plan) {
 //
 // status is 'have' when the tool is in the tool answers, 'get' when it is not, and
 // 'unknown' when the tools question has no answer yet, as in toolList. `profile` is the
-// design's tool profile. A plan that has not been through `joinery` names no tool.
+// design's tool profile. A plan that has not been through `joinery` names no tool. The
+// `toolList` of the plan assemblyPlan resolves to is this list, for the design's profile.
 export function joineryTools(plan, profile) {
   const listed = toolList(profile).map((each) => each.tool)
   const answered = Array.isArray(profile?.tools)

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router';
 import { Button, Spinner, Text, TextLink } from '../ui/ui';
 import { theme } from '../ui/theme';
 import { SPACES } from '../spaces';
-import { assemblyPlan, cutList, joinery, joineryLines, joineryTools, shoppingList, toolList } from '../engine';
+import { assemblyPlan, cutList, shoppingList, toolList } from '../engine';
 import NotFound from './NotFound';
 import { requiredToMeasure } from './Editor/tapeGroups';
 import ShoppingSheet from './ShoppingSheet';
@@ -30,12 +30,12 @@ export default function ShoppingList() {
     useEffect(() => {
         if (!design) return;
         let current = true;
-        // The list, and the assembly plan with its joinery, which adds the screws that join
-        // the boards and the tools they take.
+        // The list, and the assembly plan, whose joinery adds the screws that join the
+        // boards and the tools they take.
         const options = { required: requiredToMeasure(design.space) };
         Promise.all([
             cutList(design, options).then((list) => shoppingList(list, design.finish)),
-            assemblyPlan(design, options).then((plan) => joinery(plan)),
+            assemblyPlan(design, options),
         ]).then(([list, plan]) => {
             if (current) setShop({ ...list, plan });
         });
@@ -61,7 +61,7 @@ export default function ShoppingList() {
         generated_on: generatedOn,
         all_measured: !shop.blockers.some((blocker) => blocker.reason === "measure"),
         not_ready: shop.blockers.map((blocker) => blocker.message),
-        materials: materialRows([...shop.lines, ...(joined ? joineryLines(plan) : [])]),
+        materials: materialRows([...shop.lines, ...(joined ? plan.hardware : [])]),
         // What has to be bought that no row covers, in the engine's words. With the joinery
         // in the list, the engine's line that screws are not listed says too much: it is
         // left out, or cut down to the wall screws when those have no row.
@@ -69,7 +69,7 @@ export default function ShoppingList() {
             if (entry.what !== "fixings" || !joined) return [entry.message];
             return noWallScrews ? [WALL_SCREWS] : [];
         }),
-        tools: toolRows([...toolList(design.tool_profile), ...(joined ? joineryTools(plan, design.tool_profile) : [])]),
+        tools: toolRows([...toolList(design.tool_profile), ...(joined ? plan.toolList : [])]),
     };
 
     // Makes the PDF and hands it to the browser. The PDF code is big, so it is loaded only

@@ -150,7 +150,7 @@ describe('instructions that are ready', () => {
     const { container } = renderSheet(sheetOf(BALANCED))
     expect(stepHeadings()).toEqual([
       'Step 1: Panel 3', 'Step 2: Panel 1', 'Step 3: Rail 1', 'Step 4: Panel 2', 'Step 5: Rail 2', 'Step 6: Panel 4', 'Step 7: Rail 3',
-      'Step 8: Toe kick 1', 'Step 9: Shelf 1', 'Step 10: Shelf 2', 'Step 11: Shelf 3', 'Step 12: Shelf 4', 'Step 13: Shelf 5',
+      'Step 8: Shelf 5', 'Step 9: Toe kick 1', 'Step 10: Shelf 1', 'Step 11: Shelf 2', 'Step 12: Shelf 3', 'Step 13: Shelf 4',
       'Step 14: Rod 2', 'Step 15: Rod 3', 'Step 16: Rod 1',
     ])
     // Each part of the build is an ordered list that starts at the number of its first step.
@@ -168,7 +168,8 @@ describe('instructions that are ready', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Before you start', FRAME, SHELVES, RODS])
     expect(regionNames()).toEqual(['Before you start', FRAME, SHELVES, RODS])
     expect(within(region(FRAME)).getAllByRole('heading', { level: 3 })).toHaveLength(7)
-    expect(within(region(SHELVES)).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)[0]).toBe('Step 8: Toe kick 1')
+    // The top shelf is the first of the shelves, before the toe kick.
+    expect(within(region(SHELVES)).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent).slice(0, 2)).toEqual(['Step 8: Shelf 5', 'Step 9: Toe kick 1'])
     expect(within(region(RODS)).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Step 14: Rod 2', 'Step 15: Rod 3', 'Step 16: Rod 1'])
     // A design with no shelf and no rod has neither heading.
     cleanup()
@@ -208,25 +209,65 @@ describe('instructions that are ready', () => {
     const walls = 'Note: An end of this shelf or rod is held only by a side wall. What holds it there is not in these steps yet.'
     renderSheet(sheetOf(OLD))
     expect(screen.getAllByRole('heading', { level: 3 }).filter((heading) => linesIn(heading.closest('ol > li')).includes(walls)).map((heading) => heading.textContent))
-      .toEqual(['Step 11: Shelf 5', 'Step 12: Rod 2', 'Step 13: Rod 3', 'Step 14: Rod 1'])
+      .toEqual(['Step 6: Shelf 5', 'Step 12: Rod 2', 'Step 13: Rod 3', 'Step 14: Rod 1'])
     // With no stud marked, the step of every rail says so.
     cleanup()
     renderSheet(sheetOf(BALANCED))
     const studs = 'Note: No stud is marked as found on the back wall, so no wall screw has a place yet. Mark the studs you find.'
-    for (const n of [3, 5, 7]) expect(linesIn(stepItem(n)).at(-1)).toBe(studs)
+    expect(linesIn(stepItem(3)).at(-1)).toBe(studs)
+    // The second and the third rail each end on the other face of a panel a rail is on
+    // already. The engine moves their holes apart, so no note about their screws comes after.
+    for (const n of [5, 7]) expect(linesIn(stepItem(n)).slice(-2)).toEqual(['Check that it is level.', studs])
     expect(screen.getAllByText('Note:', { exact: false })).toHaveLength(3)
+    // A note the joinery adds comes after the others on the step of its board: the panel
+    // with two boards on its top, in the golden plan made for it.
+    cleanup()
+    renderSheet(sheetOf('Balanced with the top shelf cut in two over a panel'))
+    const seam = 'Note: Two or more boards lie on the top of this board. The screws from the pocket holes at its top come out of the middle of its top, on the line where those boards meet. How to fix them there is not in these steps yet.'
+    expect(screen.getAllByRole('heading', { level: 3 }).filter((heading) => linesIn(heading.closest('ol > li')).includes(seam)).map((heading) => heading.textContent)).toEqual(['Step 2: Panel 1'])
+    expect(linesIn(stepItem(2)).at(-1)).toBe(seam)
   })
 
-  it('shows a board that nothing holds with its size, its caption and its note, and no empty list', () => {
-    renderSheet(sheetOf(SPLIT))
-    const loose = stepItem(9)
+  it('shows a board that nothing holds with its size, its caption and its notes, and no empty list', () => {
+    // Made by hand from the golden plan with the top drawer split: no golden plan has a
+    // board that nothing holds. The divider as its step is with no shelf on its top.
+    const golden = sheetOf(SPLIT)
+    const note = 'Nothing in these steps holds this board in place. It may rest on a toe kick or sit between two drawers, but it still has to be fixed in place there.'
+    const caption = 'Stand it up, 10 9/16 in high, with its bottom edge 24 11/16 in from the floor, its back edge against the back wall and its left face 39 1/8 in from the left wall.'
+    renderSheet({ ...golden, steps: golden.steps.map((each) => (each.id === 'divider-1' ? { ...each, caption, meets: [], checks: [], notes: [note] } : each)) })
+    const loose = stepItem(11)
     expect(linesIn(loose)).toEqual([
-      'Step 9: Divider 1',
+      'Step 11: Divider 1',
       '10 9/16 in long, 13 1/4 in wide, 3/4 in thick',
-      'Stand it up, 10 9/16 in high, with its bottom edge 24 11/16 in from the floor, its back edge against the back wall and its left face 39 1/8 in from the left wall.',
-      'Note: Nothing in these steps holds this board in place. It may rest on a toe kick or sit between two drawers, but it still has to be fixed in place there.',
+      caption,
+      `Note: ${note}`,
     ])
     expect(within(loose).queryByRole('list')).not.toBeInTheDocument()
+  })
+
+  it('shows a board that hangs under a shelf at the step after the shelf, held up under it, with no note', () => {
+    renderSheet(sheetOf(SPLIT))
+    expect(linesIn(stepItem(10))).toEqual([
+      'Step 10: Shelf 1',
+      '17 1/2 in long, 14 in wide, 3/4 in thick',
+      'Set it flat, with its top 36 in from the floor and its back edge against the back wall.',
+      'Its left end meets the face of Panel 1.',
+      'Its right end meets the face of Panel 2.',
+      'Keep it at that height while its screws go in: clamp it to the boards its ends meet, or rest it on two scraps cut to the same length, one under each end.',
+      'Check that it is level.',
+    ])
+    expect(linesIn(stepItem(11))).toEqual([
+      'Step 11: Divider 1',
+      '10 9/16 in long, 13 1/4 in wide, 3/4 in thick',
+      'Hold it up under Shelf 1, 10 9/16 in high, with its top against the underside of the shelf, its back edge against the back wall and its left face 39 1/8 in from the left wall.',
+      'It hangs under Shelf 1.',
+      'Check that it stands straight up.',
+    ])
+    // No step of this plan tells the builder to stand a board up on nothing, and the only
+    // notes are the three about the studs.
+    expect(screen.queryByText(/Stand it up/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Nothing in these steps holds/)).not.toBeInTheDocument()
+    expect(screen.getAllByText('Note:', { exact: false })).toHaveLength(3)
   })
 
   it('says which boards have no step, before step 1, and nothing when every board has one', () => {
@@ -286,13 +327,13 @@ describe('instructions that are ready', () => {
     const { container } = renderSheet(sheet)
     const lines = bodyLines(container)
     expect(lines).toEqual(linesOf(sheet))
-    // The heading above and its 2 lines, 3 headings, 16 steps with a title, a size and a
-    // caption each, then 25 sentences of what meets what, 20 checks and 3 notes.
-    expect(lines).toHaveLength(3 + 3 + 16 * 3 + 25 + 20 + 3)
-    expect(lines.slice(0, 7)).toEqual([
+    // The heading above and its 1 line, 3 headings, 16 steps with a title, a size and a
+    // caption each, then 25 sentences of what meets what, 24 checks and 3 notes. Four of
+    // the checks are the line that keeps a tower shelf at its height while it is screwed.
+    expect(lines).toHaveLength(2 + 3 + 16 * 3 + 25 + 24 + 3)
+    expect(lines.slice(0, 6)).toEqual([
       'Before you start',
       'The drawer boxes and their slides are not in these steps.',
-      'How the boards are joined to each other, and the screws for it, are not in these steps yet.',
       'Panels and rails',
       'Step 1: Panel 3',
       '83 1/4 in long, 14 in wide, 3/4 in thick',
@@ -318,7 +359,7 @@ describe('instructions that are ready', () => {
       expect(stepHeadings(), c.name).toHaveLength(c.result.steps.length)
       cleanup()
     }
-    expect(ready).toBe(5)
+    expect(ready).toBe(9)
   })
 
   it('says which revision the instructions match', () => {
@@ -460,7 +501,7 @@ describe('the current step', () => {
     // Room above it, for the bar across the top of a phone.
     expect(heading(2).className).toMatch(/\bscroll-mt-4\b/)
     expect(heading(2).className).not.toMatch(/scroll-mt-18/)
-    
+
     // On to a step in another part of the build, and back to the first.
     rerender(withCurrent(SHEET, 4))
     expect(document.activeElement).toBe(heading(4))
@@ -584,6 +625,185 @@ describe('the current step', () => {
   })
 })
 
+describe('the way on from the current step', () => {
+  // The sheet as a page that goes from step to step gives it: what the button calls is kept.
+  const onStep = vi.fn()
+  const withStep = (sheet, current, props = {}) => (
+    <ThemeProvider theme={theme}>
+      <InstructionsSheet sheet={sheet} current={current} onStep={onStep} {...props} />
+    </ThemeProvider>
+  )
+  const ways = () => screen.queryAllByRole('button', { name: 'Next step' })
+  const heading = (n) => screen.getByRole('heading', { level: 3, name: new RegExp(`^Step ${n}:`) })
+
+  beforeEach(() => {
+    onStep.mockClear()
+    // jsdom has no scrollIntoView, and the sheet scrolls to a later step that is current.
+    Element.prototype.scrollIntoView = () => {}
+  })
+  afterEach(() => {
+    delete Element.prototype.scrollIntoView
+  })
+
+  it('ends the current step, and no other, with a button that goes on', () => {
+    render(withStep(SHEET, 2))
+    expect(ways()).toHaveLength(1)
+    expect(stepItem(2)).toContainElement(ways()[0])
+    expect(stepItem(2).lastElementChild).toBe(ways()[0])
+    for (const n of [1, 3, 4]) expect(within(stepItem(n)).queryByRole('button'), `step ${n}`).toBeNull()
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+  })
+
+  it('calls onStep with the number of the step after the current one, once for each press', () => {
+    render(withStep(SHEET, 2))
+    fireEvent.click(ways()[0])
+    expect(onStep.mock.calls).toEqual([[3]])
+    fireEvent.click(ways()[0])
+    expect(onStep.mock.calls).toEqual([[3], [3]])
+    cleanup()
+
+    onStep.mockClear()
+    render(withStep(SHEET, 1))
+    fireEvent.click(ways()[0])
+    expect(onStep.mock.calls).toEqual([[2]])
+  })
+
+  it('has none on the last step: there is no step to go on to', () => {
+    render(withStep(SHEET, 4))
+    expect(stepItem(4)).toHaveAttribute('aria-current', 'step')
+    expect(ways()).toEqual([])
+    expect(screen.queryByRole('button')).toBeNull()
+    cleanup()
+
+    // The step before it has one.
+    render(withStep(SHEET, 3))
+    expect(stepItem(3)).toContainElement(ways()[0])
+    cleanup()
+
+    // A sheet with one step has none.
+    render(withStep({ ...SHEET, steps: [step(1, 'frame')] }, 1))
+    expect(ways()).toEqual([])
+  })
+
+  it('has none with no onStep, and none with no current step', () => {
+    const { rerender } = render(
+      <ThemeProvider theme={theme}>
+        <InstructionsSheet sheet={SHEET} current={2} />
+      </ThemeProvider>,
+    )
+    expect(screen.queryByRole('button')).toBeNull()
+    rerender(withStep(SHEET, undefined))
+    expect(screen.queryByRole('button')).toBeNull()
+    // A number that is no step's is no current step.
+    for (const current of [0, 5, 99, -1, 2.5, '2', null]) {
+      rerender(withStep(SHEET, current))
+      expect(screen.queryByRole('button'), String(current)).toBeNull()
+    }
+    rerender(withStep(SHEET, 2))
+    expect(ways()).toHaveLength(1)
+  })
+
+  it('goes with the current step when another step becomes the current one', () => {
+    const { rerender } = render(withStep(SHEET, 1))
+    expect(stepItem(1)).toContainElement(ways()[0])
+    rerender(withStep(SHEET, 3))
+    expect(ways()).toHaveLength(1)
+    expect(stepItem(3)).toContainElement(ways()[0])
+    expect(within(stepItem(1)).queryByRole('button')).toBeNull()
+    // The heading of the new step still takes the focus, not the button.
+    expect(document.activeElement).toBe(heading(3))
+    rerender(withStep(SHEET, 4))
+    expect(ways()).toEqual([])
+    expect(document.activeElement).toBe(heading(4))
+  })
+
+  it('comes after every line and every note of the step, and before the step after it', () => {
+    render(withStep(SHEET, 2))
+    const button = ways()[0]
+    const lines = [...stepItem(2).querySelectorAll('h3, p, ul > li')]
+    expect(lines.map((line) => line.textContent)).toEqual([
+      'Step 2: Board 2', '2 in long', 'Put board 2 up.',
+      'It meets board 1.', 'Check board 2.', 'Screw it to the wall.',
+      'Note: First note.', 'Note: Second note.',
+    ])
+    for (const line of lines) expect(before(line, button), line.textContent).toBe(true)
+    expect(before(button, stepItem(3))).toBe(true)
+  })
+
+  it('comes after the boxes of its step and before the boxes of the next, so the Tab key reaches it from them', () => {
+    const TICKS = {
+      ...SHEET,
+      steps: [
+        step(1, 'frame', { before: ['Drill board 1 first.'], checks: ['Check board 1.'], fix: ['Drive screws into board 9.'], notes: ['A note.'] }),
+        step(2, 'frame', { checks: ['Check board 2.'] }),
+        step(3, 'rods'),
+      ],
+    }
+    render(withStep(TICKS, 1, { onTick: () => {} }))
+    const button = ways()[0]
+    const own = within(stepItem(1)).getAllByRole('checkbox')
+    expect(own).toHaveLength(4)
+    for (const box of own) expect(before(box, button)).toBe(true)
+    expect(before(within(stepItem(1)).getByText('A note.', { exact: false }), button)).toBe(true)
+    for (const box of within(stepItem(2)).getAllByRole('checkbox')) expect(before(button, box)).toBe(true)
+    // What the Tab key stops at, in its order: the boxes of step 1, the button, then the boxes after it.
+    const stops = [...document.querySelectorAll('input, button, a[href], [tabindex]:not([tabindex="-1"])')]
+    expect(stops.slice(0, 5)).toEqual([...own, button])
+    expect(stops).toHaveLength(8)
+    // It can be reached and pressed: it is not off, and not out of the Tab order.
+    expect(button).toBeEnabled()
+    expect(button.tabIndex).toBe(0)
+  })
+
+  it('is a small button with a border, and is left off paper', () => {
+    render(withStep(SHEET, 2))
+    const button = ways()[0]
+    expect(button.tagName).toBe('BUTTON')
+    expect(button).toHaveAttribute('type', 'button')
+    expect(button.className).toMatch(/\bMuiButton-outlined\b/)
+    expect(button.className).toMatch(/\bMuiButton-sizeSmall\b/)
+    expect(button.className).toMatch(/\bprint:hidden\b/)
+  })
+
+  it('leaves the lines of every step as they were, and the mark of the current step', () => {
+    render(withStep(SHEET, 2))
+    const lines = [1, 2, 3, 4].map((n) => linesIn(stepItem(n)))
+    cleanup()
+    render(
+      <ThemeProvider theme={theme}>
+        <InstructionsSheet sheet={SHEET} current={2} />
+      </ThemeProvider>,
+    )
+    expect([1, 2, 3, 4].map((n) => linesIn(stepItem(n)))).toEqual(lines)
+    expect([...stepItem(2).children].slice(0, 3).map((each) => each.textContent)).toEqual(['Step 2: Board 2', 'Current step', '2 in long'])
+  })
+
+  it('goes on from the step that is marked when the steps have boxes and drawings too', () => {
+    const onTick = vi.fn()
+    render(withStep(SHEET, 2, { onTick, onClearTicks: () => {}, ticks: ['board-2|Put board 2 up.'], onDrawings: () => {} }))
+    // No step has a drawing, so the buttons are the one that unticks and the way on.
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Untick every box', 'Next step'])
+    fireEvent.click(ways()[0])
+    expect(onStep.mock.calls).toEqual([[3]])
+    // It ticks nothing.
+    expect(onTick).not.toHaveBeenCalled()
+  })
+
+  it('has none on instructions that are not ready', () => {
+    render(withStep({ ...SHEET, not_ready: ['Fix the problems in the design first.'] }, 1))
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('changes nothing in the object it is given', () => {
+    const sheet = freeze(sheetOf(STUDS))
+    const was = JSON.stringify(sheet)
+    render(withStep(sheet, 3))
+    fireEvent.click(ways()[0])
+    expect(onStep.mock.calls).toEqual([[4]])
+    expect(JSON.stringify(sheet)).toBe(was)
+  })
+})
+
 describe('how a board is joined', () => {
   // A step with every kind of sentence, and one that is only joined.
   const JOINED = {
@@ -656,6 +876,37 @@ describe('how a board is joined', () => {
       'Step 4: Board 4', '4 in long', 'Put board 4 up.',
     ])
     expect(onlyLines(container)).toBe(true)
+  })
+
+  it('shows how the board goes into its place directly after where it goes, before what it meets and its checks', () => {
+    const hung = step(4, 'rods', {
+      before: ['Screw the sockets on first.'],
+      how: ['Push board 4 into its sockets.'],
+      meets: ['It meets board 9.'],
+      checks: ['Check board 4.'],
+      fix: ['Drive screws into board 9.'],
+    })
+    const { container } = renderSheet({ ...JOINED, steps: [hung] })
+    expect(linesIn(stepItem(4))).toEqual([
+      'Step 4: Board 4', '4 in long',
+      'Screw the sockets on first.',
+      'Put board 4 up.',
+      'Push board 4 into its sockets.',
+      'It meets board 9.', 'Check board 4.', 'Drive screws into board 9.',
+    ])
+    // It is the first line of the list under where the board goes.
+    const lists = within(stepItem(4)).getAllByRole('list')
+    expect(lists).toHaveLength(2)
+    expect(lists[1].firstElementChild.textContent).toBe('Push board 4 into its sockets.')
+    expect(before(within(stepItem(4)).getByText('Put board 4 up.'), lists[1])).toBe(true)
+    expect(onlyLines(container)).toBe(true)
+  })
+
+  it('shows a step whose only other line is how it goes in, and no list for an empty `how`', () => {
+    const { container } = renderSheet({ ...JOINED, steps: [step(4, 'rods', { how: ['Push board 4 into its sockets.'] }), step(5, 'rods', { how: [] })] })
+    expect(linesIn(stepItem(4))).toEqual(['Step 4: Board 4', '4 in long', 'Put board 4 up.', 'Push board 4 into its sockets.'])
+    expect(linesIn(stepItem(5))).toEqual(['Step 5: Board 5', '5 in long', 'Put board 5 up.'])
+    expect(container.querySelectorAll('ul')).toHaveLength(1)
   })
 
   it('still marks the current step, with the mark above what is done before the board goes up', () => {
@@ -735,6 +986,35 @@ describe('boxes to tick', () => {
     plain.unmount()
     renderTicks()
     expect([1, 2, 3].map((n) => linesIn(stepItem(n)))).toEqual(without)
+  })
+
+  it('gives how the board goes into its place a box directly after the box of where it goes', () => {
+    const hung = step(3, 'rods', {
+      before: ['Screw the sockets on first.'],
+      how: ['Push board 3 into its sockets.'],
+      meets: ['It meets board 9.'],
+      checks: ['Check board 3.'],
+    })
+    const sheet = { ...TICKS, steps: [...TICKS.steps.slice(0, 2), hung] }
+    const all = ['Screw the sockets on first.', 'Put board 3 up.', 'Push board 3 into its sockets.', 'Check board 3.']
+    const plain = renderSheet(sheet)
+    const without = linesIn(stepItem(3))
+    plain.unmount()
+    const { rerender, onTick } = renderTicks({ ticks: all.filter((line) => !line.startsWith('Push')).map((line) => key(3, line)) }, sheet)
+    expect(boxes(3).map((each) => each.closest('li').textContent)).toEqual(all)
+    // The lines are in the same order as on the sheet with no boxes.
+    expect(linesIn(stepItem(3))).toEqual(without)
+    expect(without).toEqual(['Step 3: Board 3', '3 in long', 'Screw the sockets on first.', 'Put board 3 up.', 'Push board 3 into its sockets.', 'It meets board 9.', 'Check board 3.'])
+    // The step is not done until that box is ticked too.
+    expect(within(stepItem(3)).queryByText('Done')).toBeNull()
+    fireEvent.click(box(3, 'Push board 3 into its sockets.'))
+    expect(onTick.mock.calls).toEqual([[key(3, 'Push board 3 into its sockets.'), true]])
+    rerender(
+      <ThemeProvider theme={theme}>
+        <InstructionsSheet sheet={sheet} onTick={onTick} ticks={all.map((line) => key(3, line))} />
+      </ThemeProvider>,
+    )
+    expect(within(stepItem(3)).getByText('Done')).toBeInTheDocument()
   })
 
   it('ticks the boxes whose keys it is given, and no other', () => {

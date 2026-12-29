@@ -81,13 +81,13 @@ describe('stepBoxes', () => {
         const boxes = stepBoxes(stepsOf(BALANCED), 3)
         expect(boxes.map((box) => `${box.n} ${box.id} ${box.state}`)).toEqual([
             '1 panel-3 done', '2 panel-1 done', '3 rail-1 current', '4 panel-2 later', '5 rail-2 later', '6 panel-4 later', '7 rail-3 later',
-            '8 kick-1 later', '9 shelf-1 later', '10 shelf-2 later', '11 shelf-3 later', '12 shelf-4 later', '13 shelf-5 later',
+            '8 shelf-5 later', '9 kick-1 later', '10 shelf-1 later', '11 shelf-2 later', '12 shelf-3 later', '13 shelf-4 later',
             '14 rod-2 later', '15 rod-3 later', '16 rod-1 later',
         ])
-        // The panel at the left wall, the toe kick, the top shelf from wall to wall, and a rod.
+        // The panel at the left wall, the top shelf from wall to wall, the toe kick, and a rod.
         expect(boxes[0]).toEqual({ id: 'panel-3', n: 1, rod: false, state: 'done', size: [0.75, 83.25, 14], position: [0.375, 41.625, 7] })
-        expect(boxes[7]).toEqual({ id: 'kick-1', n: 8, rod: false, state: 'later', size: [17.5, 3.5, 0.75], position: [39.5, 1.75, 12] })
-        expect(boxes[12]).toEqual({ id: 'shelf-5', n: 13, rod: false, state: 'later', size: [72, 0.75, 14], position: [36, 83.625, 7] })
+        expect(boxes[7]).toEqual({ id: 'shelf-5', n: 8, rod: false, state: 'later', size: [72, 0.75, 14], position: [36, 83.625, 7] })
+        expect(boxes[8]).toEqual({ id: 'kick-1', n: 9, rod: false, state: 'later', size: [17.5, 3.5, 0.75], position: [39.5, 1.75, 12] })
         expect(boxes[15]).toEqual({ id: 'rod-1', n: 16, rod: true, state: 'later', size: [29.25, 1.3125, 1.3125], position: [15.375, 80.5, 11] })
         expect(boxes.filter((box) => box.rod).map((box) => box.id)).toEqual(['rod-2', 'rod-3', 'rod-1'])
     })
@@ -116,6 +116,6 @@ describe('stepBoxes', () => {
                 expect([...box.size, ...box.position].every(Number.isFinite), `${c.name} ${box.id}`).toBe(true)
             }
         }
-        expect(ready).toBe(5)
+        expect(ready).toBe(9)
     })
 })

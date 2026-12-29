@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, act, cleanup, waitFor } from '@testing-library/react'
 
 import * as api from '../api'
-import { useTicks } from './useTicks'
+import { useTicks, whenTicksSaved } from './useTicks'
 
 vi.mock('../api')
 
@@ -36,6 +36,170 @@ beforeEach(() => {
   api.getProgress.mockResolvedValue([])
 })
 afterEach(cleanup)
+
+// These come first in the file. whenTicksSaved waits for the requests of every design, and
+// some tests after these hold an answer back for good. Each test here ends every request
+// it makes.
+describe('waiting for the changes on their way, as logging out does', () => {
+  // Whether the wait has ended, read after the answers that are ready have been taken in.
+  function waiting() {
+    const wait = { ended: false }
+    whenTicksSaved().then(() => { wait.ended = true })
+    return wait
+  }
+
+  it('ends at once when nothing was ever asked, and when every request has been answered', async () => {
+    await expect(whenTicksSaved()).resolves.toBeUndefined()
+
+    api.updateProgress.mockResolvedValue(['a'])
+    const { result } = renderHook(() => useTicks(ID))
+    await settle()
+    act(() => result.current.change({ add: ['a'] }))
+    await waitFor(() => expect(result.current.ticks).toEqual(['a']))
+    await settle()
+    const wait = waiting()
+    await settle()
+    expect(wait.ended).toBe(true)
+  })
+
+  it('does not end while a change is on its way, and ends when it has been saved', async () => {
+    const save = held()
+    api.updateProgress.mockReturnValue(save.answer)
+    const { result } = renderHook(() => useTicks(ID))
+    await settle()
+    act(() => result.current.change({ add: ['a'] }))
+    await waitFor(() => expect(api.updateProgress).toHaveBeenCalledTimes(1))
+
+    const wait = waiting()
+    await settle()
+    expect(wait.ended).toBe(false)
+    await act(async () => save.give(['a']))
+    await settle()
+    expect(wait.ended).toBe(true)
+    expect(result.current.ticks).toEqual(['a'])
+  })
+
+  it('waits for every change in line, not only the one being sent', async () => {
+    const first = held()
+    const second = held()
+    api.updateProgress.mockReturnValueOnce(first.answer).mockReturnValueOnce(second.answer)
+    const { result } = renderHook(() => useTicks(ID))
+    await settle()
+    act(() => result.current.change({ add: ['a'] }))
+    act(() => result.current.change({ add: ['b'] }))
+    await waitFor(() => expect(api.updateProgress).toHaveBeenCalledTimes(1))
+
+    const wait = waiting()
+    await act(async () => first.give(['a']))
+    await settle()
+    expect(api.updateProgress).toHaveBeenCalledTimes(2)
+    expect(wait.ended).toBe(false)
+    await act(async () => second.give(['a', 'b']))
+    await settle()
+    expect(wait.ended).toBe(true)
+  })
+
+  it('ends when the change could not be saved: it waits for an answer, not for a save', async () => {
+    const save = held()
+    api.updateProgress.mockReturnValue(save.answer)
+    const { result } = renderHook(() => useTicks(ID))
+    await settle()
+    act(() => result.current.change({ add: ['a'] }))
+    await waitFor(() => expect(api.updateProgress).toHaveBeenCalledTimes(1))
+
+    const wait = waiting()
+    await settle()
+    expect(wait.ended).toBe(false)
+    await act(async () => save.fail(new Error('offline')))
+    await settle()
+    expect(wait.ended).toBe(true)
+    expect(result.current.message).toBe(SAVE_FAILED)
+  })
+
+  it('waits for the changes of every design, and of a page that has gone', async () => {
+    const one = held()
+    const other = held()
+    api.updateProgress.mockImplementation((id) => (id === ID ? one.answer : other.answer))
+    const first = renderHook(() => useTicks(ID))
+    const second = renderHook(() => useTicks(OTHER))
+    await settle()
+    act(() => first.result.current.change({ add: ['a'] }))
+    act(() => second.result.current.change({ add: ['x'] }))
+    await waitFor(() => expect(api.updateProgress).toHaveBeenCalledTimes(2))
+    // The reader leaves the first design's page before its change is answered.
+    first.unmount()
+
+    const wait = waiting()
+    await act(async () => other.give(['x']))
+    await settle()
+    expect(wait.ended).toBe(false)
+    await act(async () => one.give(['a']))
+    await settle()
+    expect(wait.ended).toBe(true)
+  })
+
+  it('waits for a change made while it waits', async () => {
+    const first = held()
+    const second = held()
+    api.updateProgress.mockReturnValueOnce(first.answer).mockReturnValueOnce(second.answer)
+    const { result } = renderHook(() => useTicks(ID))
+    await settle()
+    act(() => result.current.change({ add: ['a'] }))
+    await waitFor(() => expect(api.updateProgress).toHaveBeenCalledTimes(1))
+
+    const wait = waiting()
+    await settle()
+    act(() => result.current.change({ add: ['b'] }))
+    await act(async () => first.give(['a']))
+    await settle()
+    expect(api.updateProgress).toHaveBeenCalledTimes(2)
+    expect(wait.ended).toBe(false)
+    await act(async () => second.give(['a', 'b']))
+    await settle()
+    expect(wait.ended).toBe(true)
+  })
+
+  it('waits no longer than 10 s for a request that never answers', async () => {
+    const save = held()
+    api.updateProgress.mockReturnValue(save.answer)
+    const { result } = renderHook(() => useTicks(ID))
+    await settle()
+    act(() => result.current.change({ add: ['a'] }))
+    await settle()
+    expect(api.updateProgress).toHaveBeenCalledTimes(1)
+
+    vi.useFakeTimers()
+    try {
+      const wait = waiting()
+      await act(async () => { await vi.advanceTimersByTimeAsync(9999) })
+      expect(wait.ended).toBe(false)
+      await act(async () => { await vi.advanceTimersByTimeAsync(1) })
+      expect(wait.ended).toBe(true)
+      // It leaves no timer behind, whichever way it ended.
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+      // The request is ended, so it is not still in line in the tests after this one.
+      await act(async () => save.give(['a']))
+    }
+  })
+
+  it('leaves no timer behind when the requests end first', async () => {
+    api.updateProgress.mockResolvedValue(['a'])
+    const { result } = renderHook(() => useTicks(ID))
+    await settle()
+    vi.useFakeTimers()
+    try {
+      act(() => result.current.change({ add: ['a'] }))
+      const wait = waiting()
+      await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+      expect(wait.ended).toBe(true)
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
 
 describe('loading', () => {
   it('has no tick until the server has answered, then the ticks it gave', async () => {
@@ -259,6 +423,40 @@ describe('a change', () => {
   })
 })
 
+describe('a sign-in that has ended', () => {
+  const SIGNED_OUT = "You have been signed out, so the boxes can't be saved. Reload the page and sign in again."
+  const refused = (status) => Object.assign(new Error('refused'), { status })
+
+  it('says to sign in again, not to check the connection, when the server refuses a change', async () => {
+    for (const status of [401, 403]) {
+      api.updateProgress.mockRejectedValueOnce(refused(status))
+      const { result, unmount } = renderHook(() => useTicks(ID))
+      await settle()
+      act(() => result.current.change({ add: ['a'] }))
+      await waitFor(() => expect(result.current.message, String(status)).toBe(SIGNED_OUT))
+      expect(result.current.ticks).toEqual([])
+      unmount()
+    }
+  })
+
+  it('says the same when the ticks cannot be loaded for that reason', async () => {
+    api.getProgress.mockRejectedValue(refused(403))
+    const { result } = renderHook(() => useTicks(ID))
+    await waitFor(() => expect(result.current.message).toBe(SIGNED_OUT))
+  })
+
+  it('keeps the words about the connection for a server that fails, and for one that cannot be reached', async () => {
+    for (const failure of [refused(500), refused(404), new Error('offline')]) {
+      api.updateProgress.mockRejectedValueOnce(failure)
+      const { result, unmount } = renderHook(() => useTicks(ID))
+      await settle()
+      act(() => result.current.change({ add: ['a'] }))
+      await waitFor(() => expect(result.current.message).toBe(SAVE_FAILED))
+      unmount()
+    }
+  })
+})
+
 describe('a page opened again while changes are still on their way', () => {
   it('loads the ticks after the changes of the page before have been saved, so it shows them', async () => {
     let server = []
@@ -357,5 +555,111 @@ describe('another design', () => {
     await act(async () => save.fail(new Error('offline')))
     expect(result.current.ticks).toEqual(['x'])
     expect(result.current.message).toBe('')
+  })
+})
+
+describe('closing the tab while a change is on its way', () => {
+  // Whether the browser is asked to confirm when the tab is closed or reloaded now.
+  const asked = () => {
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+
+  it('asks the browser to confirm while a change waits, and no longer once it is saved', async () => {
+    const save = held()
+    api.updateProgress.mockReturnValue(save.answer)
+    const { result } = renderHook(() => useTicks(ID))
+    await settle()
+    expect(asked()).toBe(false)
+
+    act(() => result.current.change({ add: ['a'] }))
+    expect(asked()).toBe(true)
+    await settle()
+    expect(asked()).toBe(true)
+    await act(async () => save.give(['a']))
+    expect(asked()).toBe(false)
+  })
+
+  it('does not ask while only the load is on its way: nothing is lost with it', async () => {
+    const load = held()
+    api.getProgress.mockReturnValue(load.answer)
+    renderHook(() => useTicks(ID))
+    await settle()
+    expect(asked()).toBe(false)
+    await act(async () => load.give([]))
+    expect(asked()).toBe(false)
+  })
+
+  it('asks until the last of the changes in line is answered', async () => {
+    const first = held()
+    const second = held()
+    api.updateProgress.mockReturnValueOnce(first.answer).mockReturnValueOnce(second.answer)
+    const { result } = renderHook(() => useTicks(ID))
+    await settle()
+    act(() => result.current.change({ add: ['a'] }))
+    act(() => result.current.change({ add: ['b'] }))
+    await act(async () => first.give(['a']))
+    expect(asked()).toBe(true)
+    await act(async () => second.give(['a', 'b']))
+    expect(asked()).toBe(false)
+  })
+
+  it('no longer asks once a change could not be saved: the box is back, and nothing waits', async () => {
+    const save = held()
+    api.updateProgress.mockReturnValue(save.answer)
+    const { result } = renderHook(() => useTicks(ID))
+    await settle()
+    act(() => result.current.change({ add: ['a'] }))
+    expect(asked()).toBe(true)
+    await act(async () => save.fail(new Error('offline')))
+    expect(result.current.message).toBe(SAVE_FAILED)
+    expect(asked()).toBe(false)
+  })
+
+  it('listens once, however many changes wait and however often it is drawn again, and stops when the page goes', async () => {
+    api.updateProgress.mockReturnValue(held().answer)
+    const added = vi.spyOn(window, 'addEventListener')
+    const removed = vi.spyOn(window, 'removeEventListener')
+    const count = (spy) => spy.mock.calls.filter(([type]) => type === 'beforeunload').length
+    try {
+      const { result, rerender, unmount } = renderHook(() => useTicks(ID))
+      await settle()
+      expect(count(added)).toBe(0)
+      act(() => result.current.change({ add: ['a'] }))
+      act(() => result.current.change({ add: ['b'] }))
+      rerender()
+      expect(count(added)).toBe(1)
+      expect(count(removed)).toBe(0)
+      unmount()
+      expect(count(removed)).toBe(1)
+    } finally {
+      added.mockRestore()
+      removed.mockRestore()
+    }
+  })
+
+  it('no longer asks when the page has gone', async () => {
+    api.updateProgress.mockReturnValue(held().answer)
+    const { result, unmount } = renderHook(() => useTicks(ID))
+    await settle()
+    act(() => result.current.change({ add: ['a'] }))
+    expect(asked()).toBe(true)
+    unmount()
+    expect(asked()).toBe(false)
+  })
+
+  it('no longer asks for the design before when another design is on the page', async () => {
+    api.updateProgress.mockReturnValue(held().answer)
+    const { result, rerender } = renderHook(({ id }) => useTicks(id), { initialProps: { id: ID } })
+    await settle()
+    act(() => result.current.change({ add: ['a'] }))
+    expect(asked()).toBe(true)
+    rerender({ id: OTHER })
+    expect(asked()).toBe(false)
+    // A change of the design now on the page is asked about.
+    await settle()
+    act(() => result.current.change({ add: ['x'] }))
+    expect(asked()).toBe(true)
   })
 })

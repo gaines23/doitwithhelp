@@ -7,9 +7,15 @@ import { toolList } from '../tools/index.js'
 import * as engine from '../index.js'
 import fixtures from '../fixtures/assembly.json'
 
-// The golden plan whose name starts with these words, as the engine gives it, and with
-// its joinery filled in.
-const plain = (start) => fixtures.cases.find((each) => each.name.startsWith(start)).result
+// The golden plan whose name starts with these words, with its joinery filled in, as the
+// engine gives it, and as it is before the joinery: with no method, holes or support on
+// its joints and none of the fields the joinery adds.
+const golden = (start) => fixtures.cases.find((each) => each.name.startsWith(start)).result
+const without = (object, ...keys) => Object.fromEntries(Object.entries(object).filter(([key]) => !keys.includes(key)))
+const plain = (start) => ({
+  ...without(golden(start), 'tools', 'hardware', 'toolList'),
+  joints: golden(start).joints.map((joint) => ({ ...without(joint, 'holes', 'support'), method: null, tools: [] })),
+})
 const joined = (start) => joinery(plain(start))
 const BALANCED = 'Balanced at 72 x 96 x 24 in with drawers'
 const OLD = 'Balanced as saved before panels stood at the side walls, measured'
@@ -100,5 +106,18 @@ describe('the engine', () => {
   it('gives both to the screens', () => {
     expect(engine.joineryLines).toBe(joineryLines)
     expect(engine.joineryTools).toBe(joineryTools)
+  })
+
+  it('has both in every golden plan: the lines as `hardware`, and the tools for a design with no tool answers as `toolList`', () => {
+    for (const c of fixtures.cases) {
+      expect(c.result.hardware, c.name).toEqual(joineryLines(c.result))
+      // No golden design has a tool profile.
+      expect(c.design.tool_profile, c.name).toBeUndefined()
+      expect(c.result.toolList, c.name).toEqual(joineryTools(c.result, c.design.tool_profile))
+    }
+    expect(golden(BALANCED).hardware).toEqual([{ id: 'pocket_screws', what: 'pocket_screws', count: 52, name: POCKET }])
+    expect(golden(BALANCED).toolList).toEqual([{ tool: 'pocket_hole_jig', status: 'unknown' }])
+    // A plan that is not ready has neither.
+    expect([golden(TYPED).tools, golden(TYPED).hardware, golden(TYPED).toolList]).toEqual([[], [], []])
   })
 })

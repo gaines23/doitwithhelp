@@ -37,8 +37,8 @@ describe('pieceViews', () => {
   it('gives one list for each step of the plan, in the order of the steps', () => {
     const plan = planOf(BALANCED)
     expect(pieceViews(plan)).toHaveLength(plan.steps.length)
-    // 12 boards are drilled, the top shelf is not, and each of the 3 rods has 2 sockets.
-    expect(pieceViews(plan).map((views) => views.length)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2])
+    // 12 boards are drilled, the top shelf at step 8 is not, and each of the 3 rods has 2 sockets.
+    expect(pieceViews(plan).map((views) => views.length)).toEqual([1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 2, 2, 2])
   })
 
   it('draws the underside of a shelf with its left end at the left and its back edge at the bottom', () => {
@@ -77,8 +77,42 @@ describe('pieceViews', () => {
   it('draws the front face of a rail as it hangs, measured up from its bottom edge', () => {
     const [view] = viewsOf(BALANCED, 'Rail 1')
     expect(view).toMatchObject({ title: 'Rail 1, seen at its front face', length: inches(29.25), width: inches(3.5), ends: { left: 'left', right: 'right' }, edges: { near: 'bottom edge', far: 'top edge' } })
-    expect(places(view)).toEqual([[0, 1], [0, 2.5], [29.25, 1], [29.25, 2.5]])
+    // Its right end faces Rail 2 through Panel 1: the engine has its holes 1/4 in nearer
+    // the bottom edge there, and the drawing has them where the engine does.
+    expect(places(view)).toEqual([[0, 1], [0, 2.5], [29.25, 0.75], [29.25, 2.25]])
+    expect(view.marks.map((mark) => mark.lines)).toEqual([['1 in'], ['2 1/2 in'], ['3/4 in'], ['2 1/4 in']])
     expect(view.notes.at(-1)).toBe('Each distance is measured from its bottom edge, which is at the bottom of the drawing.')
+    expect(view.label).toBe('Rail 1, seen at its front face: 2 pocket holes at its left end, 1 in and 2 1/2 in from its bottom edge; 2 pocket holes at its right end, 3/4 in and 2 1/4 in from its bottom edge.')
+  })
+
+  it('draws the holes of two boards that face each other through a panel at places that differ', () => {
+    // Rail 2 is between Panel 1 and Panel 2: its left end faces Rail 1 and its right end Rail 3.
+    const [rail] = viewsOf(BALANCED, 'Rail 2')
+    expect(places(rail)).toEqual([[0, 1.25], [0, 2.75], [17.5, 0.75], [17.5, 2.25]])
+    // Both are measured up from the bottom edge, at one height on the wall: no hole at the
+    // right end of Rail 1 is as far up as a hole at the left end of Rail 2.
+    const up = (view, along) => view.marks.filter((mark) => mark.along === along).map((mark) => mark.across)
+    const [first] = viewsOf(BALANCED, 'Rail 1')
+    expect(up(first, first.length).filter((across) => up(rail, 0).includes(across))).toEqual([])
+    // The lowest shelves of the two towers of Shelving, either side of Panel 2.
+    const [left] = viewsOf('Shelving at 72 x 96 x 24 in', 'Shelf 1')
+    const [right] = viewsOf('Shelving at 72 x 96 x 24 in', 'Shelf 2')
+    expect(places(left)).toEqual([[0, 1], [0, 7], [0, 13], [22.875, 0.75], [22.875, 6.75], [22.875, 12.75]])
+    expect(places(right)).toEqual([[0, 1.25], [0, 7.25], [0, 13.25], [22.875, 1], [22.875, 7], [22.875, 13]])
+    expect(left.label).toBe('Shelf 1, seen at its underside: 3 pocket holes at its left end, 1 in, 7 in and 13 in from its back edge; 3 pocket holes at its right end, 3/4 in, 6 3/4 in and 12 3/4 in from its back edge.')
+  })
+
+  it('draws a board that hangs under a shelf at its own step, with the holes at its top end for that shelf', () => {
+    const [view, ...more] = viewsOf(SPLIT, 'Divider 1')
+    expect(more).toEqual([])
+    expect(view).toMatchObject({ title: 'Divider 1, seen at its left face', length: inches(10.5625), width: inches(13.25), ends: { left: 'top', right: 'bottom' }, edges: { near: 'back edge', far: 'front edge' } })
+    expect(places(view)).toEqual([[0, 1], [0, 6.625], [0, 12.25]])
+    expect(view.notes).toEqual([
+      'The 3 pocket holes at its top end are for the screws into Shelf 1.',
+      'Each distance is measured from its back edge, which is at the bottom of the drawing.',
+    ])
+    // The shelf's own step draws the shelf alone: nothing of the divider.
+    expect(viewsOf(SPLIT, 'Shelf 1').map((each) => each.title)).toEqual(['Shelf 1, seen at its underside'])
   })
 
   it('draws the back face of a toe kick as seen from behind: its right end at the left', () => {
@@ -168,7 +202,12 @@ describe('pieceViews', () => {
   })
 
   it('has nothing to draw for a plan that has not been through the joinery, or one that is not ready', () => {
-    const plain = fixtures.cases.find((c) => c.name.startsWith(BALANCED)).result
+    // The golden plan with its joinery taken out again: no joint has a method, holes or a support.
+    const golden = fixtures.cases.find((c) => c.name.startsWith(BALANCED)).result
+    const made = ['method', 'tools', 'holes', 'support']
+    const bare = (joint) => ({ ...Object.fromEntries(Object.entries(joint).filter(([key]) => !made.includes(key))), method: null, tools: [] })
+    const plain = { ...golden, joints: golden.joints.map(bare) }
+    expect(pieceViews(plain)).toHaveLength(16)
     expect(pieceViews(plain).every((views) => views.length === 0)).toBe(true)
     const notReady = fixtures.cases.find((c) => !c.result.ready).result
     expect(pieceViews(joinery(notReady))).toEqual([])
@@ -257,6 +296,23 @@ describe('pieceViews', () => {
       // Every pocket hole and every socket the 3D view marks is in a drawing, once.
       expect(checked, name).toBe([...inView.values()].filter((mark) => mark.kind !== 'wall').length)
     }
+  })
+
+  it('draws nothing for a board whose joints for pocket-hole screws have no holes', () => {
+    // Shelf 1 of Balanced made 1 1/2 in deep: too short at both of its ends for a pocket
+    // hole, so the engine gives those two joints no holes.
+    const golden = planOf(BALANCED)
+    const plan = joinery({ ...golden, nodes: golden.nodes.map((node) => (node.id === 'shelf-1' ? { ...node, box: { ...node.box, z1: inches(1.5) } } : node)) })
+    expect(plan.joints.filter((joint) => joint.part === 'shelf-1').map((joint) => [joint.method, joint.holes])).toEqual([['pocket_screws', null], ['pocket_screws', null]])
+    const at = plan.steps.findIndex((step) => step.part === 'shelf-1')
+    expect(pieceViews(plan)[at]).toEqual([])
+    // Every other step has the drawings it has in the golden plan.
+    expect(pieceViews(plan).toSpliced(at, 1)).toEqual(pieceViews(golden).toSpliced(at, 1))
+    // With holes at one end only, that end is drawn and the other has no mark.
+    const left = { ...plan, joints: plan.joints.map((joint) => (joint.id === 'shelf-1.left>panel-1' ? golden.joints.find((each) => each.id === joint.id) : joint)) }
+    const [view] = pieceViews(left)[at]
+    expect(view.marks.map((mark) => mark.id)).toEqual(['shelf-1.left>panel-1#1', 'shelf-1.left>panel-1#2', 'shelf-1.left>panel-1#3'])
+    expect(view.notes[0]).toBe('The 3 pocket holes at its left end are for the screws into Panel 1.')
   })
 
   it('leaves the plan unchanged, and gives nothing of it back', () => {

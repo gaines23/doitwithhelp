@@ -15,6 +15,18 @@ export const JOINT_DEFAULTS = {
   // The most there may be between two holes. TODO(verify): Kreg gives 6 to 8 in, Woodsmith
   // 4 to 6 in and Family Handyman 8 to 12 in.
   pocketSpacing: 6,
+  // How far the holes at an end of a board are moved along its edge when another board ends
+  // on the other face of the same panel at the same places, or when one board stands on a
+  // shelf and another is under it at the same place. Each of the two is moved by
+  // this much, the one toward the edge the holes are measured from and the other away from
+  // it, so the screws that face each other end up twice this apart, 1/2 in, and the end
+  // holes are 3/4 in and 1 1/4 in from the edges at the starting pocketEdge. TODO(verify):
+  // this is the app's own choice. Family Handyman, "Building Cabinets with Pocket Screws"
+  // (https://www.familyhandyman.com/project/building-cabinets-with-pocket-screws/), gives
+  // the rule: "Since screws enter the center upright panel from opposite sides, be sure to
+  // offset the pocket holes so the screws don't collide." A plan on Kreg's plans site says
+  // the same. No source read gives a distance for the offset.
+  pocketStagger: 0.25,
 }
 
 // Where the pocket holes go along a joint: how far each one is from one end of the joint,
@@ -26,10 +38,14 @@ export const JOINT_DEFAULTS = {
 // there are is worked out, not chosen: three on the end of a 14 in shelf, two on a 3 1/2 in
 // rail. A joint under three times pocketEdge long has one hole, in its middle. TODO(verify):
 // Kreg's FAQ gives a board under 3 in wide one hole.
+//
+// A joint under twice pocketEdge long has no hole. One in its middle would be nearer to
+// both of its ends than pocketEdge, and on a sliver it would be at the edge itself. The
+// joinery then says that the place is too small: see the 'no_room' entry in joinery.jsx.
 export function holePositions(length, settings = JOINT_DEFAULTS) {
   const edge = toUnits(settings.pocketEdge)
   const spacing = toUnits(settings.pocketSpacing)
-  if (!(length > 0)) return []
+  if (!(length > 0) || length < 2 * edge) return []
   if (length < 3 * edge) return [Math.floor(length / 2)]
 
   const span = length - 2 * edge

@@ -130,13 +130,45 @@ describe('stepDetail', () => {
   })
 
   it('leaves out what holds a board that nothing holds, and still says what it is drilled for', () => {
-    expect(about(SPLIT, 'Divider 1')).toEqual({
-      'This piece': 'Divider 1, a short upright divider',
+    // Made by hand: no golden plan has a board that nothing holds. A divider that no joint
+    // is made for at its step, drilled at its top for a shelf that goes up later.
+    const loose = row('divider', [])
+    const drilled = join({ drill: [{ end: 'top', face: 'left', from: 'back', at: [32, 212, 392], into: 'Shelf 1' }] })
+    expect(Object.fromEntries(stepDetail(loose, drilled).map((each) => [each.name, each.text]))).toEqual({
+      'This piece': 'Board 1, a short upright divider',
       Later: 'The pocket holes drilled in it now are for Shelf 1, which goes up at a later step.',
       Tools: 'a tape measure, a drill and a pocket-hole jig',
     })
     // The shelf over it is then held by the divider too, on top of it.
-    expect(about(SPLIT, 'Shelf 1')['Held by']).toBe('Panel 1 (at its left end), Panel 2 (at its right end) and the top of Divider 1')
+    const shelf = row('shelf', [meet('end_on_face', 'left', 'Panel 1'), meet('end_on_face', 'right', 'Panel 2'), meet('on_top', null, 'Divider 1')])
+    expect(stepDetail(shelf, join())[1]).toEqual({ name: 'Held by', text: 'Panel 1 (at its left end), Panel 2 (at its right end) and the top of Divider 1' })
+  })
+
+  it('says a board that hangs under a shelf is held by the underside of that shelf, and counts the screws driven up at its own step', () => {
+    // The divider between the halves of the top drawer goes up after the shelf over the
+    // stack. Its holes are used at its own step, so nothing is for later.
+    expect(about(SPLIT, 'Divider 1')).toEqual({
+      'This piece': 'Divider 1, a short upright divider',
+      'Held by': 'the underside of Shelf 1',
+      Tools: 'a tape measure, a drill, a level and a pocket-hole jig',
+      'Have ready': '3 pocket-hole screws',
+    })
+    // The shelf is up before it, on its two panels: the top of the divider does not hold
+    // it, and the three screws of the divider are not among the shelf's.
+    expect(about(SPLIT, 'Shelf 1')).toEqual({
+      'This piece': 'Shelf 1, a shelf',
+      'Held by': 'Panel 1 (at its left end) and Panel 2 (at its right end)',
+      Tools: 'a tape measure, a drill, a level and a pocket-hole jig',
+      'Have ready': '6 pocket-hole screws',
+    })
+    // Made by hand: with other boards, it is named last.
+    const divider = row('divider', [meet('end_on_face', 'left', 'Panel 1'), meet('hangs_under', null, 'Shelf 2')])
+    expect(stepDetail(divider, join())[1]).toEqual({ name: 'Held by', text: 'Panel 1 (at its left end) and the underside of Shelf 2' })
+    // Where the place under the shelf is too short for a pocket hole, no screw holds the
+    // board there, and nothing does: a board cannot rest on a shelf that is over it.
+    const hung = row('divider', [meet('hangs_under', null, 'Shelf 2')])
+    expect(stepDetail(hung, join({ bare: [{ end: null, to: 'Shelf 2' }] })).map((each) => each.name)).toEqual(['This piece', 'Tools'])
+    expect(stepDetail(hung, join({ bare: [{ end: null, to: 'Shelf 3' }] }))[1]).toEqual({ name: 'Held by', text: 'the underside of Shelf 2' })
   })
 
   it('leaves out an end that is only at a side wall: nothing holds it there', () => {
@@ -217,18 +249,26 @@ describe('stepDetail', () => {
   })
 
   it('names in "Held by" every board the words of the step say it meets, and no other', () => {
+    const bare = []
     for (const name of READY) {
       const width = fixtures.cases.find((c) => c.name === name).design.zone.width.value
       for (const { step, join: joined } of rowsOf(name)) {
         const held = stepDetail(step, joined).find((each) => each.name === 'Held by')?.text ?? ''
-        const boards = [...new Set(step.meets.map((each) => each.to).filter((to) => to !== null))]
+        const met = [...new Set(step.meets.map((each) => each.to).filter((to) => to !== null))]
+        // An end at a place too short for a pocket hole meets its board, and no screw holds
+        // it there: the sentences name that board, and "Held by" does not.
+        const unheld = joined.bare.filter((each) => each.end !== null).map((each) => each.to)
+        if (unheld.length > 0) bare.push(`${name.slice(0, 40)}: ${step.label}`)
+        const boards = met.filter((board) => !unheld.includes(board))
         for (const board of boards) expect(held, `${name}: ${step.label}`).toContain(board)
         // And the sentences of the step name the same boards.
         const said = stepText(step, width).meets.join(' ')
-        for (const board of boards) expect(said).toContain(board)
+        for (const board of met) expect(said).toContain(board)
         expect((held.match(/(Panel|Rail|Shelf|Divider|Toe kick|Rod) \d+/g) ?? []).toSorted()).toEqual(boards.toSorted())
       }
     }
+    // One step of one golden plan has such an end: the shelf stored 1/2 in deep.
+    expect(bare).toEqual(['Balanced with the lowest tower shelf 1/2: Shelf 1'])
   })
 
   it('counts over the whole build as many pocket-hole screws as the shopping list buys', () => {
@@ -247,6 +287,40 @@ describe('stepDetail', () => {
         expect(tools.includes('a pocket-hole jig'), `${name}: ${step.label}`).toBe(joined.drill.length > 0)
       }
     }
+  })
+
+  it('does not say a board is held at an end that is too short for a pocket hole, nor ask for a jig or a screw there', () => {
+    // The golden plan for Balanced with one board made shallow: the engine gives the joints
+    // where it meets the panels no holes.
+    const golden = fixtures.cases.find((c) => c.name.startsWith(BALANCED)).result
+    const shallow = (id, deep) => {
+      const plan = joinery({ ...golden, nodes: golden.nodes.map((node) => (node.id === id ? { ...node, box: { ...node.box, z1: deep * 32 } } : node)) })
+      const joins = joinSteps(plan)
+      const rows = buildSteps(plan).steps.map((step, i) => ({ step, join: joins[i] }))
+      return (label) => {
+        const { step, join: joined } = rows.find((each) => each.step.label === label)
+        return Object.fromEntries(stepDetail(step, joined).map((row) => [row.name, row.text]))
+      }
+    }
+    // Shelf 1, 1 1/2 in deep: no screw holds either of its ends, so nothing holds it.
+    expect(shallow('shelf-1', 1.5)('Shelf 1')).toEqual({ 'This piece': 'Shelf 1, a shelf', Tools: 'a tape measure and a level' })
+    // The top shelf, 1 in deep: it still lies on the panels and the rails, with no screw
+    // to have ready, and the panels are not drilled for it.
+    const top = shallow('shelf-5', 1)
+    expect(top('Shelf 5')).toEqual({ 'This piece': 'Shelf 5, a shelf', 'Held by': 'the tops of Panel 1, Panel 2, Panel 3, Panel 4, Rail 1, Rail 2 and Rail 3', Tools: 'a tape measure and a level' })
+    expect(top('Panel 1')).toEqual({ 'This piece': 'Panel 1, an upright panel', 'Held by': 'the floor', Tools: 'a tape measure and a level' })
+  })
+
+  it('leaves out of "Held by" only the end that is bare, by its end and its board', () => {
+    const shelf = row('shelf', [meet('end_on_face', 'left', 'Panel 1'), meet('end_on_face', 'right', 'Panel 2'), meet('on_top', null, 'Divider 1')])
+    const held = (fields) => stepDetail(shelf, join(fields)).find((each) => each.name === 'Held by')?.text
+    expect(held({})).toBe('Panel 1 (at its left end), Panel 2 (at its right end) and the top of Divider 1')
+    expect(held({ bare: [] })).toBe('Panel 1 (at its left end), Panel 2 (at its right end) and the top of Divider 1')
+    expect(held({ bare: [{ end: 'left', to: 'Panel 1' }] })).toBe('Panel 2 (at its right end) and the top of Divider 1')
+    // The same board at the other end is another joint.
+    expect(held({ bare: [{ end: 'right', to: 'Panel 1' }] })).toBe('Panel 1 (at its left end), Panel 2 (at its right end) and the top of Divider 1')
+    // A board it lies on with no screw still holds it up.
+    expect(held({ bare: [{ end: null, to: 'Divider 1' }] })).toBe('Panel 1 (at its left end), Panel 2 (at its right end) and the top of Divider 1')
   })
 
   it('leaves its rows unchanged, and gives nothing of them back', () => {

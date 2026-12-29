@@ -57,7 +57,7 @@ describe('explode', () => {
         // The panel at the left wall moves left and up, and out from the back wall.
         expect(out[0]).toMatchObject({ id: 'panel-3', size: [0.75, 83.25, 14], position: [-8.53125, 52.03125, 8.75] })
         // The top shelf is in the middle from side to side, so it only moves up and out.
-        expect(out[12]).toMatchObject({ id: 'shelf-5', size: [72, 0.75, 14], position: [36, 104.53125, 8.75] })
+        expect(out[7]).toMatchObject({ id: 'shelf-5', size: [72, 0.75, 14], position: [36, 104.53125, 8.75] })
     })
 
     it('leaves a gap between every two boards, where they touched before', () => {
@@ -75,7 +75,7 @@ describe('explode', () => {
             expect(pairs(out).filter(([a, b]) => touching(a, b)).map(([a, b]) => `${a.id} ${b.id}`), c.name).toEqual([])
             expect(out.map((each) => each.size), c.name).toEqual(boxes.map((each) => each.size))
         }
-        expect(ready).toBe(5)
+        expect(ready).toBe(9)
     })
 
     it('puts nothing under the floor or behind the back wall, anchored on the floor at the back wall', () => {

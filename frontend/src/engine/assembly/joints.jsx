@@ -3,7 +3,7 @@ import { holds } from '../validate/support.js'
 
 // The joints of the assembly graph: its edges. A joint says that one board is held by
 // another, or by the floor or a wall:
-//   { id, kind, part, to, ground, end, method, fasteners, tools }
+//   { id, kind, part, to, ground, end, method, tools }
 //
 // - part is the id of the node that is held. Exactly one of `to` and `ground` says what
 //   holds it: `to` is the id of another node, and `ground` is 'floor', 'back_wall',
@@ -13,8 +13,8 @@ import { holds } from '../validate/support.js'
 // - id reads as what is joined to what: "shelf-1.left>panel-1", "shelf-5>panel-1". It is
 //   a name, not something to keep: it is made of node ids, and a rail's id, like the id
 //   of a split shelf, can change when the design does.
-// - method, fasteners and tools say how the joint is made. None is chosen yet, so they
-//   are null, [] and [].
+// - method and tools say how the joint is made. They are null and [] here: methods.jsx
+//   chooses them, and joinery.jsx adds where the holes and the supports go.
 
 // The boards and rods that run from side to side, and the boards that stand.
 const LYING = ['shelf', 'rod', 'rail', 'kick']
@@ -25,7 +25,9 @@ const STANDING = ['panel', 'divider']
 //   'end_on_face'  the end of a shelf, a rod, a rail or a toe kick on the face of a panel
 //                  or a divider. `end` says which end.
 //   'on_top'       a shelf lying on the top of a panel, a divider or a rail, at its end
-//                  or anywhere along it. The shelf is the one held.
+//                  or anywhere along it. The shelf is the one held. Where nothing holds
+//                  the board under it, the joint is still made this way round here, and
+//                  the plan may then read it the other way: see hungJoints in loose.jsx.
 //   'stands_on'    a divider standing on a shelf
 // Boards that touch in any other way are not joined: a rod against a shelf, a shelf on
 // a shelf or on a toe kick, shelves that meet end to end, a divider on a divider or on
@@ -67,7 +69,6 @@ function joint(kind, part, to, ground, end) {
     ground,
     end,
     method: null,
-    fasteners: [],
     tools: [],
   }
 }

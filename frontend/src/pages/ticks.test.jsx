@@ -3,6 +3,11 @@
 import { describe, it, expect } from 'vitest'
 
 import { taskLines, tickKey } from './ticks'
+import { buildSteps } from './buildSteps'
+import { joinSteps } from './joinSteps'
+import { joinText } from './joinText'
+import { stepText } from './stepText'
+import fixtures from '../engine/fixtures/assembly.json'
 
 // A step of the sheet made by hand, with a line of every kind.
 const STEP = {
@@ -58,6 +63,41 @@ describe('taskLines', () => {
   it('gives none to the lines in `info`, which only say more about the line before them', () => {
     const info = ['Put 1 screw into each stud.', 'Use this screw: a wall screw.', 'Use this screw in the pocket holes: a pocket screw.']
     expect(taskLines({ ...STEP, info })).toEqual(['Drill it first.', 'Hold it against the wall.', 'Check that it is level.', 'Screw it into the studs.', 'Drive 2 screws into Panel 1.'])
+  })
+
+  it('gives a box to how the board goes into its place, directly after where it goes', () => {
+    const how = ['Push it into its sockets.']
+    expect(taskLines({ ...STEP, how })).toEqual([
+      'Drill it first.',
+      'Hold it against the wall.',
+      'Push it into its sockets.',
+      'Check that it is level.',
+      'Screw it into the studs.', 'Put 1 screw into each stud.', 'Use this screw: a wall screw.',
+      'Drive 2 screws into Panel 1.', 'Use this screw in the pocket holes: a pocket screw.',
+    ])
+    // A step with an empty `how` is as one with none.
+    expect(taskLines({ ...STEP, how: [] })).toEqual(taskLines(STEP))
+    // A line of it that is in `info` gets no box, like any other.
+    expect(taskLines({ ...STEP, how, info: how })).toEqual(taskLines(STEP))
+  })
+
+  it('gives a box to the line that keeps a shelf at its height and to the line that tries a rod in its place: each is a thing to do', () => {
+    // The words of two steps of a golden plan, put together as the sheet does it.
+    const plan = fixtures.cases.find((c) => c.name.startsWith('Balanced at 72 x 96 x 24 in with drawers')).result
+    const joins = joinSteps(plan)
+    const wordsOf = (id) => {
+      const step = buildSteps(plan).steps.find((each) => each.id === id)
+      return { ...stepText(step, 2304), ...joinText(joins.find((each) => each.id === id), step.label) }
+    }
+    const keep = 'Keep it at that height while its screws go in: clamp it to the boards its ends meet, or rest it on two scraps cut to the same length, one under each end.'
+    const shelf = taskLines(wordsOf('shelf-1'))
+    expect(shelf).toContain(keep)
+    expect(shelf[shelf.indexOf(keep) + 1]).toBe('Check that it is level.')
+    const rod = taskLines(wordsOf('rod-1'))
+    const fit = rod.findIndex((line) => line.startsWith('Before the sockets go on, hold it between '))
+    expect(fit).toBe(1)
+    expect(rod[0]).toMatch(/^Before it is hung, check that /)
+    expect(rod[2]).toMatch(/^Screw the closed rod socket /)
   })
 
   it('gives the caption a box when the step has nothing else', () => {

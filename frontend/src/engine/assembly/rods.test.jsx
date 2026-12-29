@@ -23,8 +23,12 @@ const freeze = (value) => {
 }
 
 describe('ROD_DEFAULTS', () => {
-  it('has three screws for each support, named as the ones in the pack', () => {
-    expect(ROD_DEFAULTS).toEqual({ supportScrews: 3, supportScrew: 'the screws packed with the sockets' })
+  it('has three screws for each support, named as the ones in the pack, for a pair of sockets and for one', () => {
+    expect(ROD_DEFAULTS).toEqual({
+      supportScrews: 3,
+      supportScrew: 'the screws packed with the sockets',
+      supportScrewOne: 'the screws packed with the socket',
+    })
   })
 })
 
