@@ -7,8 +7,8 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Design
-from .serializers import DesignSer, DesignSnapshotSer
+from .models import BuildProgress, Design
+from .serializers import MAX_TICKS, BuildProgressSer, DesignSer, DesignSnapshotSer
 
 
 class DesignListView(APIView):
@@ -80,3 +80,26 @@ class DesignSnapshotListView(APIView):
             obj = serializer.save(design=design)
             return Response(DesignSnapshotSer(obj).data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST) 
+
+# The boxes the signed-in user has ticked on the instructions of one of their designs.
+class DesignProgressView(APIView):
+    authentication_classes = (SessionAuthentication,)
+
+    def get(self, request, id):
+        design = get_object_or_404(Design, owner=request.user, deleted_on__isnull=True, id=id)
+        progress = BuildProgress.objects.filter(design=design, user=request.user).first()
+        return Response({"ticks": progress.ticks if progress else []}, status=status.HTTP_200_OK)
+
+    def put(self, request, id):
+        design = get_object_or_404(Design, owner=request.user, deleted_on__isnull=True, id=id)
+        ser = BuildProgressSer(data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        # The row is locked while it is changed, so two ticks sent at once are both kept.
+        with transaction.atomic():
+            progress, _ = BuildProgress.objects.select_for_update().get_or_create(design=design, user=request.user)
+            ticks = ser.apply(progress.ticks)
+            if len(ticks) > MAX_TICKS:
+                return Response({"add": [f"A build keeps {MAX_TICKS} ticks at most."]}, status=status.HTTP_400_BAD_REQUEST)
+            progress.ticks = ticks
+            progress.save(update_fields=["ticks", "updated_on"])
+        return Response({"ticks": progress.ticks}, status=status.HTTP_200_OK)

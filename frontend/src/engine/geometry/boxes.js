@@ -39,3 +39,31 @@ export function overlapsZ(a, b) {
 export function boxesOverlap(a, b) {
   return overlapsX(a, b) && spansOverlap(a.y0, a.y1, b.y0, b.y1) && overlapsZ(a, b)
 }
+
+// How two boxes touch, or null when they do not. Two boxes touch when a face of one lies
+// on a face of the other: they end at the same place on one axis and share some length on
+// each of the other two. Boxes that meet only along an edge or at a corner do not touch,
+// and neither do boxes that share any volume.
+// The answer is { axis, side }: the axis the two faces are square to, and the side of `a`
+// that `b` is on.
+//   x: 'left' or 'right'    y: 'below' or 'above'    z: 'back' or 'front'
+// z is the distance from the back wall, so 'back' is the side nearer the back wall.
+export function boxesTouch(a, b) {
+  const overX = overlapsX(a, b)
+  const overY = spansOverlap(a.y0, a.y1, b.y0, b.y1)
+  const overZ = overlapsZ(a, b)
+
+  if (overY && overZ) {
+    if (a.x1 === b.x0) return { axis: 'x', side: 'right' }
+    if (b.x1 === a.x0) return { axis: 'x', side: 'left' }
+  }
+  if (overX && overZ) {
+    if (a.y1 === b.y0) return { axis: 'y', side: 'above' }
+    if (b.y1 === a.y0) return { axis: 'y', side: 'below' }
+  }
+  if (overX && overY) {
+    if (a.z1 === b.z0) return { axis: 'z', side: 'front' }
+    if (b.z1 === a.z0) return { axis: 'z', side: 'back' }
+  }
+  return null
+}

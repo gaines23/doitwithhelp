@@ -223,6 +223,123 @@ describe('cutList', () => {
   })
 })
 
+// A rod hangs in a pair of screw-on sockets, and the back of a socket takes up some of the
+// space between the two faces. The cut list takes that off the rod, at each end that
+// hangs in one.
+describe('cutList: the length a rod is cut at', () => {
+  const GAP = 4   // the starting rodSocketGap, 1/8 in, in stored units
+  const panel = (id, x, h = 2664) => ({ id, type: 'panel', x, h, z: 0, d: 448 })
+  const rod = (x0, x1, y = 2000) => ({ id: 'rod-1', type: 'rod', x0, x1, y, z: 352, contents: 'mixed' })
+  const rodOf = async (parts, settings = MATERIALS_DEFAULTS) => {
+    const list = await cutList({ zone: zone(72, 96, 24), parts }, {}, settings)
+    expect(list.ready).toBe(true)
+    return list.rows.find((row) => row.id === 'rod-1')
+  }
+  const sockets = (amount) => [{ name: 'rod_sockets', on: 'length', amount }]
+
+  it('starts at 1/8 in for each socket', () => {
+    expect(MATERIALS_DEFAULTS.rodSocketGap).toBe(0.125)
+  })
+
+  it('cuts a rod between two panels 1/4 in shorter than the space between their faces, and names what was taken off', async () => {
+    const row = await rodOf([panel('panel-1', 600), panel('panel-2', 1200), rod(624, 1200)])
+    expect(row).toEqual({
+      id: 'rod-1', label: 'Rod 1', type: 'rod', parts: ['rod-1'],
+      length: 576 - 2 * GAP, width: null, thickness: null,
+      nominal: { length: 576, width: null }, allowances: sockets(2 * GAP),
+    })
+    expect(row.length).toBe(568)
+  })
+
+  it('cuts a rod with one end on a panel and the other only at a side wall 1/8 in shorter, at either wall', async () => {
+    const left = await rodOf([panel('panel-1', 600), rod(0, 600)])
+    expect([left.length, left.nominal.length, left.allowances]).toEqual([600 - GAP, 600, sockets(GAP)])
+    const right = await rodOf([panel('panel-1', 600), rod(624, 2304)])
+    expect([right.length, right.nominal.length, right.allowances]).toEqual([1680 - GAP, 1680, sockets(GAP)])
+  })
+
+  it('cuts a rod from wall to wall, with no board at either wall, at the width of the space', async () => {
+    const row = await rodOf([rod(0, 2304)])
+    expect([row.length, row.nominal.length, row.allowances]).toEqual([2304, 2304, []])
+  })
+
+  it('counts both ends as in sockets when a panel stands at each side wall, and an end that runs past a short panel to the wall as the wall\'s', async () => {
+    // A panel standing at each side wall: both ends of the rod are on a face.
+    const both = await rodOf([panel('panel-1', 0), panel('panel-2', 2280), rod(24, 2280)])
+    expect([both.length, both.allowances]).toEqual([2256 - 2 * GAP, sockets(2 * GAP)])
+    // Over a panel too short to reach it, the rod runs on to the left wall: nothing holds that end.
+    const short = await rodOf([panel('panel-1', 0, 1000), panel('panel-2', 2280), rod(0, 2280)])
+    expect([short.length, short.nominal.length, short.allowances]).toEqual([2280 - GAP, 2280, sockets(GAP)])
+  })
+
+  it('counts an end on the face of a divider as in a socket', async () => {
+    // A divider standing on a shelf between two panels, and a rod from its face to the panel.
+    const parts = [
+      panel('panel-1', 0), panel('panel-2', 1200),
+      { id: 'shelf-1', type: 'shelf', x0: 24, x1: 1200, y: 1000, z: 0, d: 448, contents: 'folded' },
+      { id: 'divider-1', type: 'divider', x: 600, y0: 1000, h: 1200, z: 0, d: 448 },
+      rod(624, 1200),
+    ]
+    const row = await rodOf(parts)
+    expect([row.length, row.nominal.length, row.allowances]).toEqual([576 - 2 * GAP, 576, sockets(2 * GAP)])
+  })
+
+  it('takes off what the setting says, and nothing for a setting of zero', async () => {
+    const parts = [panel('panel-1', 600), panel('panel-2', 1200), rod(624, 1200)]
+    const wide = await rodOf(parts, { ...MATERIALS_DEFAULTS, rodSocketGap: 0.25 })
+    expect([wide.length, wide.allowances]).toEqual([560, sockets(16)])
+    const none = await rodOf(parts, { ...MATERIALS_DEFAULTS, rodSocketGap: 0 })
+    expect([none.length, none.allowances]).toEqual([576, []])
+  })
+
+  it('takes nothing off for a setting that is missing or is no length: a rod never gets a length that is not a number', async () => {
+    const parts = [panel('panel-1', 600), panel('panel-2', 1200), rod(624, 1200)]
+    // The first has no socket gap at all, as a caller from before it gives them.
+    const older = Object.fromEntries(Object.entries(MATERIALS_DEFAULTS).filter(([name]) => name !== 'rodSocketGap'))
+    for (const settings of [older, ...[null, NaN, -0.125, 'a lot'].map((rodSocketGap) => ({ ...MATERIALS_DEFAULTS, rodSocketGap }))]) {
+      const row = await rodOf(parts, settings)
+      expect([row.length, row.allowances], JSON.stringify(settings.rodSocketGap)).toEqual([576, []])
+    }
+  })
+
+  it('never cuts a rod to nothing: one no longer than its sockets take is left at its span', async () => {
+    // Two panels 1/4 in apart, and 9/32 in apart. The sockets take 1/4 in.
+    const at = async (space) => rodOf([panel('panel-1', 600), panel('panel-2', 624 + space), rod(624, 624 + space)])
+    expect([(await at(8)).length, (await at(8)).allowances]).toEqual([8, []])
+    expect([(await at(9)).length, (await at(9)).allowances]).toEqual([1, sockets(8)])
+  })
+
+  it('takes nothing off any board: a shelf, a toe kick and a rail fit between the faces', async () => {
+    for (const [name, design] of await everyLayout()) {
+      const { rows } = await cutList(design, {}, { ...MATERIALS_DEFAULTS, railW: 3.5 })
+      for (const row of rows.filter((each) => each.type !== 'rod')) expect(row.allowances, `${name}, ${row.label}`).toEqual([])
+    }
+  })
+
+  it('cuts every rod of every layout to its span less 1/8 in for each end the list does not name as held only by a wall', async () => {
+    let seen = 0
+    for (const [name, design] of await everyLayout()) {
+      const { rows, leftOut } = await cutList(design)
+      const walls = leftOut.find((entry) => entry.what === 'walls')?.ends ?? []
+      const byId = new Map(design.parts.map((part) => [part.id, part]))
+      for (const row of rows.filter((each) => each.type === 'rod')) {
+        const part = byId.get(row.id)
+        const inSockets = 2 - walls.filter((end) => end.row === row.id).length
+        expect(row.length, `${name}, ${row.label}`).toBe(part.x1 - part.x0 - GAP * inSockets)
+        expect(row.allowances, `${name}, ${row.label}`).toEqual(inSockets === 0 ? [] : sockets(GAP * inSockets))
+        seen += 1
+      }
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+
+  it('is the length the shopping list buys the rod at', async () => {
+    const list = await cutList({ zone: zone(72, 96, 24), parts: [panel('panel-1', 600), panel('panel-2', 1200), rod(624, 1200)] })
+    const { lines } = await shoppingList(list)
+    expect(lines.find((line) => line.what === 'rods')).toMatchObject({ lengths: [568], length: 568 })
+  })
+})
+
 // The rails are worked out by wallMount: see mount/mount.test.jsx for where one goes.
 // These check that each is a row to cut.
 describe('cutList: the rails that fix the unit to the wall', () => {

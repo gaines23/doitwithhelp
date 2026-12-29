@@ -2,8 +2,9 @@
 // own golden cases, so these tests break if the engine's list and the sheet's rows drift apart.
 import { describe, it, expect } from 'vitest'
 import { STATUS_WORDS, materialRows, pdfName, toolRows } from './shoppingRows'
-import { toolList } from '../engine'
+import { joinery, joineryLines, toolList } from '../engine'
 import fixtures from '../engine/fixtures/shopping.json'
+import plans from '../engine/fixtures/assembly.json'
 
 const linesOf = (start) => fixtures.cases.find((c) => c.name.startsWith(start)).result.lines
 const row = (fields) => ({ spec: null, lengths: null, total_length: null, unverified: false, ...fields })
@@ -14,7 +15,7 @@ describe('materialRows', () => {
       row({ id: 'sheets-24', qty: 2, unit: 'sheets', name: '3/4 in board, birch', spec: '48 x 96 in each' }),
       row({ id: 'edge_banding-24', qty: '357', unit: 'inches', name: 'Edge banding, birch', spec: 'For 3/4 in board' }),
       row({ id: 'rods', qty: 3, unit: 'rods', name: 'Closet rod, metal, 1 5/16 in across', lengths: [960, 960, 696], total_length: 2616 }),
-      row({ id: 'rod_sockets', qty: 6, unit: 'sockets', name: 'Rod sockets', spec: 'For a 1 5/16 in rod' }),
+      row({ id: 'rod_sockets', qty: 6, unit: 'sockets', name: 'Rod sockets', spec: 'For a 1 5/16 in rod, one closed and one open for each rod' }),
     ])
   })
 
@@ -117,5 +118,45 @@ describe('pdfName', () => {
   it('names the cut list\'s PDF when asked for that kind', () => {
     expect(pdfName({ design_name: 'Closet Test', revision: 194 }, 'cut-list')).toBe('closet-test-cut-list-rev194.pdf')
     expect(pdfName({ design_name: ' -- ', revision: 1 }, 'cut-list')).toBe('design-cut-list-rev1.pdf')
+  })
+})
+
+describe('the rows of the joinery', () => {
+  const SCREW = '1 1/4 in coarse-thread washer-head pocket-hole screw'
+  const line = (count) => ({ id: 'pocket_screws', what: 'pocket_screws', count, name: SCREW })
+
+  it('gives the pocket-hole screws a row by their name and count, searched for by the name alone', () => {
+    const [screws] = materialRows([line(52)])
+    expect(screws).toMatchObject(row({ id: 'pocket_screws', qty: 52, unit: 'screws', name: SCREW, spec: 'To join the boards to each other' }))
+    expect(screws.links.map((link) => link.store)).toEqual(['Home Depot', "Lowe's"])
+    expect(decodeURIComponent(screws.links[0].url)).toBe(`https://www.homedepot.com/s/${SCREW}`)
+    expect(decodeURIComponent(screws.links[1].url)).toBe(`https://www.lowes.com/search?searchTerm=${SCREW}`)
+  })
+
+  it('writes one screw in the singular', () => {
+    expect(materialRows([line(1)])[0]).toMatchObject({ qty: 1, unit: 'screw' })
+    expect(materialRows([line(2)])[0]).toMatchObject({ qty: 2, unit: 'screws' })
+  })
+
+  it('makes the row from the line the engine gives for a golden plan', () => {
+    const plan = joinery(plans.cases.find((c) => c.name.startsWith('Balanced at 72 x 96 x 24 in with drawers')).result)
+    const rows = materialRows(joineryLines(plan))
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ id: 'pocket_screws', qty: 52, unit: 'screws', name: SCREW })
+    expect(Object.keys(rows[0]).sort()).toEqual(['id', 'lengths', 'links', 'name', 'qty', 'spec', 'total_length', 'unit', 'unverified'])
+  })
+
+  it('takes its place after the other rows, and leaves them as they are', () => {
+    const lines = linesOf('wall screws the cut list carries')
+    const rows = materialRows([...lines, line(52)])
+    expect(rows.slice(0, -1)).toEqual(materialRows(lines))
+    expect(rows.slice(-2).map((r) => [r.id, r.spec])).toEqual([['wall_screws', 'To fix the rails to the wall studs'], ['pocket_screws', 'To join the boards to each other']])
+  })
+
+  it('says on the row of the sockets that each rod takes one closed and one open', () => {
+    const sockets = materialRows(linesOf('one rod has two sockets')).find((r) => r.id === 'rod_sockets')
+    expect(sockets).toMatchObject({ qty: 2, unit: 'sockets', name: 'Rod sockets', spec: 'For a 1 5/16 in rod, one closed and one open for each rod' })
+    // It is still searched for by what it is, not by that sentence.
+    expect(decodeURIComponent(sockets.links[0].url)).toBe('https://www.homedepot.com/s/closet rod socket 1 5/16 in')
   })
 })

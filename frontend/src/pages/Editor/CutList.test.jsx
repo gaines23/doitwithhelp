@@ -77,6 +77,43 @@ const only = (label) => ({ current: [label], rows: [label], boards: [label] })
 const boardOf = (region, label) => [...region.querySelectorAll('svg g')].find((group) => group.querySelector('title')?.textContent === label)
 
 describe('CutList', () => {
+  it('links to the shopping list and the printable cut list of the design, above the table', async () => {
+    const region = await show(BALANCED, null)
+    const links = within(region).getAllByRole('link')
+    // The instructions are not here: the step bar's Continue to Instructions opens them.
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Shopping list', '/designs/7/shopping-list'],
+      ['Printable cut list', '/designs/7/cut-list'],
+    ])
+    // Both come before the table of boards.
+    const table = within(region).getByRole('table')
+    for (const link of links) expect(link.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Only the shopping list's is filled.
+    expect(links[1].className).not.toBe(links[0].className)
+  })
+
+  it('says why there is no list for a design that is not measured, with no table and no links', async () => {
+    // The same closet with its width not yet measured with a tape.
+    const estimated = { ...BALANCED, zone: { ...BALANCED.zone, width: { ...BALANCED.zone.width, source: 'estimated' } } }
+    render(
+      <MemoryRouter>
+        <ThemeProvider theme={theme}>
+          <CutList design={estimated} selection={null} onSelect={() => {}} />
+        </ThemeProvider>
+      </MemoryRouter>,
+    )
+    const region = await screen.findByRole('region', { name: 'Cut list' })
+    expect(await within(region).findByText('Measure the space with a tape first.')).toBeInTheDocument()
+    expect(within(region).queryByRole('table')).toBeNull()
+    expect(within(region).queryAllByRole('link')).toEqual([])
+  })
+
+  it('keeps the two links, at the same addresses, while a board is selected and on the tools step', async () => {
+    const region = await show({ ...BALANCED, step: 'tools' }, { kind: 'part', id: 'shelf-5' })
+    const links = within(region).getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/designs/7/shopping-list', '/designs/7/cut-list'])
+  })
+
   it('lists the rails with the boards: after the toe kick, before the rods, at their size to cut', async () => {
     const region = await show(BALANCED, null)
     const rows = within(within(region).getByRole('table')).getAllByRole('row').slice(1)
@@ -102,6 +139,8 @@ describe('CutList', () => {
     expect(await within(region).findByText('Nothing to cut yet. This design has no parts.')).toBeInTheDocument()
     expect(within(region).queryByRole('table')).toBeNull()
     expect(within(region).queryByRole('link')).toBeNull()
+    // Nothing but its two lines: a count used as a condition would print a "0" here.
+    expect(region.textContent).toBe('Cut listNothing to cut yet. This design has no parts.')
   })
 
   it('marks nothing while nothing is selected, or a section is', async () => {

@@ -13,12 +13,26 @@ import { offSheet, shoppingLines } from './shopping.js'
 export { partLabel } from './boards.js'
 
 // Starting values, in inches. The buildability check's, so the list and the check agree
-// on how thick a board is, and three more for the sheet plan.
+// on how thick a board is, three more for the sheet plan, and one for the rods.
 export const MATERIALS_DEFAULTS = {
   ...CHECK_DEFAULTS,
   sheetL: 96,    // sheet length. TODO(verify): the build guide's 4 x 8 ft sheet; a sheet as sold may differ
   sheetW: 48,    // sheet width. TODO(verify): as sheetL
   kerf: 0.125,   // what one saw cut removes. TODO(verify): no source yet. Too wide wastes a little wood; too narrow leaves a board short
+  // What is taken off a rod's cut length at each end that hangs in a socket, so a rod
+  // between two sockets is cut 1/4 in shorter than the space it hangs in. TODO(verify):
+  // a default from retailers' worksheets, not a socket maker's figure, and sockets
+  // differ. CLOSETbay's worksheet for 1 5/16 in round rod
+  // (https://cdn.shopify.com/s/files/1/0443/4270/6329/files/Closet-rod-info.pdf) says,
+  // for one open and one closed flange, to "account for the thickness of the open flange
+  // back plate", "subtract 1/8 inch", and "You may want to subtract an additional 1/8
+  // inch to give the rod some extra play when mounting it". Hardware Decor's guide says
+  // "The rod should be 1/4 in shorter than the total distance", and Closets by Liberty's
+  // instruction sheet "minus 1/8 in (for socket width)". Weaber, This Old House and a
+  // sheet hosted by Home Depot say only to cut to the measured distance, and no socket
+  // maker read (Knape & Vogt, Everbilt, Rev-A-Shelf) gives a figure. Found by a web
+  // search on 2026-12-28, with each page named here then opened by a second reader.
+  rodSocketGap: 0.125,
 }
 
 // The settings the sheet plan reads. Each must be a whole number of 1/32 in above zero.
@@ -38,7 +52,9 @@ const SHEET_SETTINGS = ['sheetL', 'sheetW', 'kerf']
  * - rows: see boardRows in boards.js for the boards and rods of the stored parts, and
  *   railRows for the rails that fix the unit to the wall. The rails come after the other
  *   boards and before the rods. A rail is a row only once it has a width: see the railW
- *   setting of wallMount in mount/index.jsx, which reads the same `settings`.
+ *   setting of wallMount in mount/index.jsx, which reads the same `settings`. A rod is
+ *   cut shorter than the space it hangs in by the rodSocketGap setting for each of its
+ *   ends that hangs in a socket, and its row names that as an allowance.
  * - leftOut: what the design needs that the rows do not cover, as a list of
  *   { what, parts, message } where `parts` holds the ids of the stored parts it is about:
  *     'drawers'  the drawer boxes and their slides
@@ -63,8 +79,8 @@ export async function cutList(design, options = {}, settings = MATERIALS_DEFAULT
   const blockers = blockersOf(design, options.required, settings)
   if (blockers.length > 0) return { ready: false, blockers, rows: [], leftOut: [], screws: null }
 
-  const s = { boardT: toUnits(settings.boardT), rodR: toUnits(settings.rodR) }
-  const boards = boardRows(design.parts, s)
+  const s = { boardT: toUnits(settings.boardT), rodR: toUnits(settings.rodR), rodSocketGap: toUnits(settings.rodSocketGap) }
+  const boards = boardRows(design.parts, s, design.zone.width.value)
   const mount = await wallMount(design, settings)
   const rails = railRows(mount.rails)
   const isRod = (row) => row.type === 'rod'

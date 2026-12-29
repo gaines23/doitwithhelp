@@ -34,17 +34,19 @@ function numberOf(part) {
 //   for a split shelf, whose halves are one board. `id` and `label` are those of the
 //   half stored first.
 // - `length` is a panel's or a divider's height, and the span from side to side of a
-//   shelf, a toe kick or a rod. `width` is the board's other side: its depth, or the
-//   height of a toe kick. A rod has no width or thickness (null).
+//   shelf or a toe kick. A rod's is the length to cut it at, which is less than its span
+//   when it hangs in sockets: see socketed. `width` is the board's other side: its
+//   depth, or the height of a toe kick. A rod has no width or thickness (null).
 // - `nominal` is { length, width } as the design stores them, and `allowances` is a
 //   list of { name, on, amount } where `on` is 'length' or 'width'. Each cut size is
-//   its nominal size less the allowances on it. No allowance exists yet, so the list
-//   is empty and the two sizes are the same.
+//   its nominal size less the allowances on it. The one allowance there is so far is a
+//   rod's 'rod_sockets': every board has an empty list, and its two sizes are the same.
 //
 // Rows are in the order of ORDER, then of the number in the label. Drawers are not
-// rows. `s` holds boardT and rodR in stored units. The parts must have passed
+// rows. `s` holds boardT, rodR and rodSocketGap in stored units, and `W` is the width of
+// the space, which says when an end is at a side wall. The parts must have passed
 // validateParts.
-export function boardRows(parts, s) {
+export function boardRows(parts, s, W) {
   const found = []   // { first, row }: `first` is the stored part the row is named after
   const add = (type, group, length, width) => {
     const first = group.reduce((a, b) => (parts.indexOf(b) < parts.indexOf(a) ? b : a))
@@ -75,7 +77,28 @@ export function boardRows(parts, s) {
   const byPlace = (a, b) => ORDER.indexOf(a.row.type) - ORDER.indexOf(b.row.type)
     || compare(numberOf(a.first), numberOf(b.first))
     || parts.indexOf(a.first) - parts.indexOf(b.first)
-  return found.sort(byPlace).map(({ row }) => row)
+  const rows = found.sort(byPlace).map(({ row }) => row)
+  const walls = wallEnds(parts, rows, W, s)
+  return rows.map((row) => (row.type === 'rod' ? socketed(row, walls, s.rodSocketGap) : row))
+}
+
+// A rod's row with the rod cut to hang in its sockets. The back of a socket takes up some
+// of the space between the two faces, so a rod as long as that space does not drop in:
+// `gap` is taken off its length for each of its ends that hangs in a socket. See
+// rodSocketGap in index.js for where the figure is from. An end hangs in a socket when a
+// panel or a divider holds it, and not when only a side wall does: `walls` are wallEnds'
+// for the same rows, the ends the 'walls' entry of the cut list names, and the steps give
+// those ends no socket by the same rule (groundJoints in assembly/joints.jsx). So a rod
+// between two boards is cut twice `gap` short of its span, a rod with one end at a bare
+// wall once, and a rod from wall to wall not at all.
+//
+// A `gap` that is not a number above zero takes nothing off, and neither does one that
+// would leave the rod no length: a length of zero or less must never reach a list.
+function socketed(row, walls, gap) {
+  const sockets = ['left', 'right'].filter((end) => !walls.some((wall) => wall.row === row.id && wall.end === end)).length
+  const amount = sockets * gap
+  if (!(amount > 0) || amount >= row.length) return row
+  return { ...row, length: row.length - amount, allowances: [{ name: 'rod_sockets', on: 'length', amount }] }
 }
 
 // Infinity - Infinity is not a number, so the two are compared, not subtracted.

@@ -25,6 +25,9 @@ export function createMaterials() {
         door: new MeshStandardMaterial({ map: louverTexture, roughness: 0.6 }),
         highlight: new MeshStandardMaterial({ color: "#77b0a3", roughness: 0.5, emissive: "#5c9387", emissiveIntensity: 0.6 }),
         problem: new MeshStandardMaterial({ color: "#d9837b", roughness: 0.5, emissive: "#b3261e", emissiveIntensity: 0.45 }),
+        // Blue, for the boards the piece of a build step is joined to: well away from the
+        // highlight of the piece itself, and from the birch and white boards around them.
+        joined: new MeshStandardMaterial({ color: "#8aa3dc", roughness: 0.5, emissive: "#4f6fc0", emissiveIntensity: 0.45 }),
         // Amber, well away from the birch boards and the wood rods it has to stand out from.
         caution: new MeshStandardMaterial({ color: "#f2a93b", roughness: 0.5, emissive: "#d97706", emissiveIntensity: 0.55 }),
     };

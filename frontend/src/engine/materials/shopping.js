@@ -21,9 +21,9 @@ const FINISH_DEFAULTS = { color: 'birch', rod: 'metal' }
  *   in the rows' order.
  * - { id, what: 'rods', count, lengths, length, diameter, material, rows }: one line for
  *   all the rods together. `lengths` is each rod's cut length and `rows` its row's id,
- *   both in the rows' order. `length` is the sum of `lengths`, not one rod's.
- *   TODO(verify): a rod is listed at the span between the faces it hangs from; a socket
- *   may need it cut shorter.
+ *   both in the rows' order. `length` is the sum of `lengths`, not one rod's. A cut
+ *   length is the row's, so it is already short of the space the rod hangs in by what its
+ *   sockets take: see rodSocketGap in index.js.
  * - { id, what: 'rod_sockets', count, diameter }: two for each rod, one at each end.
  * - { id, what: 'wall_screws', count, name }: the screws that fix the rails to the wall
  *   studs, from `screws`. `name` is what the screw is called, as text.
