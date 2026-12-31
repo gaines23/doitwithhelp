@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .photo_corners import DesignPhotoCornersView
 from .photo_reading import DesignPhotoReadingView
 from .views import *
 
@@ -11,4 +12,5 @@ urlpatterns = [
     path("<int:id>/progress/", DesignProgressView.as_view(), name="design_progress"),
     path("<int:id>/photo/", DesignPhotoView.as_view(), name="design_photo"),
     path("<int:id>/photo/reading/", DesignPhotoReadingView.as_view(), name="design_photo_reading"),
+    path("<int:id>/photo/corners/", DesignPhotoCornersView.as_view(), name="design_photo_corners"),
 ]

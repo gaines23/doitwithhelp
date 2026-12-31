@@ -82,7 +82,7 @@ class DesignPhotoSer(serializers.ModelSerializer):
 
     class Meta:
         model = DesignPhoto
-        fields = ("url", "px_width", "px_height", "created_on")
+        fields = ("url", "px_width", "px_height", "corners", "created_on")
 
     def get_url(self, photo):
         return f"/api/designs/{photo.design_id}/photo/?v={photo.id}"

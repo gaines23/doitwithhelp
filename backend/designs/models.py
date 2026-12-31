@@ -103,6 +103,7 @@ class DesignPhoto(models.Model):
     px_width = models.PositiveIntegerField()
     px_height = models.PositiveIntegerField()
     reading = models.JSONField(null=True, blank=True)
+    corners = models.JSONField(null=True, blank=True)
     created_on = models.DateTimeField(auto_now_add=True)
 
     class Meta:

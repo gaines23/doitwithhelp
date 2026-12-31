@@ -98,6 +98,12 @@ export default function EditorLayout() {
         dispatch({type: "set", name, value});
     }
 
+    async function saveCorners(corners) {
+        const designId = design.id;
+        const photo = await api.savePhotoCorners(designId, corners);
+        dispatch({ type: "photo", id: designId, photo });
+    }
+
     // update nested JSON values
     function updateIn(section, key, value, group) {
         dispatch({type: "setIn", section, key, value, group});
@@ -144,7 +150,7 @@ export default function EditorLayout() {
         <div className="flex h-[calc(100dvh-5.5rem)] flex-col bg-canvas md:h-[calc(100dvh-2rem)] lg:flex-row">
             {/* Design view: the 3D scene mounts here and reads the same design. */}
             <section aria-label="Design view" className="flex-1 min-w-0 min-h-0">
-                <PhotoView photo={design.photo}>
+                <PhotoView photo={design.photo} onSaveCorners={saveCorners}>
                     {hasSize
                         ? <Scene 
                             zone={design.zone}

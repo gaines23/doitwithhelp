@@ -63,3 +63,4 @@ export const createSnapshot = (id, copy) => request("POST", `/api/designs/${id}/
 // back the list as the server now has it.
 export const getProgress = async (id, signal) => (await request("GET", `/api/designs/${id}/progress/`, undefined, signal)).ticks;
 export const updateProgress = async (id, change) => (await request("PUT", `/api/designs/${id}/progress/`, change)).ticks;
+export const savePhotoCorners = (id, corners) => request("PUT", `/api/designs/${id}/photo/corners/`, { corners });

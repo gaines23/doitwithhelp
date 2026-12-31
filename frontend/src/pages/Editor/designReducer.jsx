@@ -237,6 +237,9 @@ function reduce(state, action) {
             const {zone, doors, finish, parts} = withWall(action.snapshot, state.design);
             return { ...edit(state, { ...state.design, zone, doors, finish, parts }), selection: null };
         }
+        case "photo":
+            if (state.design?.id !== action.id) return state;
+            return { ...state, design: { ...state.design, photo: action.photo } };
         default:
             return state;
     }
