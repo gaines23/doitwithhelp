@@ -161,6 +161,24 @@ def test_create_with_space_saves_it(owner_client):
     assert response.status_code == 200
     assert response.json()["space"] == "wall-shelving"
 
+# ---------- sizes sent with the create (the New design page) ----------
+
+@pytest.mark.django_db
+def test_create_with_zone_saves_it(owner_client):
+    zone = {"width": {"value": 2304, "source": "entered"}, "depth": {"value": 768, "source": "entered"}}
+    response = owner_client.post(LIST_URL, {"name": "Hall closet", "zone": zone}, format="json")
+    assert response.status_code == 200
+    assert response.json()["zone"] == zone
+    assert Design.objects.get(id=response.json()["id"]).zone == zone
+
+# A size can't be called measured without its tape readings, at creation too.
+@pytest.mark.django_db
+def test_create_with_bad_zone_returns_400_and_creates_nothing(owner_client):
+    zone = {"width": {"value": 2304, "source": "measured"}}
+    response = owner_client.post(LIST_URL, {"name": "Hall closet", "zone": zone}, format="json")
+    assert response.status_code == 400
+    assert Design.objects.count() == 0
+
 @pytest.mark.django_db
 def test_put_unknown_space_returns_400_and_does_not_change(owner_client, design):
     response = owner_client.put(

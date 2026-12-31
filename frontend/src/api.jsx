@@ -2,10 +2,13 @@ import { getCookie } from './ui/theme.jsx';
 
 // One function does the work every call shares: headers, fetch, parsing, and errors.
 // method: "GET" | "POST" | ...   path: full path with trailing slash, e.g. "/api/auth/me/"
-// body: plain object to send as JSON (optional)   signal: AbortSignal (optional)
+// body: plain object to send as JSON, or a FormData to send a file (optional)
+// signal: AbortSignal (optional)
 async function request(method, path, body, signal) {
     const headers = {};
-    if (body !== undefined) {
+    // A form gets no Content-Type from us: the browser writes it, with the form's boundary in it.
+    const isForm = body instanceof FormData;
+    if (body !== undefined && !isForm) {
         headers["Content-Type"] = "application/json";
     }
     if (method !== "GET") {
@@ -16,7 +19,7 @@ async function request(method, path, body, signal) {
     const res = await fetch(path, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined || isForm ? body : JSON.stringify(body),
         signal,
     });
 
@@ -44,6 +47,15 @@ export const getDesign = (id, signal) => request("GET", `/api/designs/${id}/`, u
 export const createDesign = (design) => request("POST", "/api/designs/", design);
 export const updateDesign = (id, version, changes) => request("PUT", `/api/designs/${id}/${version}/`, changes);
 export const deleteDesign = (id) => request("DELETE", `/api/designs/${id}/`);
+// A design's photo. photo is a Blob or File; the answer is { url, px_width, px_height,
+// created_on }. A design keeps one photo, so an upload replaces the one before it.
+export const uploadPhoto = (id, photo) => {
+    const form = new FormData();
+    form.append("photo", photo, "photo.jpg");
+    return request("POST", `/api/designs/${id}/photo/`, form);
+};
+export const deletePhoto = (id) => request("DELETE", `/api/designs/${id}/photo/`);
+export const readPhoto = (id) => request("POST", `/api/designs/${id}/photo/reading/`);
 export const snapshots = async (id, signal) => (await request("GET", `/api/designs/${id}/snapshots/`, undefined, signal)).snapshots;
 export const createSnapshot = (id, copy) => request("POST", `/api/designs/${id}/snapshots/`, copy);
 // The boxes the user has ticked on the instructions of a design, as a list of keys. A change

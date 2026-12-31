@@ -13,6 +13,9 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
+
+from diwh.storage import photo_storage
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -126,8 +129,10 @@ REST_FRAMEWORK = {
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_ROOT = BASE_DIR / "media"
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # Photos: the bucket when the PHOTO_BUCKET variables are set, MEDIA_ROOT on disk when not.
+    "default": photo_storage(env),
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
 
@@ -154,4 +159,32 @@ MAILERS = {
 }
 
 SIGNUP_ENABLED = env.bool("SIGNUP_ENABLED", default=False)
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
+    },
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {
+        "django": {"handlers": [], "level": "INFO", "propagate": True},
+    },
+}
+
 CSRF_COOKIE_HTTPONLY = False
+
+# Photo reading (Milestone 10). DIWH_AI_SERVICE picks what DiwhAIService does:
+#   off     no photo reading, and the page falls back to typed sizes. The default, so a
+#           host with nothing set never calls a model and never shows made-up sizes.
+#   fake    canned answers with no network call. Tests always use this (backend/conftest.py).
+#   claude  the real model. Needs ANTHROPIC_API_KEY.
+DIWH_AI_SERVICE = env("DIWH_AI_SERVICE", default="off")
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
+DIWH_AI_DAILY_READS = env.int("DIWH_AI_DAILY_READS", default=10)
+
+# The model that reads photos. claude-haiku-5-5 is the cheap one to switch to.
+DIWH_AI_MODEL = env("DIWH_AI_MODEL", default="") or "claude-opus-5-5"
+# Stops the server at startup, not at the first photo someone uploads.
+if DIWH_AI_SERVICE == "claude" and not ANTHROPIC_API_KEY:
+    raise ImproperlyConfigured("DIWH_AI_SERVICE is claude, which needs ANTHROPIC_API_KEY. Set the key, or set DIWH_AI_SERVICE to off or fake.")

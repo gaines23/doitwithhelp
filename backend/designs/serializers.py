@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from .doors import validate_doors
 from .finish import validate_finish
-from .models import Design, DesignSnapshot
+from .models import Design, DesignPhoto, DesignSnapshot
 from .tool_profile import validate_tool_profile
 from .zone import validate_zone
 
@@ -13,10 +13,15 @@ class DesignSer(serializers.ModelSerializer):
     created_on = serializers.DateTimeField(read_only=True)
     deleted_on = serializers.DateTimeField(read_only=True)
     card_image = serializers.CharField(read_only=True) # set by the picture capture, never by autosave
+    photo = serializers.SerializerMethodField()
 
     class Meta:
         model = Design
         fields = "__all__"
+
+    def get_photo(self, design):
+        photo = getattr(design, "photo", None)
+        return DesignPhotoSer(photo).data if photo else None
 
     # DRF drops a key that isn't a field without an error, and autosave would then show
     # Saved for a value that was never stored. Read-only fields are fields too, so the whole
@@ -71,6 +76,16 @@ class DesignSnapshotSer(DesignSer):
     class Meta:
         model = DesignSnapshot
         fields = ("id", "design", "zone", "doors", "finish", "parts", "schema_version", "created_on")
+
+class DesignPhotoSer(serializers.ModelSerializer):
+    url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = DesignPhoto
+        fields = ("url", "px_width", "px_height", "created_on")
+
+    def get_url(self, photo):
+        return f"/api/designs/{photo.design_id}/photo/?v={photo.id}"
 
 # The most ticks one build keeps, and the longest a key may be. A design has a few boxes
 # for each board, so both are far above what a real build sends.

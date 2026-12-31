@@ -9,4 +9,5 @@ docs
 **/.ruff_cache
 frontend/dist
 backend/staticfiles
+backend/media
 backend/frontend_dist

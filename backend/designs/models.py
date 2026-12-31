@@ -1,5 +1,9 @@
+import uuid
+
 from django.conf import settings
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 
 
 # Create your models here.
@@ -82,3 +86,47 @@ class BuildProgress(models.Model):
     class Meta:
         db_table = "build_progress"
         constraints = (models.UniqueConstraint(fields=["design", "user"], name="build_progress_one_per_user"),)
+
+
+# Where a photo's file goes in storage. The server makes the name; the name the browser
+# sent is never used. Always .jpg: the upload is saved again as a JPEG before it is stored.
+def photo_path(photo, filename):
+    return f"design-photos/{photo.design_id}/{uuid.uuid4().hex}.jpg"
+
+
+# The photo of the real space that a design was started from. Kept apart from the design,
+# so autosave and Restore can't touch it. One per design.
+class DesignPhoto(models.Model):
+    design = models.OneToOneField(Design, on_delete=models.CASCADE, related_name="photo")
+    file = models.FileField(upload_to=photo_path, max_length=200)
+    # The stored picture's size in pixels. Not lengths: everything else in a design is 1/32".
+    px_width = models.PositiveIntegerField()
+    px_height = models.PositiveIntegerField()
+    reading = models.JSONField(null=True, blank=True)
+    created_on = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "design_photo"
+
+
+# Django deletes rows, never files. This removes the stored file whenever a photo's row
+# goes: deleted by itself, along with its design, or from the admin.
+@receiver(post_delete, sender=DesignPhoto)
+def delete_photo_file(sender, instance, **kwargs):
+    if instance.file:
+        instance.file.delete(save=False)
+
+# One row for each time a person's photo was sent to be read. Counted to hold each person
+# to a number of reads a day. Kept apart from the photo, which is deleted with its design:
+# the count must not go down when a photo goes.
+class PhotoRead(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="photo_reads",
+    )
+    created_on = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "photo_read"
+        indexes = (models.Index(fields=["user", "created_on"]),)

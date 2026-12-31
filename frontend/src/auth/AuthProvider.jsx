@@ -6,6 +6,7 @@ export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [signupEnabled, setSignupEnabled] = useState(false);
+    const [photoReading, setPhotoReading] = useState(false);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -14,6 +15,7 @@ export const AuthProvider = ({ children }) => {
             .then((data) => {
                 setUser(data.user);
                 setSignupEnabled(data.signup_enabled);
+                setPhotoReading(Boolean(data.photo_reading));
                 setLoading(false);
             })
             .catch((err) => {
@@ -48,6 +50,7 @@ export const AuthProvider = ({ children }) => {
         isAuthenticated: user !== null,
         loading,
         signupEnabled,
+        photoReading,
         login,
         signup,
         logout

@@ -10,6 +10,7 @@ export const SPACES = {
         desc: "Hanging, shelves and drawers",
         sizeHint: "Width is wall to wall, height is floor to ceiling, depth is back wall to the door opening.",
         descriptionPlaceholder: "e.g. Update bathroom closet for more storage",
+        sample: { width: 2304, height: 3072, depth: 768 },
         // The options of the Layout picker in ClosetPanel. The Hanging and Shelving
         // layouts themselves come in Milestone 4.
         layouts: [

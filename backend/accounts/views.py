@@ -21,7 +21,8 @@ class MeView(APIView):
         user = UserSer(request.user).data if request.user.is_authenticated else None
         return Response({
             "user": user, 
-            "signup_enabled": settings.SIGNUP_ENABLED
+            "signup_enabled": settings.SIGNUP_ENABLED,
+            "photo_reading": settings.DIWH_AI_SERVICE != "off",
         }, status=status.HTTP_200_OK)
 
 @method_decorator(csrf_protect, name='dispatch')

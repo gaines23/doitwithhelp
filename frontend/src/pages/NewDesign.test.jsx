@@ -170,10 +170,29 @@ describe('new design page', () => {
       expect(within(spaceCard(space)).getByText(space.desc)).toBeInTheDocument()
     }
 
-    fireEvent.click(spaceCard(SPACES.garage))
-
-    expect(spaceCard(SPACES.garage)).toHaveAttribute('aria-pressed', 'true')
     expect(spaceCard(SPACES.closet)).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(spaceCard(SPACES.closet))
+    expect(spaceCard(SPACES.closet)).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('a space with no layouts yet says "Coming soon" and cannot be picked', async () => {
+    fakeBackend()
+    renderAt('/designs/new')
+    await newDesignPage()
+
+    for (const space of Object.values(SPACES)) {
+      const card = spaceCard(space)
+      if (space.layouts) {
+        expect(card).toBeEnabled()
+        expect(within(card).queryByText('Coming soon')).not.toBeInTheDocument()
+      } else {
+        expect(card).toBeDisabled()
+        expect(within(card).getByText('Coming soon')).toBeInTheDocument()
+      }
+    }
+
+    fireEvent.click(spaceCard(SPACES.garage))
+    expect(spaceCard(SPACES.garage)).toHaveAttribute('aria-pressed', 'false')
   })
 
   // With no card picked, the next test checks that no space is sent, so the backend's
@@ -183,11 +202,66 @@ describe('new design page', () => {
     renderAt('/designs/new')
     await newDesignPage()
 
-    fireEvent.click(spaceCard(SPACES.garage))
+    fireEvent.click(spaceCard(SPACES.closet))
     fireEvent.click(await createButton())
 
     expect(await screen.findByRole('heading', { name: 'Editor for design 42' })).toBeInTheDocument()
-    expect(creates).toEqual([{ name: 'Untitled Design', space: 'garage' }])
+    expect(creates).toEqual([{ name: 'Untitled Design', space: 'closet' }])
+  })
+
+  it('sends the sizes typed under "Enter measurements" as entered sizes in 1/32 inch', async () => {
+    const creates = fakeBackend()
+    renderAt('/designs/new')
+    await newDesignPage()
+
+    fireEvent.change(screen.getByLabelText('Width'), { target: { value: '72 1/2' } })
+    fireEvent.change(screen.getByLabelText('Height'), { target: { value: '96' } })
+    fireEvent.change(screen.getByLabelText('Depth'), { target: { value: '24' } })
+    fireEvent.click(await createButton())
+
+    expect(await screen.findByRole('heading', { name: 'Editor for design 42' })).toBeInTheDocument()
+    expect(creates).toEqual([{
+      name: 'Untitled Design',
+      zone: {
+        width: { value: 2320, source: 'entered' },
+        height: { value: 3072, source: 'entered' },
+        depth: { value: 768, source: 'entered' },
+      },
+    }])
+  })
+
+  it('leaves out a size that was not typed or is not a length', async () => {
+    const creates = fakeBackend()
+    renderAt('/designs/new')
+    await newDesignPage()
+
+    fireEvent.change(screen.getByLabelText('Width'), { target: { value: '60' } })
+    fireEvent.change(screen.getByLabelText('Height'), { target: { value: '8 ft' } })
+    fireEvent.click(await createButton())
+
+    expect(await screen.findByRole('heading', { name: 'Editor for design 42' })).toBeInTheDocument()
+    expect(creates).toEqual([{ name: 'Untitled Design', zone: { width: { value: 1920, source: 'entered' } } }])
+  })
+
+  it('"Try a sample" creates a closet with the sample sizes as estimates and opens it', async () => {
+    const creates = fakeBackend()
+    renderAt('/designs/new')
+    await newDesignPage()
+
+    // A size typed in the other box is not part of the sample.
+    fireEvent.change(screen.getByLabelText('Width'), { target: { value: '60' } })
+    fireEvent.click(screen.getByRole('button', { name: /try a sample/i }))
+
+    expect(await screen.findByRole('heading', { name: 'Editor for design 42' })).toBeInTheDocument()
+    expect(creates).toEqual([{
+      name: 'Sample closet',
+      space: 'closet',
+      zone: {
+        width: { value: 2304, source: 'estimated' },
+        height: { value: 3072, source: 'estimated' },
+        depth: { value: 768, source: 'estimated' },
+      },
+    }])
   })
 
   it('creates an "Untitled Design", adds it to the top of the side menu, and opens it in the editor', async () => {

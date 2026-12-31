@@ -18,6 +18,7 @@ import StepBar from './StepBar';
 import { pathLabel, requiredToMeasure } from './tapeGroups';
 import Tools from './Tools';
 import WallFixing from './WallFixing';
+import PhotoView from './PhotoView';
 
 // The editor page. Loads one design, autosaves it, and shares it between the
 // editor panel and the design view, so both always read the same design.
@@ -143,21 +144,23 @@ export default function EditorLayout() {
         <div className="flex h-[calc(100dvh-5.5rem)] flex-col bg-canvas md:h-[calc(100dvh-2rem)] lg:flex-row">
             {/* Design view: the 3D scene mounts here and reads the same design. */}
             <section aria-label="Design view" className="flex-1 min-w-0 min-h-0">
-                {hasSize
-                    ? <Scene 
-                        zone={design.zone}
-                        parts={design.parts}
-                        doors={design.doors}
-                        selection={state.selection}
-                        onSelect={(selection) => dispatch({type: "select", selection })}
-                        dispatch={dispatch}
-                        finish={design.finish}
-                        flagged={flagged}
-                        measuring={measuring}
-                        onMeasure={setMeasuring}
-                    />
-                    : <p className="p-6">Enter width, height, and depth to see the design</p>
-                }
+                <PhotoView photo={design.photo}>
+                    {hasSize
+                        ? <Scene 
+                            zone={design.zone}
+                            parts={design.parts}
+                            doors={design.doors}
+                            selection={state.selection}
+                            onSelect={(selection) => dispatch({type: "select", selection })}
+                            dispatch={dispatch}
+                            finish={design.finish}
+                            flagged={flagged}
+                            measuring={measuring}
+                            onMeasure={setMeasuring}
+                        />
+                        : <p className="p-6">Enter width, height, and depth to see the design</p>
+                    }
+                </PhotoView>
             </section>
 
             <div className="w-full max-h-[48dvh] shrink-0 overflow-y-auto lg:max-w-sm lg:max-h-none">
